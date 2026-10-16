@@ -5,8 +5,8 @@ import dynamic from 'next/dynamic';
 import { Eye, MapPin, Minimize2, X } from 'lucide-react';
 import type { BmnAssetItem } from '@/lib/types';
 
-const LocationPicker = dynamic(
-  () => import('../location-picker').then((mod) => mod.LocationPicker),
+const BmnSingleMap = dynamic(
+  () => import('./bmn-single-map'),
   {
     ssr: false,
     loading: () => (
@@ -120,17 +120,30 @@ export function BmnMapModal({ item, categoryTitle, onClose, onViewDetail }: BmnM
       </header>
 
       {/* 100% Full Screen Map Area */}
-      <main className="relative flex-1 w-full h-full overflow-hidden bg-slate-900">
-        <LocationPicker
-          latitude={lat}
-          longitude={lng}
-          onChange={() => {}}
+      <main className="relative flex-1 w-full h-full overflow-hidden bg-slate-950">
+        <BmnSingleMap
+          item={item}
+          categoryTitle={categoryTitle}
+          height="h-full"
+          onViewDetail={handleOpenDetail}
         />
       </main>
 
       {/* Bottom Footer Bar */}
       <footer className="flex shrink-0 flex-wrap items-center justify-between gap-4 border-t border-slate-800 bg-slate-900/95 px-6 py-3 text-xs text-slate-300 backdrop-blur-xl z-20 shadow-xl">
         <div className="flex flex-wrap items-center gap-6">
+          {item.nup && (
+            <div>
+              <span className="block text-[10px] uppercase font-bold text-slate-400">NUP</span>
+              <strong className="text-white font-mono font-bold text-xs">{item.nup}</strong>
+            </div>
+          )}
+          {item.kode_barang && (
+            <div>
+              <span className="block text-[10px] uppercase font-bold text-slate-400">Kode Barang</span>
+              <strong className="text-white font-mono font-bold text-xs">{item.kode_barang}</strong>
+            </div>
+          )}
           <div>
             <span className="block text-[10px] uppercase font-bold text-slate-400">Koordinat Latitude</span>
             <strong className="text-white font-mono font-bold text-xs">
