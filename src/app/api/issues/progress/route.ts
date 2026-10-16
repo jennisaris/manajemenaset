@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
-import { deleteIssueProgressFromDb, getIssueProgressFromDb, upsertIssueProgressToDb } from '@/lib/server/local-repository';
+import { deleteIssueProgressFromDb, getIssueProgressFromDb, upsertIssueProgressToDb, invalidateMvpCache } from '@/lib/server/local-repository';
+import { query } from '@/lib/server/db';
 import { getSessionUser } from '@/lib/server/session';
 import { canManageAssets } from '@/lib/auth';
 import { requireCsrf } from '@/lib/server/csrf-guard';
@@ -25,7 +26,28 @@ export async function POST(request: Request) {
   if (auth.error) return auth.error;
   if (!canManageAssets(auth.user.role)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   const progress = await request.json() as IssueProgress;
-  return NextResponse.json({ progress: await upsertIssueProgressToDb(progress), mode: 'postgres' });
+
+  if (auth.user.role === 'Operator Kampus') {
+    if (!auth.user.kode_satker) {
+      return NextResponse.json({ error: 'Akun Operator Kampus tidak memiliki kode satker valid.' }, { status: 403 });
+    }
+    const issueCheck = await query<{ kode_satker: string }>(
+      `select a.kode_satker from asset_issues ai
+       join assets a on ai.asset_id = a.id
+       where ai.id = $1 and coalesce(a.is_deleted, 0) = 0`,
+      [progress.issue_id]
+    );
+    if (!issueCheck.rows.length || issueCheck.rows[0].kode_satker !== auth.user.kode_satker) {
+      return NextResponse.json(
+        { error: 'Anda tidak memiliki hak akses untuk menambahkan progres pada permasalahan aset ini.' },
+        { status: 403 }
+      );
+    }
+  }
+
+  const result = await upsertIssueProgressToDb(progress);
+  invalidateMvpCache();
+  return NextResponse.json({ progress: result, mode: 'postgres' });
 }
 
 export async function DELETE(request: Request) {
@@ -40,7 +62,27 @@ export async function DELETE(request: Request) {
   const id = Number(url.searchParams.get('id'));
   if (!id) return NextResponse.json({ error: 'ID progress wajib diisi.' }, { status: 400 });
 
+  if (auth.user.role === 'Operator Kampus') {
+    if (!auth.user.kode_satker) {
+      return NextResponse.json({ error: 'Akun Operator Kampus tidak memiliki kode satker valid.' }, { status: 403 });
+    }
+    const progressCheck = await query<{ kode_satker: string }>(
+      `select a.kode_satker from issue_progress ip
+       join asset_issues ai on ip.issue_id = ai.id
+       join assets a on ai.asset_id = a.id
+       where ip.id = $1 and coalesce(a.is_deleted, 0) = 0`,
+      [id]
+    );
+    if (!progressCheck.rows.length || progressCheck.rows[0].kode_satker !== auth.user.kode_satker) {
+      return NextResponse.json(
+        { error: 'Anda tidak memiliki hak akses untuk menghapus progres ini.' },
+        { status: 403 }
+      );
+    }
+  }
+
   await deleteIssueProgressFromDb(id);
+  invalidateMvpCache();
   return NextResponse.json({ success: true, mode: 'postgres' });
 }
 

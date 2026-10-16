@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getSessionUser } from '@/lib/server/session';
-import { bulkUpsertAssetsToDb } from '@/lib/server/local-repository';
+import { bulkUpsertAssetsToDb, invalidateMvpCache } from '@/lib/server/local-repository';
 import { requireCsrf } from '@/lib/server/csrf-guard';
 import { logger } from '@/lib/server/logger';
 import type { Asset } from '@/lib/types';
@@ -37,6 +37,7 @@ export async function POST(request: Request) {
     } as Asset));
 
     const insertedAssets = await bulkUpsertAssetsToDb(preparedAssets);
+    invalidateMvpCache();
 
     return NextResponse.json({
       success: true,

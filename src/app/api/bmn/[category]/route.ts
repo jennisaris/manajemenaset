@@ -6,6 +6,7 @@ import {
 } from '@/lib/server/local-repository';
 import { getSessionUser } from '@/lib/server/session';
 import { requireCsrf } from '@/lib/server/csrf-guard';
+import { canManageAssets } from '@/lib/auth';
 import type { BmnAssetItem, BmnCategoryType } from '@/lib/types';
 
 const validCategories: BmnCategoryType[] = ['alat_angkutan', 'khusus_tik', 'non_tik'];
@@ -54,6 +55,14 @@ export async function POST(
     const csrfError = await requireCsrf();
     if (csrfError) return csrfError;
 
+    const user = await getSessionUser();
+    if (!user) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+    if (!canManageAssets(user.role)) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    }
+
     const resolvedParams = await params;
     const category = resolveCategory(resolvedParams.category);
     if (!category) {
@@ -65,17 +74,21 @@ export async function POST(
       return NextResponse.json({ error: 'Nama barang wajib diisi.' }, { status: 400 });
     }
 
-    const user = await getSessionUser();
-    if (user?.role === 'Operator Kampus') {
-      if (user.kode_satker) body.kode_satker = user.kode_satker;
+    let operatorKodeSatker: string | undefined = undefined;
+    if (user.role === 'Operator Kampus') {
+      if (!user.kode_satker) {
+        return NextResponse.json({ error: 'Akun Operator Kampus tidak memiliki kode satker valid.' }, { status: 403 });
+      }
+      operatorKodeSatker = user.kode_satker;
+      body.kode_satker = user.kode_satker;
       if (user.university_name) body.nama_satker = user.university_name;
     }
 
-    const saved = await upsertBmnAssetToDb(category, body);
+    const saved = await upsertBmnAssetToDb(category, body, operatorKodeSatker);
     return NextResponse.json({ data: saved });
-  } catch (err) {
+  } catch (err: any) {
     console.error('API POST /api/bmn error:', err);
-    return NextResponse.json({ error: 'Gagal menyimpan data BMN.' }, { status: 500 });
+    return NextResponse.json({ error: err.message || 'Gagal menyimpan data BMN.' }, { status: 500 });
   }
 }
 
@@ -94,6 +107,14 @@ export async function DELETE(
     const csrfError = await requireCsrf();
     if (csrfError) return csrfError;
 
+    const user = await getSessionUser();
+    if (!user) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+    if (!canManageAssets(user.role)) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    }
+
     const resolvedParams = await params;
     const category = resolveCategory(resolvedParams.category);
     if (!category) {
@@ -107,8 +128,16 @@ export async function DELETE(
     }
 
     const id = parseInt(idParam, 10);
-    const success = await deleteBmnAssetFromDb(category, id);
-    return NextResponse.json({ success });
+    const operatorKodeSatker = user.role === 'Operator Kampus' ? (user.kode_satker || null) : null;
+    if (user.role === 'Operator Kampus' && !user.kode_satker) {
+      return NextResponse.json({ error: 'Akun Operator Kampus tidak memiliki kode satker valid.' }, { status: 403 });
+    }
+
+    const success = await deleteBmnAssetFromDb(category, id, operatorKodeSatker);
+    if (!success) {
+      return NextResponse.json({ error: 'Aset BMN tidak ditemukan atau Anda tidak memiliki akses untuk menghapus aset ini.' }, { status: 404 });
+    }
+    return NextResponse.json({ success: true });
   } catch (err) {
     console.error('API DELETE /api/bmn error:', err);
     return NextResponse.json({ error: 'Gagal menghapus data BMN.' }, { status: 500 });

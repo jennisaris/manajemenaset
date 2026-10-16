@@ -58,8 +58,15 @@ export async function GET(request: Request) {
     const rawLimit = url.searchParams.get("assetLimit");
     const assetLimit = rawLimit ? Math.max(1, parseBoundedInt(rawLimit, 100000, 100000)) : 100000;
     const assetOffset = parseBoundedInt(url.searchParams.get("assetOffset"), 0, 1_000_000);
-    const data = await getMvpDataFromDb({ assetLimit, assetOffset });
-    if (user.role === 'Operator Kampus') {
+    const isOperator = user.role === 'Operator Kampus';
+    const kodeSatker = isOperator ? (user.kode_satker || null) : null;
+    const data = await getMvpDataFromDb({
+      assetLimit,
+      assetOffset,
+      kodeSatker,
+      role: user.role,
+    });
+    if (isOperator) {
       return NextResponse.json(scopeDataForOperator(data, user.kode_satker, user.university_name));
     }
     return NextResponse.json(data);

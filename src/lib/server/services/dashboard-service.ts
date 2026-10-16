@@ -3,12 +3,40 @@ import { query } from '@/lib/server/db';
 import { getAssetCountFromDb, getAssetsFromDb } from '@/lib/server/repositories/asset-repository';
 import { getUtilizationsFromDb } from '@/lib/server/repositories/utilization-repository';
 import { getIssuesFromDb } from '@/lib/server/repositories/issue-repository';
+import { createTtlCache } from '@/lib/server/cache';
 import { mockSummary } from '@/lib/mock-data';
 import type { DashboardSummary } from '@/lib/types';
 
-export type MvpDataOptions = { assetLimit?: number; assetOffset?: number };
+export type MvpDataOptions = {
+  assetLimit?: number;
+  assetOffset?: number;
+  kodeSatker?: string | null;
+  role?: string;
+};
 
-export function getDashboardSummaryQuery(): string {
+const summaryCache = createTtlCache<string, DashboardSummary>(60_000); // 60s TTL
+const mvpCache = createTtlCache<string, any>(60_000); // 60s TTL
+
+export function invalidateMvpCache(): void {
+  summaryCache.invalidateAll();
+  mvpCache.invalidateAll();
+}
+
+export function getDashboardSummaryQuery(kodeSatker?: string | null): string {
+  if (kodeSatker && kodeSatker.trim()) {
+    const escaped = kodeSatker.trim().replace(/'/g, "''");
+    return `
+    select
+      count(*) filter (where asset_type = 'land')::bigint as total_land,
+      count(*) filter (where asset_type = 'building')::bigint as total_building,
+      count(*) filter (where verification_status = 'terverifikasi')::bigint as verified_assets,
+      count(*) filter (where verification_status = 'menunggu_verifikasi')::bigint as pending_verification,
+      (select count(*) filter (where status in ('aktif','akan_berakhir')) from asset_utilizations au join assets a2 on au.asset_id = a2.id where a2.kode_satker = '${escaped}' and coalesce(a2.is_deleted, 0) = 0)::bigint as active_utilizations,
+      (select count(*) filter (where status <> 'selesai') from asset_issues ai join assets a3 on ai.asset_id = a3.id where a3.kode_satker = '${escaped}' and coalesce(a3.is_deleted, 0) = 0)::bigint as active_issues
+    from assets
+    where coalesce(is_deleted, 0) = 0 and kode_satker = '${escaped}'
+  `.trim();
+  }
   return `
     select
       count(*) filter (where asset_type = 'land')::bigint as total_land,
@@ -22,11 +50,15 @@ export function getDashboardSummaryQuery(): string {
   `.trim();
 }
 
-export async function getDashboardSummary(): Promise<DashboardSummary> {
+export async function getDashboardSummary(kodeSatker?: string | null): Promise<DashboardSummary> {
+  const cacheKey = `summary:${kodeSatker || 'all'}`;
+  const cached = summaryCache.get(cacheKey);
+  if (cached) return cached;
+
   try {
-    const { rows } = await query(getDashboardSummaryQuery());
+    const { rows } = await query(getDashboardSummaryQuery(kodeSatker));
     const row = rows[0] ?? {};
-    return {
+    const result: DashboardSummary = {
       total_land: Number(row.total_land ?? 0),
       total_building: Number(row.total_building ?? 0),
       total_land_area_m2: 0,
@@ -36,6 +68,8 @@ export async function getDashboardSummary(): Promise<DashboardSummary> {
       active_utilizations: Number(row.active_utilizations ?? 0),
       active_issues: Number(row.active_issues ?? 0),
     };
+    summaryCache.set(cacheKey, result);
+    return result;
   } catch {
     return mockSummary;
   }
@@ -44,16 +78,29 @@ export async function getDashboardSummary(): Promise<DashboardSummary> {
 export async function getMvpData(options: MvpDataOptions = {}) {
   const assetLimit = options.assetLimit && options.assetLimit > 0 ? options.assetLimit : 100000;
   const assetOffset = Math.max(0, options.assetOffset ?? 0);
+  const kodeSatker = options.kodeSatker?.trim() || null;
+  const role = options.role || 'all';
+  const cacheKey = `mvp:${role}:${kodeSatker || 'all'}:${assetLimit}:${assetOffset}`;
+
+  const cached = mvpCache.get(cacheKey);
+  if (cached) return cached;
+
   try {
     const [assets, totalAssets, utilizations, issues, summary] = await Promise.all([
-      getAssetsFromDb({ limit: assetLimit, offset: assetOffset }).catch(() => []),
-      getAssetCountFromDb().catch(() => 0),
+      getAssetsFromDb({
+        limit: assetLimit,
+        offset: assetOffset,
+        kode_satker: kodeSatker || undefined,
+      }).catch(() => []),
+      getAssetCountFromDb({
+        kode_satker: kodeSatker || undefined,
+      }).catch(() => 0),
       getUtilizationsFromDb().catch(() => []),
       getIssuesFromDb().catch(() => []),
-      getDashboardSummary(),
+      getDashboardSummary(kodeSatker),
     ]);
 
-    return {
+    const result = {
       assets,
       summary: summary || mockSummary,
       utilizations,
@@ -68,6 +115,9 @@ export async function getMvpData(options: MvpDataOptions = {}) {
         },
       },
     };
+
+    mvpCache.set(cacheKey, result);
+    return result;
   } catch {
     return {
       assets: [],

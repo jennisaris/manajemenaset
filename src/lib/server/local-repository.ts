@@ -95,4 +95,5 @@ export {
 export {
   getDashboardSummary as getDashboardSummaryFromDb,
   getMvpData as getMvpDataFromDb,
+  invalidateMvpCache,
 } from '@/lib/server/services/dashboard-service';

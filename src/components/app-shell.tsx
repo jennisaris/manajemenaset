@@ -343,37 +343,31 @@ export function AppShell() {
         isOpenMobile={isMobileSidebarOpen}
         onCloseMobile={() => setIsMobileSidebarOpen(false)}
       />
-      {isDashboardLoading && data.assets.length === 0 ? (
-        <main className="grid min-h-screen place-items-center px-4 py-10 lg:pl-[280px]">
-          <div className="flex flex-col items-center gap-3 rounded-3xl border border-[#F3F4F3] bg-white px-8 py-6 text-sm font-bold text-[#165DFF] shadow-lg">
-            <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-            <span>Memuat data aset & dashboard...</span>
-          </div>
-        </main>
-      ) : (
-        <>
-          <Dashboard
-            assets={data.assets}
-            summary={data.summary}
-            utilizations={data.utilizations}
-            issues={data.issues}
-            currentRole={role}
-            fullName={fullName}
-            universityName={universityName}
-            onSignOut={handleSignOut}
-            onOpenMobileSidebar={() => setIsMobileSidebarOpen(true)}
-          />
-          {data.pagination?.assets.hasMore && (
-            <button
-              type="button"
-              onClick={loadMoreAssets}
-              disabled={isDashboardLoading}
-              className="fixed bottom-24 right-5 z-40 rounded-full bg-primary px-5 py-3 text-xs font-bold text-white shadow-xl shadow-primary/30 transition hover:bg-primary-hover disabled:opacity-60 lg:bottom-6"
-            >
-              Muat aset berikutnya ({data.assets.length}/{data.pagination.assets.total})
-            </button>
-          )}
-        </>
+      {isDashboardLoading && (
+        <div className="fixed top-0 left-0 right-0 z-50 h-1 bg-sky-100 overflow-hidden">
+          <div className="h-full w-full bg-[#165DFF] animate-pulse" />
+        </div>
+      )}
+      <Dashboard
+        assets={data.assets}
+        summary={data.summary}
+        utilizations={data.utilizations}
+        issues={data.issues}
+        currentRole={role}
+        fullName={fullName}
+        universityName={universityName}
+        onSignOut={handleSignOut}
+        onOpenMobileSidebar={() => setIsMobileSidebarOpen(true)}
+      />
+      {data.pagination?.assets.hasMore && (
+        <button
+          type="button"
+          onClick={loadMoreAssets}
+          disabled={isDashboardLoading}
+          className="fixed bottom-24 right-5 z-40 rounded-full bg-primary px-5 py-3 text-xs font-bold text-white shadow-xl shadow-primary/30 transition hover:bg-primary-hover disabled:opacity-60 lg:bottom-6"
+        >
+          Muat aset berikutnya ({data.assets.length}/{data.pagination.assets.total})
+        </button>
       )}
     </div>
   );

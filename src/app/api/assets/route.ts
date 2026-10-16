@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { deleteAssetFromDb, upsertAssetToDb } from '@/lib/server/local-repository';
+import { deleteAssetFromDb, upsertAssetToDb, invalidateMvpCache } from '@/lib/server/local-repository';
 import { getAssetsFromDb, getAssetCountFromDb, type AssetListOptions } from '@/lib/server/repositories/asset-repository';
 import { getSessionUser } from '@/lib/server/session';
 import { canManageAssets } from '@/lib/auth';
@@ -90,7 +90,9 @@ export async function POST(request: Request) {
     asset.verification_status = asset.verification_status ?? 'terverifikasi';
   }
 
-  return NextResponse.json({ asset: await upsertAssetToDb(asset), mode: 'postgres' });
+  const savedAsset = await upsertAssetToDb(asset);
+  invalidateMvpCache();
+  return NextResponse.json({ asset: savedAsset, mode: 'postgres' });
 }
 
 export async function DELETE(request: Request) {
@@ -102,5 +104,6 @@ export async function DELETE(request: Request) {
   const id = Number(new URL(request.url).searchParams.get('id'));
   if (!id) return NextResponse.json({ error: 'Asset id wajib diisi.' }, { status: 400 });
   await deleteAssetFromDb(id);
+  invalidateMvpCache();
   return NextResponse.json({ mode: 'postgres' });
 }

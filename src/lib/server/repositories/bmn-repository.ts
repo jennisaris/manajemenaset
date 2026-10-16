@@ -85,12 +85,37 @@ export async function getBmnAssetsFromDb(
 
 export async function upsertBmnAssetToDb(
   category: BmnCategoryType,
-  item: Partial<BmnAssetItem>
+  item: Partial<BmnAssetItem>,
+  operatorKodeSatker?: string | null
 ): Promise<BmnAssetItem> {
   const tableName = categoryTableMap[category];
   
   if (item.id && item.id > 0) {
     // Update
+    const satkerClause = operatorKodeSatker ? ` and kode_satker = $19` : '';
+    const params: unknown[] = [
+      item.jenis_bmn || null,
+      item.kode_satker || null,
+      item.nama_satker || null,
+      item.kode_barang || null,
+      item.nup || null,
+      item.nama_barang || 'Aset BMN',
+      item.status_bmn || 'Aktif',
+      item.merk || null,
+      item.tipe || null,
+      item.kondisi || 'Baik',
+      item.umur_aset ?? 0,
+      item.intra_extra || 'Intra',
+      item.henti_guna || 'Tidak',
+      item.status_sbsn || null,
+      item.latitude ?? null,
+      item.longitude ?? null,
+      item.alamat_lokasi || null,
+      item.id,
+    ];
+    if (operatorKodeSatker) {
+      params.push(operatorKodeSatker);
+    }
     const res = await query<BmnAssetItem>(
       `update ${tableName}
        set jenis_bmn = $1, kode_satker = $2, nama_satker = $3, kode_barang = $4, nup = $5,
@@ -98,30 +123,14 @@ export async function upsertBmnAssetToDb(
            umur_aset = $11, intra_extra = $12, henti_guna = $13, status_sbsn = $14,
            latitude = $15, longitude = $16, alamat_lokasi = $17,
            updated_at = now()
-       where id = $18
+       where id = $18 and is_deleted = 0${satkerClause}
        returning *`,
-      [
-        item.jenis_bmn || null,
-        item.kode_satker || null,
-        item.nama_satker || null,
-        item.kode_barang || null,
-        item.nup || null,
-        item.nama_barang || 'Aset BMN',
-        item.status_bmn || 'Aktif',
-        item.merk || null,
-        item.tipe || null,
-        item.kondisi || 'Baik',
-        item.umur_aset ?? 0,
-        item.intra_extra || 'Intra',
-        item.henti_guna || 'Tidak',
-        item.status_sbsn || null,
-        item.latitude ?? null,
-        item.longitude ?? null,
-        item.alamat_lokasi || null,
-        item.id,
-      ]
+      params
     );
     if (res.rows[0]) return res.rows[0];
+    if (operatorKodeSatker && (!res.rows || res.rows.length === 0)) {
+      throw new Error('Aset BMN tidak ditemukan atau Anda tidak memiliki izin untuk mengubah aset ini.');
+    }
   }
 
   // Insert
@@ -157,8 +166,19 @@ export async function upsertBmnAssetToDb(
   return res.rows[0];
 }
 
-export async function deleteBmnAssetFromDb(category: BmnCategoryType, id: number): Promise<boolean> {
+export async function deleteBmnAssetFromDb(
+  category: BmnCategoryType,
+  id: number,
+  operatorKodeSatker?: string | null
+): Promise<boolean> {
   const tableName = categoryTableMap[category];
-  const res = await query(`update ${tableName} set is_deleted = 1, updated_at = now() where id = $1 and is_deleted = 0`, [id]);
+  const satkerClause = operatorKodeSatker ? ` and kode_satker = $2` : '';
+  const params: unknown[] = [id];
+  if (operatorKodeSatker) params.push(operatorKodeSatker);
+
+  const res = await query(
+    `update ${tableName} set is_deleted = 1, updated_at = now() where id = $1 and is_deleted = 0${satkerClause}`,
+    params
+  );
   return (res.rowCount ?? 0) > 0;
 }
