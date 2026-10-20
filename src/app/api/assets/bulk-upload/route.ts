@@ -3,6 +3,7 @@ import { getSessionUser } from '@/lib/server/session';
 import { bulkUpsertAssetsToDb, invalidateMvpCache } from '@/lib/server/local-repository';
 import { requireCsrf } from '@/lib/server/csrf-guard';
 import { logger } from '@/lib/server/logger';
+import { query } from '@/lib/server/db';
 import type { Asset } from '@/lib/types';
 
 export async function POST(request: Request) {
@@ -27,11 +28,27 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Akun Operator Kampus tidak memiliki kode satker yang valid.' }, { status: 403 });
     }
 
+    if (isOperator) {
+      const existingIds = items
+        .map((item: Partial<Asset>) => Number(item.id))
+        .filter((id: number) => Number.isInteger(id) && id > 0);
+      if (existingIds.length > 0) {
+        const owned = await query<{ id: number }>(
+          'select id from assets where id = any($1::bigint[]) and kode_satker = $2 and coalesce(is_deleted, 0) = 0',
+          [existingIds, user.kode_satker]
+        );
+        if (owned.rows.length !== existingIds.length) {
+          return NextResponse.json({ error: 'Bulk upload mengandung aset di luar scope Satker Anda.' }, { status: 403 });
+        }
+      }
+    }
+
     const preparedAssets: Asset[] = items.map((item: Partial<Asset>) => ({
       ...item,
       id: item.id || `AST-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
       verification_status: isOperator ? 'menunggu_verifikasi' : (item.verification_status || 'terverifikasi'),
       campus_name: item.campus_name || user.university_name || 'Portofolio Kemdiktisaintek',
+      kode_satker: isOperator ? user.kode_satker : item.kode_satker,
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
     } as Asset));

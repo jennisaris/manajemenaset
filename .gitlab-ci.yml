@@ -16,14 +16,6 @@ build:
   variables:
     DOCKER_HOST: unix:///var/run/docker.sock
   script:
-    - |
-      {
-        echo "APP_ENV=development"
-        echo "DATABASE_URL=$DATABASE_URL"
-        echo "AUTH_SECRET=$AUTH_SECRET"
-        echo "DISABLE_EMAIL=$DISABLE_EMAIL"
-        echo "SESSION_COOKIE_SECURE=$SESSION_COOKIE_SECURE"
-      } > .env
     - docker login -u "$REGISTRY_USER" -p "$REGISTRY_PASSWORD" "$REGISTRY"
     - docker build -t "$IMAGE:dev-v1.0.$CI_PIPELINE_IID" -t "$IMAGE:dev-latest" .
     - docker push "$IMAGE:dev-v1.0.$CI_PIPELINE_IID"

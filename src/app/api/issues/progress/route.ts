@@ -15,7 +15,22 @@ async function requireUser() {
 export async function GET() {
   const auth = await requireUser();
   if (auth.error) return auth.error;
-  return NextResponse.json({ progress: await getIssueProgressFromDb(), mode: 'postgres' });
+  const progress = await getIssueProgressFromDb();
+  if (auth.user.role !== 'Operator Kampus') {
+    return NextResponse.json({ progress, mode: 'postgres' });
+  }
+  if (!auth.user.kode_satker) {
+    return NextResponse.json({ progress: [], mode: 'postgres' });
+  }
+  const scoped = await query<{ id: number }>(
+    `select ip.id from issue_progress ip
+     join asset_issues ai on ip.issue_id = ai.id
+     join assets a on ai.asset_id = a.id
+     where a.kode_satker = $1 and coalesce(a.is_deleted, 0) = 0`,
+    [auth.user.kode_satker]
+  );
+  const allowed = new Set(scoped.rows.map((row) => Number(row.id)));
+  return NextResponse.json({ progress: progress.filter((item) => allowed.has(item.id)), mode: 'postgres' });
 }
 
 export async function POST(request: Request) {

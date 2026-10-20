@@ -5,6 +5,7 @@ import { getSessionUser } from '@/lib/server/session';
 import { canManageAssets } from '@/lib/auth';
 import { validateAssetPayload } from '@/lib/server/validation';
 import { requireCsrf } from '@/lib/server/csrf-guard';
+import { query } from '@/lib/server/db';
 import type { Asset } from '@/lib/types';
 
 async function requireUser() {
@@ -81,7 +82,16 @@ export async function POST(request: Request) {
 
   const asset: Asset = validation.data;
   if (auth.user.role === 'Operator Kampus') {
-    if (auth.user.kode_satker) asset.kode_satker = auth.user.kode_satker;
+    if (!auth.user.kode_satker) {
+      return NextResponse.json({ error: 'Akun Operator Kampus tidak memiliki kode satker valid.' }, { status: 403 });
+    }
+    if (asset.id && asset.id > 0) {
+      const ownership = await query('select 1 from assets where id = $1 and kode_satker = $2 and coalesce(is_deleted, 0) = 0', [asset.id, auth.user.kode_satker]);
+      if (ownership.rowCount !== 1) {
+        return NextResponse.json({ error: 'Anda tidak memiliki hak akses untuk mengubah aset Satker lain.' }, { status: 403 });
+      }
+    }
+    asset.kode_satker = auth.user.kode_satker;
     if (auth.user.university_name) asset.campus_name = auth.user.university_name;
     // Operator mengajukan aset dengan status menunggu_verifikasi atau draft
     asset.verification_status = asset.verification_status === 'draft' ? 'draft' : 'menunggu_verifikasi';
@@ -103,6 +113,15 @@ export async function DELETE(request: Request) {
   if (auth.error) return auth.error;
   const id = Number(new URL(request.url).searchParams.get('id'));
   if (!id) return NextResponse.json({ error: 'Asset id wajib diisi.' }, { status: 400 });
+  if (auth.user.role === 'Operator Kampus') {
+    if (!auth.user.kode_satker) {
+      return NextResponse.json({ error: 'Akun Operator Kampus tidak memiliki kode satker valid.' }, { status: 403 });
+    }
+    const owned = await query('select 1 from assets where id = $1 and kode_satker = $2 and coalesce(is_deleted, 0) = 0', [id, auth.user.kode_satker]);
+    if (owned.rowCount !== 1) {
+      return NextResponse.json({ error: 'Anda tidak memiliki hak akses untuk menghapus aset Satker lain.' }, { status: 403 });
+    }
+  }
   await deleteAssetFromDb(id);
   invalidateMvpCache();
   return NextResponse.json({ mode: 'postgres' });

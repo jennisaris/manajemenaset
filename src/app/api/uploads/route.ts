@@ -6,7 +6,7 @@ import { validateUploadFile } from '@/lib/server/validation';
 import { requireCsrf } from '@/lib/server/csrf-guard';
 
 function safePart(value: string) {
-  return value.trim().toLowerCase().replace(/[^a-z0-9._/-]+/g, '-').replace(/-+/g, '-').replace(/^[-/]+|[-/]+$/g, '') || 'file';
+  return value.trim().toLowerCase().replace(/[^a-z0-9._-]+/g, '-').replace(/-+/g, '-').replace(/^[-.]+|[-.]+$/g, '') || 'file';
 }
 
 export async function POST(request: Request) {
@@ -19,7 +19,6 @@ export async function POST(request: Request) {
   const form = await request.formData();
   const file = form.get('file');
   const folder = safePart(String(form.get('folder') ?? 'general'));
-  const desiredPath = safePart(String(form.get('path') ?? ''));
   if (!(file instanceof File)) return NextResponse.json({ error: 'File wajib diisi.' }, { status: 400 });
 
   const validation = validateUploadFile(file);
@@ -30,11 +29,12 @@ export async function POST(request: Request) {
 
   const { extension } = validation.data;
 
-  const filename = desiredPath || `${Date.now()}-${Math.random().toString(36).slice(2, 8)}-${safePart(file.name.replace(/\.[^.]+$/, ''))}${extension}`;
-  const relativePath = safePart(path.posix.join(folder, filename));
+  const filename = `${Date.now()}-${crypto.randomUUID()}-${safePart(file.name.replace(/\.[^.]+$/, ''))}${extension}`;
+  const relativePath = path.posix.join(folder, filename);
   const uploadRoot = path.join(process.cwd(), 'public', 'uploads');
-  const fullPath = path.join(uploadRoot, relativePath);
-  if (!fullPath.startsWith(uploadRoot)) return NextResponse.json({ error: 'Path upload tidak valid.' }, { status: 400 });
+  const fullPath = path.resolve(uploadRoot, ...relativePath.split('/'));
+  const relativeRoot = path.relative(uploadRoot, fullPath);
+  if (relativeRoot.startsWith('..') || path.isAbsolute(relativeRoot)) return NextResponse.json({ error: 'Path upload tidak valid.' }, { status: 400 });
 
   await mkdir(path.dirname(fullPath), { recursive: true });
   await writeFile(fullPath, Buffer.from(await file.arrayBuffer()));

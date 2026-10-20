@@ -2,6 +2,7 @@ import 'server-only';
 import { query } from '@/lib/server/db';
 import { hashPassword, verifyPassword } from '@/lib/server/password';
 import { resolveUserRole } from '@/lib/role-utils';
+import { validatePasswordStrength } from '@/lib/server/password-policy';
 import type { UserProfile, UserRegistrationInput, UserRole, UserStatus } from '@/lib/types';
 
 export type LoginUser = {
@@ -267,7 +268,12 @@ export async function adminCreateUser(input: {
   status?: UserStatus;
 }): Promise<UserProfile> {
   const cleanEmail = input.email.trim().toLowerCase();
-  const passwordToHash = input.password && input.password.trim() ? input.password.trim() : 'Password123!';
+  const passwordToHash = input.password?.trim();
+  if (!passwordToHash) {
+    throw new Error('Password wajib diisi saat membuat user administrator.');
+  }
+  const passwordCheck = validatePasswordStrength(passwordToHash);
+  if (!passwordCheck.valid) throw new Error(passwordCheck.error);
   const hashedPassword = hashPassword(passwordToHash);
 
   const roleRes = await query(`select id from roles where name = $1 limit 1`, [input.role_name]);

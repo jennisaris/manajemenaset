@@ -2,13 +2,24 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { NextResponse } from 'next/server';
 import { registerUser } from '@/lib/server/services/user-service';
+import { checkRateLimit } from '@/lib/server/rate-limiter';
 
 function safePart(value: string) {
-  return value.trim().toLowerCase().replace(/[^a-z0-9._/-]+/g, '-').replace(/-+/g, '-').replace(/^[-/]+|[-/]+$/g, '') || 'file';
+  return value.trim().toLowerCase().replace(/[^a-z0-9._-]+/g, '-').replace(/-+/g, '-').replace(/^[-.]+|[-.]+$/g, '') || 'file';
+}
+
+function getClientIp(request: Request) {
+  return request.headers.get('x-real-ip')?.trim()
+    || request.headers.get('x-forwarded-for')?.split(',')[0]?.trim()
+    || '127.0.0.1';
 }
 
 export async function POST(request: Request) {
   try {
+    const limit = await checkRateLimit(`register:ip:${getClientIp(request)}`, 5, 60 * 60 * 1000);
+    if (!limit.allowed) {
+      return NextResponse.json({ error: 'Terlalu banyak percobaan pendaftaran. Silakan coba lagi nanti.' }, { status: 429, headers: { 'Retry-After': String(limit.resetSeconds) } });
+    }
     const contentType = request.headers.get('content-type') ?? '';
 
     let nip = '';
@@ -34,7 +45,8 @@ export async function POST(request: Request) {
 
       const file = formData.get('assignment_letter');
       if (file instanceof File && file.size > 0) {
-        if (!file.name.toLowerCase().endsWith('.pdf') && file.type !== 'application/pdf') {
+        const pdfHeader = Buffer.from(await file.slice(0, 5).arrayBuffer()).toString('ascii');
+        if (!file.name.toLowerCase().endsWith('.pdf') || pdfHeader !== '%PDF-') {
           return NextResponse.json({ error: 'File Surat Penunjukan Operator harus berformat PDF (.pdf).' }, { status: 400 });
         }
         if (file.size > 5 * 1024 * 1024) {
@@ -45,9 +57,13 @@ export async function POST(request: Request) {
 
         const extension = file.name.includes('.') ? `.${file.name.split('.').pop()?.toLowerCase()}` : '';
         const filename = `${Date.now()}-${safePart(nip || 'user')}-${safePart(file.name.replace(/\.[^.]+$/, ''))}${extension}`;
-        const relativePath = safePart(path.posix.join('assignment_letters', filename));
+        const relativePath = path.posix.join('assignment_letters', filename);
         const uploadRoot = path.join(process.cwd(), 'public', 'uploads');
-        const fullPath = path.join(uploadRoot, relativePath);
+        const fullPath = path.resolve(uploadRoot, ...relativePath.split('/'));
+        const relativeRoot = path.relative(uploadRoot, fullPath);
+        if (relativeRoot.startsWith('..') || path.isAbsolute(relativeRoot)) {
+          return NextResponse.json({ error: 'Path upload tidak valid.' }, { status: 400 });
+        }
 
         await mkdir(path.dirname(fullPath), { recursive: true });
         await writeFile(fullPath, Buffer.from(await file.arrayBuffer()));
@@ -64,9 +80,7 @@ export async function POST(request: Request) {
       email = String(json.email ?? '').trim();
       phone_number = String(json.phone_number ?? '').trim();
       password = String(json.password ?? '').trim();
-      assignment_letter_name = json.assignment_letter_name;
-      assignment_letter_path = json.assignment_letter_path;
-      assignment_letter_url = json.assignment_letter_url;
+      // File metadata is accepted only from the multipart upload branch.
     }
 
     if (!kode_satker && satuan_kerja) {

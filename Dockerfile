@@ -14,7 +14,6 @@ ENV NODE_ENV=production \
     HOSTNAME=0.0.0.0
 RUN addgroup -S nodejs && adduser -S nextjs -G nodejs
 COPY --from=build --chown=nextjs:nodejs /app/.next/standalone ./
-COPY --from=build --chown=nextjs:nodejs /app/.env /app/.env
 USER nextjs
 EXPOSE 3000
 CMD ["node", "server.js"]

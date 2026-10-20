@@ -488,7 +488,7 @@ export function IssueManager({ assets, issues, canManage, onIssuesChange }: Issu
     setMessage(isSupabaseConfigured ? 'Menyimpan progress ke PostgreSQL lokal...' : 'Menyimpan progress ke state lokal demo...');
 
     try {
-      let finalDocuments: ProgressDocumentItem[] = [...existingDocuments];
+      const finalDocuments: ProgressDocumentItem[] = [...existingDocuments];
 
       if (progressFiles.length > 0) {
         for (const file of progressFiles) {

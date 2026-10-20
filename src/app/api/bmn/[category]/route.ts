@@ -31,7 +31,10 @@ export async function GET(
     }
 
     const user = await getSessionUser();
-    if (user?.role === 'Operator Kampus') {
+    if (!user) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+    if (user.role === 'Operator Kampus') {
       if (!user.kode_satker) {
         return NextResponse.json({ data: [] });
       }

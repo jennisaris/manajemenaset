@@ -15095,8 +15095,8 @@ COPY public.land_assets (id, asset_id, land_area_m2) FROM stdin;
 
 COPY public.profiles (id, full_name, email, password_hash, status, university_name, role_id, created_at, updated_at, nip, satuan_kerja, phone_number, assignment_letter_name, assignment_letter_path, assignment_letter_url, rejection_reason, kode_satker) FROM stdin;
 31888821-c73a-47e9-a575-9010c0d099c4	Operator Universitas Sriwijaya	operator.unsri@kampusaset.id	pbkdf2$210000$mYkd0BcBJe7dgzigmnhxAg$BNYE4BXHKUhX4tngokzSB5SojaF8RozwgsRe1C4MkHA	aktif	Universitas Sriwijaya	3	2026-06-11 17:24:03.936+07	2026-06-11 17:24:03.936+07	\N	\N	\N	\N	\N	\N	\N	\N
-436652eb-013f-4421-9173-4f867d2f8cc7	Verifikator Kampus Utama	verifikator.kampusutama@kampusaset.id	plain:ChangeMe123!	aktif	Kampus Utama	4	2026-05-18 17:34:33.355+07	2026-05-18 17:34:33.355+07	\N	\N	\N	\N	\N	\N	\N	\N
-50ae4b9e-2358-432f-b985-d895ee979daa	Viewer/Pimpinan Kampus Utama	viewer.kampusutama@kampusaset.id	plain:ChangeMe123!	aktif	Kampus Utama	5	2026-05-18 17:34:33.81+07	2026-05-18 17:34:33.81+07	\N	\N	\N	\N	\N	\N	\N	\N
+436652eb-013f-4421-9173-4f867d2f8cc7	Verifikator Kampus Utama	verifikator.kampusutama@kampusaset.id	pbkdf2$210000$INVALIDATED$INVALIDATED	aktif	Kampus Utama	4	2026-05-18 17:34:33.355+07	2026-05-18 17:34:33.355+07	\N	\N	\N	\N	\N	\N	\N	\N
+50ae4b9e-2358-432f-b985-d895ee979daa	Viewer/Pimpinan Kampus Utama	viewer.kampusutama@kampusaset.id	pbkdf2$210000$INVALIDATED$INVALIDATED	aktif	Kampus Utama	5	2026-05-18 17:34:33.81+07	2026-05-18 17:34:33.81+07	\N	\N	\N	\N	\N	\N	\N	\N
 efa70e52-1b08-4253-a0fe-1eec57e66df2	Admin Aset	admin@aset.id	pbkdf2$210000$owT5rGnFMgQCHvmocmQpyA$6oD06CyyPNqOX42zfsnZeVQVeR97tapIs2rrjJ1iFv4	aktif	Kampus Utama	2	2026-05-21 12:18:55.736+07	2026-06-10 14:33:20.772+07	\N	\N	\N	\N	\N	\N	\N	\N
 4221ebb7-4203-4693-816e-9d5a0638082d	Operator Aset	operator@aset.id	pbkdf2$210000$sn3WBlefkSqmll1A_AXUJQ$Xwuk2KUkvGcaXG0BD42hdqCgn4FZ86WCBX_EQPxr7z4	aktif	Kampus Utama	3	2026-05-21 12:18:56.552+07	2026-05-21 12:18:56.552+07	\N	\N	\N	\N	\N	\N	\N	\N
 5397fcc3-4b71-4af2-a200-7aade5cff449	Super Admin	jennisaris@gmail.com	pbkdf2$210000$R6omn2R_zuHCLG3CI1kzhA$iEFIH_BRK6TmqcMwjD8DAkJJBmmoOSLYbcRK0pjBkLs	aktif	Kampus Utama	1	2026-05-18 16:39:13.212+07	2026-05-18 16:39:13.212+07	\N	\N	\N	\N	\N	\N	\N	\N
@@ -15603,4 +15603,3 @@ ALTER TABLE ONLY public.profiles
 --
 
 \unrestrict zqy2OuCd60g81QCAB7KbI9bqFsk98HIc7g5p68PqOmHriW0GQjMf2mS21Qk2UAx
-

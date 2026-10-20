@@ -3,6 +3,7 @@ import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { cookies } from 'next/headers';
 import { requireAuthSecret } from '@/lib/backend-config';
 import { generateCsrfToken } from '@/lib/server/csrf';
+import { query } from '@/lib/server/db';
 import type { UserRole } from '@/lib/types';
 
 export type SessionUser = {
@@ -13,9 +14,10 @@ export type SessionUser = {
   university_name: string | null;
   kode_satker?: string | null;
   status: 'aktif' | 'nonaktif';
+  sessionIssuedAt?: number;
 };
 
-type SessionPayload = SessionUser & { exp: number; nonce: string };
+type SessionPayload = SessionUser & { exp: number; nonce: string; iat: number };
 
 const cookieName = 'aset_session';
 const maxAgeSeconds = 60 * 60 * 8;
@@ -32,6 +34,7 @@ function sign(data: string) {
 export function createSessionToken(user: SessionUser) {
   const payload: SessionPayload = {
     ...user,
+    iat: Date.now(),
     exp: Math.floor(Date.now() / 1000) + maxAgeSeconds,
     nonce: randomBytes(12).toString('base64url'),
   };
@@ -57,12 +60,23 @@ export function parseSessionToken(token: string | undefined): SessionUser | null
     university_name: payload.university_name,
     kode_satker: payload.kode_satker ?? null,
     status: payload.status,
+    sessionIssuedAt: payload.iat,
   };
 }
 
-export async function getSessionUser() {
+export async function getSessionUser(): Promise<SessionUser | null> {
   const store = await cookies();
-  return parseSessionToken(store.get(cookieName)?.value);
+  const user = parseSessionToken(store.get(cookieName)?.value);
+  if (!user || !user.sessionIssuedAt) return null;
+
+  const current = await query<{ status: string; updated_at: string }>(
+    'select status, updated_at from profiles where id = $1 limit 1',
+    [user.id]
+  );
+  const profile = current.rows[0];
+  if (!profile || profile.status !== 'aktif') return null;
+  if (new Date(profile.updated_at).getTime() > user.sessionIssuedAt) return null;
+  return user;
 }
 
 export async function setSessionCookie(user: SessionUser) {
