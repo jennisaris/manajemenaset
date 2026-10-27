@@ -43,8 +43,6 @@ deploy:
     name: development
   extends: .deploy_ssh
   script:
-    - echo "DATABASE_URL length: ${#DATABASE_URL}"
-    - echo "AUTH_SECRET length: ${#AUTH_SECRET}"
     - |
       {
         echo "APP_ENV=development"
