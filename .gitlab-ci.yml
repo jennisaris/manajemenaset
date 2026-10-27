@@ -53,10 +53,6 @@ deploy:
       } | $S "umask 077; cat > $APP_DIR/env.notes"
     - $S "chmod 600 $APP_DIR/env.notes"
     - cat app-compose.yml | $S "cat > $APP_DIR/app-compose.yml"
-    - echo "Uploading db/backup.sql to development server..."
-    - cat db/backup.sql | $S "cat > $APP_DIR/backup.sql"
-    - echo "Executing database restore script on development server..."
-    - cat scripts/ci-restore-dev.sh | $S "bash"
     - $S "bash $APP_DIR/deploy-sekjen-smartdikti.sh"
   rules:
     - if: $CI_COMMIT_BRANCH == "development"
