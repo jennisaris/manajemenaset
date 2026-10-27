@@ -43,6 +43,8 @@ deploy:
     name: development
   extends: .deploy_ssh
   script:
+    - echo "DATABASE_URL length: ${#DATABASE_URL}"
+    - echo "AUTH_SECRET length: ${#AUTH_SECRET}"
     - |
       {
         echo "APP_ENV=development"
@@ -52,6 +54,8 @@ deploy:
         echo "SESSION_COOKIE_SECURE=$SESSION_COOKIE_SECURE"
       } | $S "umask 077; cat > $APP_DIR/env.notes"
     - $S "chmod 600 $APP_DIR/env.notes"
+    - $S "ls -la $APP_DIR"
+    - $S "cat $APP_DIR/deploy-sekjen-smartdikti.sh"
     - $S "bash $APP_DIR/deploy-sekjen-smartdikti.sh"
   rules:
     - if: $CI_COMMIT_BRANCH == "development"
