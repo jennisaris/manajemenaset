@@ -102,6 +102,7 @@ export type Asset = {
   document_names?: string[];
   document_urls?: string[];
   has_active_issue?: boolean;
+  active_issue_category?: 'perkara_hukum' | 'sengketa' | 'administrasi';
   has_active_utilization?: boolean;
   is_deleted?: number;
   jenis_bmn?: string | null;
@@ -224,6 +225,30 @@ export type AssetIssue = {
   found_date: string | null;
   description?: string | null;
   uraian_kasus?: string | null;
+  source_row_no?: number | null;
+  source_satker?: string | null;
+  source_kode_satker?: string | null;
+  source_fingerprint?: string | null;
+  source_data?: Record<string, any> | null;
+  jenis_satker?: string | null;
+  jenis_barang?: string | null;
+  nama_barang?: string | null;
+  nup?: string | null;
+  qty_luas?: number | null;
+  satuan?: string | null;
+  lokasi?: string | null;
+  dokumen_kepemilikan?: string | null;
+  tindak_lanjut_sebelumnya?: string | null;
+  tindak_lanjut_kemdiktisaintek?: string | null;
+  rencana_tindak_lanjut?: string | null;
+  kategori_kasus?: string | null;
+  jenis_pengelolaan?: string | null;
+  kategori_1?: string | null;
+  kategori_2?: string | null;
+  unit_penanggung_jawab?: string | null;
+  pic_satker?: string | null;
+  pic_biro_bmn?: string | null;
+  aktivitas_rapat?: string | null;
 };
 
 export type ProgressDocumentItem = {

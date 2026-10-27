@@ -44,11 +44,13 @@ function MapResizeTrigger() {
 import type { Asset, Utilization } from '@/lib/types';
 import { formatArea } from '@/lib/geo';
 import { getAssetDisplayName } from '@/lib/satker-utils';
+import { issueCategoryColors } from '@/lib/issue-category';
 
 const indonesiaCenter: LatLngExpression = [-2.548926, 118.0148634];
 
 function assetColor(asset: Asset) {
-  if (asset.has_active_issue) return '#e11d48';
+  if (asset.active_issue_category) return issueCategoryColors[asset.active_issue_category];
+  if (asset.has_active_issue) return issueCategoryColors.perkara_hukum;
   if (asset.has_active_utilization) return '#0ea5e9';
   if (asset.verification_status === 'menunggu_verifikasi') return '#94a3b8';
   return '#10b981';

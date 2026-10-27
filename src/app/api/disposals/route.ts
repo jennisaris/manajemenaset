@@ -8,15 +8,26 @@ import { logger } from '@/lib/server/logger';
 import type { BmnDisposalProposal } from '@/lib/types';
 
 function safePart(value: string) {
-  return value.trim().toLowerCase().replace(/[^a-z0-9._/-]+/g, '-').replace(/-+/g, '-').replace(/^[-/]+|[-/]+$/g, '') || 'file';
+  return value.trim().toLowerCase().replace(/[^a-z0-9._-]+/g, '-').replace(/-+/g, '-').replace(/^[-.]+|[-.]+$/g, '') || 'file';
 }
 
 async function saveUploadedFile(file: File, folder: string, prefix: string) {
   const extension = file.name.includes('.') ? `.${file.name.split('.').pop()?.toLowerCase()}` : '';
+  const pdfFolders = new Set(['surat', 'sptjm', 'sk_tim', 'ba_penelitian']);
+  const allowed = pdfFolders.has(folder) ? new Set(['.pdf']) : new Set(['.csv', '.xls', '.xlsx']);
+  if (!allowed.has(extension) || file.size > 15 * 1024 * 1024) {
+    throw new Error(`Format atau ukuran berkas ${folder} tidak valid.`);
+  }
+  if (extension === '.pdf') {
+    const header = Buffer.from(await file.slice(0, 5).arrayBuffer()).toString('ascii');
+    if (header !== '%PDF-') throw new Error(`Berkas ${folder} bukan PDF valid.`);
+  }
   const filename = `${Date.now()}-${safePart(prefix)}-${safePart(file.name.replace(/\.[^.]+$/, ''))}${extension}`;
-  const relativePath = safePart(path.posix.join('disposals', folder, filename));
+  const relativePath = path.posix.join('disposals', folder, filename);
   const uploadRoot = path.join(process.cwd(), 'public', 'uploads');
-  const fullPath = path.join(uploadRoot, relativePath);
+  const fullPath = path.resolve(uploadRoot, ...relativePath.split('/'));
+  const relativeRoot = path.relative(uploadRoot, fullPath);
+  if (relativeRoot.startsWith('..') || path.isAbsolute(relativeRoot)) throw new Error('Path upload tidak valid.');
 
   await mkdir(path.dirname(fullPath), { recursive: true });
   const buffer = Buffer.from(await file.arrayBuffer());

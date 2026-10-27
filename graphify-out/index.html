@@ -3,44 +3,53 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Graphify - Knowledge Graph SMART-DIKTI</title>
+  <title>Graphify - Knowledge Graph SMART-DIKTI v2.5</title>
   <script src="https://cdn.jsdelivr.net/npm/vis-network@9.1.2/dist/vis-network.min.js"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg: #0b0f19;
-      --card-bg: #131b2e;
-      --card-border: #1e293b;
+      --bg: #090d16;
+      --card-bg: rgba(19, 27, 46, 0.75);
+      --card-border: rgba(51, 65, 85, 0.5);
       --text: #f8fafc;
       --text-muted: #94a3b8;
       --accent: #38bdf8;
-      --accent-glow: rgba(56, 189, 248, 0.2);
+      --accent-glow: rgba(56, 189, 248, 0.25);
+      --gold: #f59e0b;
+      --gold-glow: rgba(245, 158, 11, 0.3);
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', -apple-system, sans-serif; }
     body { background: var(--bg); color: var(--text); display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
     
     header {
-      background: #0f172a;
-      padding: 14px 24px;
+      background: rgba(15, 23, 42, 0.85);
+      backdrop-filter: blur(12px);
+      padding: 14px 28px;
       border-bottom: 1px solid var(--card-border);
       display: flex;
       justify-content: space-between;
       align-items: center;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+      box-shadow: 0 4px 20px rgba(0,0,0,0.5);
       z-index: 10;
     }
     .brand { display: flex; align-items: center; gap: 12px; }
     .brand h1 { font-size: 1.15rem; font-weight: 700; color: #ffffff; letter-spacing: -0.02em; display: flex; align-items: center; gap: 8px; }
-    .badge { background: #0284c7; color: #fff; font-size: 0.7rem; font-weight: 600; padding: 3px 8px; border-radius: 9999px; }
+    .badge { background: linear-gradient(135deg, #0284c7, #2563eb); color: #fff; font-size: 0.7rem; font-weight: 700; padding: 4px 10px; border-radius: 9999px; box-shadow: 0 0 10px rgba(37,99,235,0.4); }
     
+    .header-actions { display: flex; align-items: center; gap: 12px; }
     .search-box {
       display: flex;
       align-items: center;
       gap: 8px;
       background: #1e293b;
-      padding: 6px 12px;
-      border-radius: 8px;
+      padding: 7px 14px;
+      border-radius: 10px;
       border: 1px solid #334155;
+      transition: all 0.2s;
+    }
+    .search-box:focus-within {
+      border-color: var(--accent);
+      box-shadow: 0 0 12px var(--accent-glow);
     }
     .search-box input {
       background: transparent;
@@ -48,15 +57,16 @@
       outline: none;
       color: #f8fafc;
       font-size: 0.85rem;
-      width: 220px;
+      width: 240px;
     }
 
-    .container { display: flex; flex: 1; height: calc(100vh - 65px); position: relative; }
-    #network { flex: 1; height: 100%; background: radial-gradient(circle at center, #111827 0%, #030712 100%); }
+    .container { display: flex; flex: 1; height: calc(100vh - 66px); position: relative; }
+    #network { flex: 1; height: 100%; background: radial-gradient(circle at center, #0f172a 0%, #030712 100%); }
     
     .sidebar {
-      width: 380px;
-      background: #0f172a;
+      width: 400px;
+      background: rgba(15, 23, 42, 0.9);
+      backdrop-filter: blur(16px);
       border-left: 1px solid var(--card-border);
       padding: 20px;
       overflow-y: auto;
@@ -65,14 +75,17 @@
       gap: 16px;
       z-index: 5;
     }
+    .sidebar::-webkit-scrollbar { width: 6px; }
+    .sidebar::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+
     .card {
       background: var(--card-bg);
       border: 1px solid var(--card-border);
-      border-radius: 12px;
-      padding: 16px;
-      box-shadow: 0 4px 6px -1px rgba(0,0,0,0.2);
+      border-radius: 14px;
+      padding: 18px;
+      box-shadow: 0 8px 16px -4px rgba(0,0,0,0.3);
     }
-    .card h3 { font-size: 0.9rem; font-weight: 600; color: var(--accent); margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; }
+    .card h3 { font-size: 0.92rem; font-weight: 700; color: var(--accent); margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; }
     .card p { font-size: 0.82rem; color: var(--text-muted); line-height: 1.5; }
     
     .legend-grid { display: flex; flex-direction: column; gap: 8px; }
@@ -82,56 +95,85 @@
       justify-content: space-between;
       font-size: 0.8rem;
       color: #cbd5e1;
-      padding: 6px 10px;
-      border-radius: 6px;
+      padding: 8px 12px;
+      border-radius: 8px;
       background: rgba(255,255,255,0.03);
       cursor: pointer;
-      transition: background 0.15s ease;
+      border: 1px solid transparent;
+      transition: all 0.2s ease;
     }
-    .legend-item:hover { background: rgba(255,255,255,0.08); }
-    .legend-color { width: 12px; height: 12px; border-radius: 3px; margin-right: 8px; display: inline-block; }
+    .legend-item:hover, .legend-item.active {
+      background: rgba(255,255,255,0.08);
+      border-color: rgba(56, 189, 248, 0.4);
+      transform: translateX(3px);
+    }
+    .legend-left { display: flex; align-items: center; gap: 10px; }
+    .legend-color { width: 14px; height: 14px; border-radius: 4px; box-shadow: 0 0 8px currentColor; }
+    .legend-count { font-size: 0.72rem; color: var(--text-muted); background: #1e293b; padding: 2px 7px; border-radius: 12px; }
     
-    .stat-row { display: flex; justify-content: space-between; font-size: 0.82rem; padding: 4px 0; border-bottom: 1px dashed #1e293b; }
+    .stat-row { display: flex; justify-content: space-between; font-size: 0.82rem; padding: 6px 0; border-bottom: 1px dashed #1e293b; }
     .stat-row:last-child { border-bottom: none; }
     .stat-label { color: var(--text-muted); }
-    .stat-val { font-weight: 600; color: #f8fafc; }
+    .stat-val { font-weight: 700; color: #f8fafc; }
 
-    .node-detail-title { font-size: 1rem; font-weight: 700; color: #38bdf8; margin-bottom: 4px; }
-    .node-tag { display: inline-block; font-size: 0.7rem; font-weight: 600; padding: 2px 8px; border-radius: 4px; margin-bottom: 8px; }
-    .node-desc { font-size: 0.82rem; color: #cbd5e1; line-height: 1.45; margin-bottom: 10px; }
+    .node-detail-title { font-size: 1.05rem; font-weight: 800; color: #38bdf8; margin-bottom: 6px; word-break: break-all; }
+    .badge-wrapper { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+    .node-tag { display: inline-block; font-size: 0.7rem; font-weight: 700; padding: 3px 8px; border-radius: 6px; }
+    .node-desc { font-size: 0.84rem; color: #e2e8f0; line-height: 1.5; margin-bottom: 14px; background: rgba(0,0,0,0.25); padding: 10px; border-radius: 8px; border-left: 3px solid var(--accent); }
     
+    .conn-list { margin-top: 12px; font-size: 0.78rem; display: flex; flex-direction: column; gap: 6px; }
+    .conn-title { font-size: 0.76rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; }
+    .conn-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+    .chip {
+      background: #1e293b;
+      color: #93c5fd;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 0.72rem;
+      border: 1px solid #334155;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .chip:hover { background: #2563eb; color: #fff; border-color: #3b82f6; }
+
     .controls {
       position: absolute;
-      bottom: 20px;
-      left: 20px;
+      bottom: 24px;
+      left: 24px;
       display: flex;
-      gap: 8px;
+      gap: 10px;
       z-index: 10;
     }
     .btn {
-      background: #1e293b;
+      background: rgba(30, 41, 59, 0.85);
+      backdrop-filter: blur(8px);
       color: #f8fafc;
       border: 1px solid #334155;
-      padding: 8px 14px;
-      border-radius: 8px;
-      font-size: 0.8rem;
+      padding: 9px 16px;
+      border-radius: 10px;
+      font-size: 0.82rem;
       cursor: pointer;
-      font-weight: 500;
+      font-weight: 600;
       transition: all 0.2s;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
     }
-    .btn:hover { background: #334155; border-color: #475569; }
-    .btn-primary { background: #0284c7; border-color: #0369a1; }
-    .btn-primary:hover { background: #0369a1; }
+    .btn:hover { background: #334155; border-color: #475569; transform: translateY(-1px); }
+    .btn-primary { background: linear-gradient(135deg, #0284c7, #2563eb); border-color: #38bdf8; }
+    .btn-primary:hover { background: linear-gradient(135deg, #0369a1, #1d4ed8); }
+    .btn-gold { background: linear-gradient(135deg, #d97706, #b45309); border-color: #fbbf24; color: #fff; }
+    .btn-gold:hover { background: linear-gradient(135deg, #b45309, #92400e); }
   </style>
 </head>
 <body>
   <header>
     <div class="brand">
-      <h1><span>🕸️ Graphify Explorer</span> <span class="badge">SMART-DIKTI v2.0</span></h1>
+      <h1><span>🕸️ Graphify Explorer</span> <span class="badge">SMART-DIKTI v2.5</span></h1>
     </div>
-    <div class="search-box">
-      <span>🔍</span>
-      <input type="text" id="search-input" placeholder="Cari modul, repositori, api...">
+    <div class="header-actions">
+      <div class="search-box">
+        <span>🔍</span>
+        <input type="text" id="search-input" placeholder="Cari modul, repositori, api...">
+      </div>
     </div>
   </header>
 
@@ -140,28 +182,33 @@
     
     <div class="controls">
       <button class="btn btn-primary" onclick="fitNetwork()">⚡ Reset Kamera</button>
-      <button class="btn" onclick="togglePhysics()">🔄 Toggle Fisika</button>
+      <button class="btn btn-gold" onclick="focusGodNodes()">⭐ Fokus God Nodes</button>
+      <button class="btn" id="physics-btn" onclick="togglePhysics()">⏸️ Matikan Fisika</button>
     </div>
 
     <div class="sidebar">
       <div class="card" id="detail-card">
         <h3>Detail Entitas Node</h3>
         <div id="node-details">
-          <p style="font-style: italic;">Klik salah satu node pada graf di samping untuk melihat metadata, sentralitas, relasi pemanggilan, dan rincian arsitekturnya.</p>
+          <p style="font-style: italic;">Klik salah satu node pada graf di samping untuk melihat metadata, sentralitas, relasi ketergantungan, dan rincian arsitekturnya.</p>
         </div>
       </div>
 
       <div class="card">
-        <h3>Komunitas & Lapisan Arsitektur</h3>
+        <h3>
+          <span>Komunitas & Lapisan Arsitektur</span>
+          <button class="btn" style="padding: 2px 8px; font-size: 0.7rem;" onclick="resetFilter()">Reset</button>
+        </h3>
         <div class="legend-grid" id="legend-container"></div>
       </div>
 
       <div class="card">
-        <h3>Statistik Pengetahuan</h3>
-        <div class="stat-row"><span class="stat-label">Total Entitas (Node):</span> <span class="stat-val" id="stat-nodes">42</span></div>
-        <div class="stat-row"><span class="stat-label">Total Ketergantungan (Edge):</span> <span class="stat-val" id="stat-edges">68</span></div>
-        <div class="stat-row"><span class="stat-label">Komunitas Terdeteksi:</span> <span class="stat-val">5 Lapisan</span></div>
-        <div class="stat-row"><span class="stat-label">God Nodes (Hub Kritis):</span> <span class="stat-val">5 File</span></div>
+        <h3>Statistik Pengetahuan Proyek</h3>
+        <div class="stat-row"><span class="stat-label">Total Entitas (Node):</span> <span class="stat-val" id="stat-nodes">68</span></div>
+        <div class="stat-row"><span class="stat-label">Total Ketergantungan (Edge):</span> <span class="stat-val" id="stat-edges">102</span></div>
+        <div class="stat-row"><span class="stat-label">Komunitas Terdeteksi:</span> <span class="stat-val" id="stat-communities">6 Lapisan</span></div>
+        <div class="stat-row"><span class="stat-label">God Nodes (Hub Kritis):</span> <span class="stat-val" id="stat-god-nodes">6 File</span></div>
+        <div class="stat-row"><span class="stat-label">Terakhir Diperbarui:</span> <span class="stat-val" style="font-size: 0.75rem;">26 Okt 2026</span></div>
       </div>
     </div>
   </div>
@@ -170,19 +217,35 @@
     let network = null;
     let rawData = null;
     let isPhysicsActive = true;
+    let activeFilter = null;
+    let nodesDataSet = null;
+    let edgesDataSet = null;
 
     async function initGraph() {
       try {
         const response = await fetch('./graph.json');
         rawData = await response.json();
 
+        // Populate Summary Stats
+        document.getElementById('stat-nodes').textContent = rawData.summary.total_nodes;
+        document.getElementById('stat-edges').textContent = rawData.summary.total_edges;
+        document.getElementById('stat-communities').textContent = `${rawData.summary.total_communities} Lapisan`;
+        document.getElementById('stat-god-nodes').textContent = `${rawData.summary.god_nodes.length} File`;
+
         // Render Legend
         const legendContainer = document.getElementById('legend-container');
-        legendContainer.innerHTML = rawData.communities.map(c => `
-          <div class="legend-item" onclick="filterByCommunity('${c.id}')">
-            <span><span class="legend-color" style="background: ${c.color};"></span>${c.name}</span>
-          </div>
-        `).join('');
+        legendContainer.innerHTML = rawData.communities.map(c => {
+          const count = rawData.nodes.filter(n => n.community === c.id).length;
+          return `
+            <div class="legend-item" id="legend-${c.id}" onclick="filterByCommunity('${c.id}')">
+              <div class="legend-left">
+                <span class="legend-color" style="background: ${c.color}; color: ${c.color};"></span>
+                <span>${c.name}</span>
+              </div>
+              <span class="legend-count">${count}</span>
+            </div>
+          `;
+        }).join('');
 
         // Prepare Vis Nodes
         const nodes = rawData.nodes.map(n => {
@@ -197,11 +260,11 @@
               border: isGod ? '#fbbf24' : '#ffffff',
               highlight: { background: '#38bdf8', border: '#ffffff' }
             },
-            shape: isGod ? 'diamond' : (n.community === 'api_controllers' ? 'box' : (n.community === 'server_domain' ? 'database' : 'dot')),
-            size: isGod ? 35 : (n.centrality ? Math.max(16, n.centrality * 28) : 20),
-            borderWidth: isGod ? 3 : 1.5,
-            font: { color: '#f8fafc', size: isGod ? 15 : 13, face: 'Plus Jakarta Sans', bold: isGod },
-            shadow: isGod ? { enabled: true, color: '#fbbf24', size: 10 } : { enabled: false }
+            shape: isGod ? 'diamond' : (n.community === 'api_controllers' ? 'box' : (n.community === 'server_domain_repo' || n.community === 'server_security_infra' ? 'database' : 'dot')),
+            size: isGod ? 36 : (n.centrality ? Math.max(16, n.centrality * 26) : 20),
+            borderWidth: isGod ? 3.5 : 1.5,
+            font: { color: '#f8fafc', size: isGod ? 14 : 12, face: 'Plus Jakarta Sans', bold: isGod },
+            shadow: isGod ? { enabled: true, color: '#fbbf24', size: 14 } : { enabled: false }
           };
         });
 
@@ -210,30 +273,30 @@
           from: e.source,
           to: e.target,
           label: e.relation,
-          color: { color: 'rgba(148, 163, 184, 0.4)', highlight: '#38bdf8' },
-          font: { color: '#94a3b8', size: 10, align: 'middle' },
-          arrows: { to: { enabled: true, scaleFactor: 0.7 } },
+          color: { color: 'rgba(148, 163, 184, 0.35)', highlight: '#38bdf8' },
+          font: { color: '#94a3b8', size: 9, align: 'middle' },
+          arrows: { to: { enabled: true, scaleFactor: 0.65 } },
           smooth: { type: 'continuous' }
         }));
 
+        nodesDataSet = new vis.DataSet(nodes);
+        edgesDataSet = new vis.DataSet(edges);
+
         const container = document.getElementById('network');
-        const data = {
-          nodes: new vis.DataSet(nodes),
-          edges: new vis.DataSet(edges)
-        };
+        const data = { nodes: nodesDataSet, edges: edgesDataSet };
 
         const options = {
           nodes: { borderWidth: 2 },
           edges: { hoverWidth: 2 },
-          interaction: { hover: true, tooltipDelay: 100 },
+          interaction: { hover: true, tooltipDelay: 100, selectConnectedEdges: true },
           physics: {
             barnesHut: {
-              gravitationalConstant: -3500,
-              centralGravity: 0.25,
-              springLength: 120,
-              springConstant: 0.04
+              gravitationalConstant: -4000,
+              centralGravity: 0.22,
+              springLength: 130,
+              springConstant: 0.045
             },
-            stabilization: { iterations: 150 }
+            stabilization: { iterations: 180 }
           }
         };
 
@@ -241,23 +304,7 @@
 
         network.on('click', function(params) {
           if (params.nodes.length > 0) {
-            const nodeId = params.nodes[0];
-            const node = rawData.nodes.find(n => n.id === nodeId);
-            const comm = rawData.communities.find(c => c.id === node.community);
-            const isGod = (rawData.summary.god_nodes || []).includes(node.id);
-
-            const nodeDetails = document.getElementById('node-details');
-            nodeDetails.innerHTML = `
-              <div class="node-detail-title">${node.label}</div>
-              <div class="node-tag" style="background: ${comm ? comm.color : '#334155'}; color: #fff;">
-                ${comm ? comm.name : 'Umum'}
-              </div>
-              ${isGod ? '<div class="node-tag" style="background: #f59e0b; color: #000; margin-left: 4px;">⚡ God Node</div>' : ''}
-              <p class="node-desc">${node.description || 'Tidak ada deskripsi rinci.'}</p>
-              <div class="stat-row"><span class="stat-label">File Path:</span> <span class="stat-val" style="font-size: 0.75rem;">${node.id}</span></div>
-              <div class="stat-row"><span class="stat-label">Tipe Modul:</span> <span class="stat-val">${node.type}</span></div>
-              <div class="stat-row"><span class="stat-label">Skor Sentralitas:</span> <span class="stat-val">${node.centrality || '0.50'}</span></div>
-            `;
+            renderNodeDetail(params.nodes[0]);
           }
         });
 
@@ -265,12 +312,14 @@
         document.getElementById('search-input').addEventListener('input', function(e) {
           const q = e.target.value.toLowerCase().trim();
           if (!q) {
-            network.fit();
+            network.fit({ animation: true });
             return;
           }
           const matched = rawData.nodes.find(n => n.label.toLowerCase().includes(q) || n.id.toLowerCase().includes(q));
           if (matched) {
-            network.focus(matched.id, { scale: 1.4, animation: true });
+            network.focus(matched.id, { scale: 1.45, animation: true });
+            network.selectNodes([matched.id]);
+            renderNodeDetail(matched.id);
           }
         });
 
@@ -279,23 +328,86 @@
       }
     }
 
+    function renderNodeDetail(nodeId) {
+      const node = rawData.nodes.find(n => n.id === nodeId);
+      if (!node) return;
+
+      const comm = rawData.communities.find(c => c.id === node.community);
+      const isGod = (rawData.summary.god_nodes || []).includes(node.id);
+
+      const inbound = rawData.edges.filter(e => e.target === nodeId);
+      const outbound = rawData.edges.filter(e => e.source === nodeId);
+
+      const nodeDetails = document.getElementById('node-details');
+      nodeDetails.innerHTML = `
+        <div class="node-detail-title">${node.label}</div>
+        <div class="badge-wrapper">
+          <div class="node-tag" style="background: ${comm ? comm.color : '#334155'}; color: #fff;">
+            ${comm ? comm.name : 'Umum'}
+          </div>
+          ${isGod ? '<div class="node-tag" style="background: #f59e0b; color: #000;">⭐ God Node</div>' : ''}
+        </div>
+        <p class="node-desc">${node.description || 'Tidak ada deskripsi rinci.'}</p>
+        <div class="stat-row"><span class="stat-label">File Path:</span> <span class="stat-val" style="font-size: 0.72rem; word-break: break-all;">${node.id}</span></div>
+        <div class="stat-row"><span class="stat-label">Tipe Modul:</span> <span class="stat-val">${node.type}</span></div>
+        <div class="stat-row"><span class="stat-label">Skor Sentralitas:</span> <span class="stat-val">${node.centrality || '0.50'}</span></div>
+        
+        <div class="conn-list">
+          <div class="conn-title">Dipanggil Oleh (${inbound.length}):</div>
+          <div class="conn-chips">
+            ${inbound.length > 0 ? inbound.map(i => `<span class="chip" onclick="jumpToNode('${i.source}')">${i.source.split('/').pop()}</span>`).join('') : '<span style="color: #64748b;">Tidak ada (Entry point)</span>'}
+          </div>
+        </div>
+
+        <div class="conn-list">
+          <div class="conn-title">Memanggil / Ketergantungan (${outbound.length}):</div>
+          <div class="conn-chips">
+            ${outbound.length > 0 ? outbound.map(o => `<span class="chip" onclick="jumpToNode('${o.target}')">${o.target.split('/').pop()}</span>`).join('') : '<span style="color: #64748b;">Tidak ada (Terminal node)</span>'}
+          </div>
+        </div>
+      `;
+    }
+
+    function jumpToNode(nodeId) {
+      if (!network) return;
+      network.focus(nodeId, { scale: 1.4, animation: true });
+      network.selectNodes([nodeId]);
+      renderNodeDetail(nodeId);
+    }
+
     function fitNetwork() {
       if (network) network.fit({ animation: { duration: 800, easingFunction: 'easeInOutQuad' } });
+    }
+
+    function focusGodNodes() {
+      if (!network || !rawData) return;
+      network.fit({ nodes: rawData.summary.god_nodes, animation: true });
     }
 
     function togglePhysics() {
       if (network) {
         isPhysicsActive = !isPhysicsActive;
         network.setOptions({ physics: { enabled: isPhysicsActive } });
+        document.getElementById('physics-btn').textContent = isPhysicsActive ? '⏸️ Matikan Fisika' : '▶️ Aktifkan Fisika';
       }
     }
 
     function filterByCommunity(commId) {
       if (!rawData || !network) return;
+      
+      document.querySelectorAll('.legend-item').forEach(el => el.classList.remove('active'));
+      const activeEl = document.getElementById(`legend-${commId}`);
+      if (activeEl) activeEl.classList.add('active');
+
       const targetNodes = rawData.nodes.filter(n => n.community === commId).map(n => n.id);
       if (targetNodes.length > 0) {
-        network.fit({ nodes: targetNodes, animation: true });
+        network.fit({ nodes: targetNodes, animation: { duration: 600, easingFunction: 'easeInOutQuad' } });
       }
+    }
+
+    function resetFilter() {
+      document.querySelectorAll('.legend-item').forEach(el => el.classList.remove('active'));
+      fitNetwork();
     }
 
     window.onload = initGraph;

@@ -127,9 +127,40 @@ create table if not exists asset_issues (
   reported_by text,
   resolved_at timestamptz,
   final_result text,
+  source_row_no integer,
+  source_satker text,
+  source_kode_satker text,
+  source_fingerprint text unique,
+  source_data jsonb,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+alter table asset_issues add column if not exists source_row_no integer;
+alter table asset_issues add column if not exists source_satker text;
+alter table asset_issues add column if not exists source_kode_satker text;
+alter table asset_issues add column if not exists source_fingerprint text;
+alter table asset_issues add column if not exists source_data jsonb;
+alter table asset_issues add column if not exists jenis_satker text;
+alter table asset_issues add column if not exists jenis_barang text;
+alter table asset_issues add column if not exists nama_barang text;
+alter table asset_issues add column if not exists nup text;
+alter table asset_issues add column if not exists qty_luas numeric;
+alter table asset_issues add column if not exists satuan text;
+alter table asset_issues add column if not exists lokasi text;
+alter table asset_issues add column if not exists dokumen_kepemilikan text;
+alter table asset_issues add column if not exists tindak_lanjut_sebelumnya text;
+alter table asset_issues add column if not exists tindak_lanjut_kemdiktisaintek text;
+alter table asset_issues add column if not exists rencana_tindak_lanjut text;
+alter table asset_issues add column if not exists kategori_kasus text;
+alter table asset_issues add column if not exists jenis_pengelolaan text;
+alter table asset_issues add column if not exists kategori_1 text;
+alter table asset_issues add column if not exists kategori_2 text;
+alter table asset_issues add column if not exists unit_penanggung_jawab text;
+alter table asset_issues add column if not exists pic_satker text;
+alter table asset_issues add column if not exists pic_biro_bmn text;
+alter table asset_issues add column if not exists aktivitas_rapat text;
+create unique index if not exists idx_asset_issues_source_fingerprint on asset_issues(source_fingerprint) where source_fingerprint is not null;
 
 create table if not exists issue_progress (
   id bigserial primary key,

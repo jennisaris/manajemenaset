@@ -28,10 +28,12 @@ import {
   canViewExecutiveAnalytics,
 } from '@/lib/auth';
 import type { Asset, AssetIssue, BmnDisposalProposal, DashboardSummary, UserProfile, UserRole, Utilization } from '@/lib/types';
+import { getIssueCategory, issueCategoryColors, issueCategoryLabels } from '@/lib/issue-category';
 import { AssetList } from './asset-list';
 import { ChangePasswordPanel } from './change-password-panel';
 import { ExecutiveAnalytics } from './executive-analytics';
 import { AdminUniversityCharts } from './admin-university-charts';
+import { BmnIssueInventoryDashboard } from './bmn-issue-inventory-dashboard';
 import { IssueManager } from './issue-manager';
 import { MapCard } from './map-card';
 import { UserRoleManager } from './user-role-manager';
@@ -178,9 +180,11 @@ export function Dashboard({
     () =>
       scopedAssets.map((asset) => ({
         ...asset,
-        has_active_issue: scopedIssues.some(
-          (issue) => issue.asset_id === asset.id && issue.status !== 'selesai'
-        ),
+        has_active_issue: scopedIssues.some((issue) => issue.asset_id === asset.id && issue.status !== 'selesai'),
+        active_issue_category: (() => {
+          const activeIssue = scopedIssues.find((issue) => issue.asset_id === asset.id && issue.status !== 'selesai');
+          return activeIssue ? getIssueCategory(activeIssue) : undefined;
+        })(),
         has_active_utilization: scopedUtilizations.some(
           (item) => item.asset_id === asset.id && ['aktif', 'akan_berakhir'].includes(item.status)
         ),
@@ -714,21 +718,18 @@ export function Dashboard({
                     <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
                       <MapPinned className="h-6 w-6" />
                     </div>
-                    <h3 className="text-base font-bold text-foreground">Legenda Status Peta</h3>
+                    <h3 className="text-base font-bold text-foreground">Kategori Kasus</h3>
                   </div>
                   <div className="space-y-3 text-xs text-secondary">
-                    <div className="flex items-center gap-2">
-                      <StatusPill tone="rose">Merah</StatusPill>
-                      <span>Aset bermasalah aktif</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <StatusPill tone="amber">Oranye</StatusPill>
-                      <span>Menunggu verifikasi</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <StatusPill tone="emerald">Hijau</StatusPill>
-                      <span>Terverifikasi normal</span>
-                    </div>
+                    {(Object.keys(issueCategoryLabels) as Array<keyof typeof issueCategoryLabels>).map((category) => (
+                      <div className="flex items-center gap-2" key={category}>
+                        <span className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-2.5 py-1 font-bold text-slate-700">
+                          <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: issueCategoryColors[category] }} />
+                          {category === 'perkara_hukum' ? 'Merah' : category === 'sengketa' ? 'Kuning' : 'Hijau'}
+                        </span>
+                        <span>{issueCategoryLabels[category]}</span>
+                      </div>
+                    ))}
                   </div>
                 </div>
 
@@ -811,20 +812,28 @@ export function Dashboard({
               </aside>
             </section>
 
-            {/* Admin University Charts */}
-            <AdminUniversityCharts
-              assets={displayedAssets}
-              utilizations={scopedUtilizations}
-              issues={scopedIssues}
-            />
-
-            {/* Executive Analytics (Grafik Data Aset & Grafik Usulan Penghapusan) */}
+            {/* Executive Analytics (Ringkasan Analitik & Portofolio BMN) */}
             <ExecutiveAnalytics
               assets={displayedAssets}
               summary={liveSummary}
               utilizations={scopedUtilizations}
               issues={scopedIssues}
               disposals={allDisposals}
+            />
+
+            {/* Executive Dashboard Inventarisasi Masalah BMN (Sesuai Referensi Resmi Kemdiktisaintek) */}
+            <BmnIssueInventoryDashboard
+              assets={displayedAssets}
+              issues={scopedIssues}
+              selectedUniversity={effectiveUniversity}
+              onSelectUniversity={(uni) => setSelectedUniversity(uni)}
+            />
+
+            {/* Admin University Charts */}
+            <AdminUniversityCharts
+              assets={displayedAssets}
+              utilizations={scopedUtilizations}
+              issues={scopedIssues}
             />
           </>
         )}

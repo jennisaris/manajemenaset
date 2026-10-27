@@ -4,7 +4,13 @@ import { query } from '@/lib/server/db';
 import { getSessionUser } from '@/lib/server/session';
 import { canManageAssets } from '@/lib/auth';
 import { requireCsrf } from '@/lib/server/csrf-guard';
+import { extract6DigitKodeSatker } from '@/lib/satker-utils';
 import type { AssetIssue } from '@/lib/types';
+
+function sameSatker(left: string | null | undefined, right: string | null | undefined) {
+  if (!left || !right) return false;
+  return left === right || extract6DigitKodeSatker(left) === extract6DigitKodeSatker(right);
+}
 
 async function requireManager() {
   const user = await getSessionUser();
@@ -29,7 +35,7 @@ export async function POST(request: Request) {
       'select kode_satker from assets where id = $1 and coalesce(is_deleted, 0) = 0',
       [issue.asset_id]
     );
-    if (!assetCheck.rows.length || assetCheck.rows[0].kode_satker !== auth.user.kode_satker) {
+    if (!assetCheck.rows.length || !sameSatker(assetCheck.rows[0].kode_satker, auth.user.kode_satker)) {
       return NextResponse.json(
         { error: 'Anda tidak memiliki hak akses untuk mencatat atau mengubah permasalahan pada aset kampus lain.' },
         { status: 403 }
@@ -61,7 +67,7 @@ export async function DELETE(request: Request) {
        where ai.id = $1 and coalesce(a.is_deleted, 0) = 0`,
       [id]
     );
-    if (!issueCheck.rows.length || issueCheck.rows[0].kode_satker !== auth.user.kode_satker) {
+    if (!issueCheck.rows.length || !sameSatker(issueCheck.rows[0].kode_satker, auth.user.kode_satker)) {
       return NextResponse.json(
         { error: 'Anda tidak memiliki hak akses untuk menghapus permasalahan pada aset ini.' },
         { status: 403 }

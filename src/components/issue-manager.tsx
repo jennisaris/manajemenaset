@@ -7,6 +7,7 @@ import { isSupabaseConfigured } from '@/lib/supabase';
 import { createAssetDocumentPreviewUrl, uploadIssueProgressDocument } from '@/lib/storage';
 import type { Asset, AssetIssue, IssueProgress, ProgressDocumentItem } from '@/lib/types';
 import { formatDateForInput, formatDateIndo } from '@/lib/date-utils';
+import { getIssueStageInfo, ISSUE_STAGE_OPTIONS, getStageLabelFromPercentage } from '@/lib/issue-stages';
 
 import { AssetAutocompleteInput } from './asset-autocomplete-input';
 
@@ -19,37 +20,15 @@ type IssueManagerProps = {
 
 const issueTypes = ['sengketa_tanah', 'klaim_pihak_ketiga', 'dokumen_bermasalah', 'batas_lahan_tidak_jelas', 'pemanfaatan_tidak_sesuai', 'bangunan_rusak', 'aset_dikuasai_pihak_lain', 'konflik_kontrak', 'lainnya'];
 const priorityOptions = ['rendah', 'sedang', 'tinggi', 'mendesak'];
-const statusOptions = ['permasalahan', 'identifikasi_masalah', 'sedang_ditindaklanjuti', 'selesai'];
+const statusOptions = ISSUE_STAGE_OPTIONS.map((s) => s.key);
 const issuesPerPage = 5;
 
 function getIssueProgressPercentage(status: string): number {
-  switch (status) {
-    case 'identifikasi_masalah':
-      return 25;
-    case 'sedang_ditindaklanjuti':
-      return 75;
-    case 'selesai':
-      return 100;
-    case 'permasalahan':
-    case 'belum_ditindaklanjuti':
-    default:
-      return 0;
-  }
+  return getIssueStageInfo(status).cumulativePct;
 }
 
 function getIssueProgressLabel(status: string): string {
-  switch (status) {
-    case 'identifikasi_masalah':
-      return 'Ditindaklanjuti (25%)';
-    case 'sedang_ditindaklanjuti':
-      return 'Penyelesaian (75%)';
-    case 'selesai':
-      return 'Selesai / Finish (100%)';
-    case 'permasalahan':
-    case 'belum_ditindaklanjuti':
-    default:
-      return 'Identifikasi (0%)';
-  }
+  return getIssueStageInfo(status).displayLabel;
 }
 
 export function formatKodeSatker(rawCode: string | null | undefined): string | null {
@@ -69,78 +48,51 @@ export function getCanonicalSatkerName(name: string | null | undefined): string 
 }
 
 function IssueProgressBar({ status }: { status: string }) {
-  const percentage = getIssueProgressPercentage(status);
-  const label = getIssueProgressLabel(status);
-
-  const barColor =
-    percentage === 100
-      ? 'bg-emerald-500'
-      : percentage === 75
-      ? 'bg-[#165DFF]'
-      : percentage === 25
-      ? 'bg-amber-500'
-      : 'bg-rose-500';
-
-  const badgeTone =
-    percentage === 100
-      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-      : percentage === 75
-      ? 'bg-blue-50 text-blue-700 border-blue-200'
-      : percentage === 25
-      ? 'bg-amber-50 text-amber-700 border-amber-200'
-      : 'bg-rose-50 text-rose-700 border-rose-200';
+  const stage = getIssueStageInfo(status);
+  const percentage = stage.cumulativePct;
 
   return (
     <div className="w-full space-y-1.5 my-3.5 rounded-2xl border border-slate-100 bg-slate-50/80 p-3.5">
       <div className="flex items-center justify-between text-xs">
-        <span className={`inline-flex items-center rounded-full border px-3 py-0.5 text-xs font-black ${badgeTone}`}>
-          {label}
+        <span className={`inline-flex items-center rounded-full border px-3 py-0.5 text-xs font-black ${stage.badgeTone}`}>
+          {stage.shortLabel} ({percentage}%)
         </span>
         <span className="font-extrabold text-slate-900 text-xs">{percentage}% Selesai</span>
       </div>
 
       {/* Progress Bar Track */}
-      <div className="relative h-3 w-full overflow-hidden rounded-full bg-slate-200/80 p-0.5 shadow-inner">
+      <div className="relative h-2.5 w-full overflow-hidden rounded-full bg-slate-200/80 p-0.5 shadow-inner">
         <div
-          className={`h-full ${barColor} rounded-full transition-all duration-500 ease-out shadow-sm`}
+          className={`h-full ${stage.barColor} rounded-full transition-all duration-500 ease-out shadow-sm`}
           style={{ width: `${percentage}%` }}
         />
       </div>
 
-      {/* 4-Stage Step Indicators */}
-      <div className="grid grid-cols-4 text-[10px] font-bold text-slate-400 text-center pt-1 gap-1">
-        <div className={`flex flex-col items-center ${percentage >= 0 ? 'text-rose-600 font-extrabold' : ''}`}>
-          <div className={`h-2 w-2 rounded-full mb-1 ${percentage >= 0 ? 'bg-rose-500 ring-2 ring-rose-200' : 'bg-slate-300'}`} />
-          <span>Identifikasi (0%)</span>
-        </div>
-        <div className={`flex flex-col items-center ${percentage >= 25 ? 'text-amber-600 font-extrabold' : ''}`}>
-          <div className={`h-2 w-2 rounded-full mb-1 ${percentage >= 25 ? 'bg-amber-500 ring-2 ring-amber-200' : 'bg-slate-300'}`} />
-          <span>Ditindaklanjuti (25%)</span>
-        </div>
-        <div className={`flex flex-col items-center ${percentage >= 75 ? 'text-blue-600 font-extrabold' : ''}`}>
-          <div className={`h-2 w-2 rounded-full mb-1 ${percentage >= 75 ? 'bg-[#165DFF] ring-2 ring-blue-200' : 'bg-slate-300'}`} />
-          <span>Penyelesaian (75%)</span>
-        </div>
-        <div className={`flex flex-col items-center ${percentage === 100 ? 'text-emerald-600 font-extrabold' : ''}`}>
-          <div className={`h-2 w-2 rounded-full mb-1 ${percentage === 100 ? 'bg-emerald-500 ring-2 ring-emerald-200' : 'bg-slate-300'}`} />
-          <span>Selesai / Finish (100%)</span>
-        </div>
+      {/* 6-Stage Step Indicators */}
+      <div className="grid grid-cols-3 sm:grid-cols-6 text-[9px] font-bold text-slate-400 text-center pt-1 gap-1">
+        {ISSUE_STAGE_OPTIONS.map((stg) => {
+          const isPassed = percentage >= stg.cumulativePct;
+          return (
+            <div key={stg.key} className={`flex flex-col items-center ${isPassed ? 'text-slate-800 font-extrabold' : 'text-slate-400'}`}>
+              <div className={`h-2 w-2 rounded-full mb-1 transition-all ${isPassed ? `${stg.barColor} ring-2 ring-slate-200` : 'bg-slate-300'}`} />
+              <span className="truncate max-w-full" title={`${stg.shortLabel} (${stg.cumulativePct}%)`}>
+                {stg.shortLabel} ({stg.cumulativePct}%)
+              </span>
+            </div>
+          );
+        })}
       </div>
     </div>
   );
 }
 
 function StatusPill({ status }: { status: string }) {
-  const percentage = getIssueProgressPercentage(status);
-  const tone =
-    percentage === 100
-      ? 'bg-success-light text-success-dark font-semibold'
-      : percentage === 75
-      ? 'bg-info-light text-primary font-semibold'
-      : percentage === 25
-      ? 'bg-warning-light text-warning-dark font-semibold'
-      : 'bg-error-light text-error-dark font-semibold';
-  return <span className={`rounded-full px-3 py-1 text-xs ${tone}`}>{getIssueProgressLabel(status)}</span>;
+  const stage = getIssueStageInfo(status);
+  return (
+    <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-bold ${stage.badgeTone}`}>
+      {stage.shortLabel} ({stage.cumulativePct}%)
+    </span>
+  );
 }
 
 function emptyIssue(nextId: number, assetId: number): AssetIssue {
@@ -150,7 +102,7 @@ function emptyIssue(nextId: number, assetId: number): AssetIssue {
     issue_title: '',
     issue_type: 'lainnya',
     priority: 'sedang',
-    status: 'permasalahan',
+    status: 'tahap_siman',
     found_date: new Date().toISOString().slice(0, 10),
     description: '',
   };
@@ -175,6 +127,7 @@ export function IssueManager({ assets, issues, canManage, onIssuesChange }: Issu
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);
   const [expandedProgressIds, setExpandedProgressIds] = useState<Set<number>>(new Set());
+  const [expandedSourceIds, setExpandedSourceIds] = useState<Set<number>>(new Set());
 
   // Search & Filter State
   const [searchQuery, setSearchQuery] = useState('');
@@ -245,7 +198,8 @@ export function IssueManager({ assets, issues, canManage, onIssuesChange }: Issu
       }
 
       if (filterStatus) {
-        if (item.status !== filterStatus) return false;
+        const itemStage = getIssueStageInfo(item.status);
+        if (item.status !== filterStatus && itemStage.key !== filterStatus) return false;
       }
 
       if (filterPriority) {
@@ -269,6 +223,15 @@ export function IssueManager({ assets, issues, canManage, onIssuesChange }: Issu
 
   function toggleProgress(issueId: number) {
     setExpandedProgressIds((current) => {
+      const next = new Set(current);
+      if (next.has(issueId)) next.delete(issueId);
+      else next.add(issueId);
+      return next;
+    });
+  }
+
+  function toggleSourceDetail(issueId: number) {
+    setExpandedSourceIds((current) => {
       const next = new Set(current);
       if (next.has(issueId)) next.delete(issueId);
       else next.add(issueId);
@@ -597,11 +560,15 @@ export function IssueManager({ assets, issues, canManage, onIssuesChange }: Issu
               </select>
             </label>
             <label className="grid gap-1.5 text-xs font-medium text-foreground">
-              Status
-              <select value={draft.status} onChange={(event) => updateDraft({ status: event.target.value })} className="rounded-2xl border border-border bg-white px-4 py-2.5 text-xs font-medium text-foreground outline-none focus:border-primary transition-all">
-                {statusOptions.map((status) => (
-                  <option key={status} value={status}>
-                    {getIssueProgressLabel(status)}
+              Tahap Penanganan
+              <select
+                value={getIssueStageInfo(draft.status).key}
+                onChange={(event) => updateDraft({ status: event.target.value })}
+                className="rounded-2xl border border-border bg-white px-4 py-2.5 text-xs font-medium text-foreground outline-none focus:border-primary transition-all"
+              >
+                {ISSUE_STAGE_OPTIONS.map((stg) => (
+                  <option key={stg.key} value={stg.key}>
+                    {stg.displayLabel}
                   </option>
                 ))}
               </select>
@@ -873,10 +840,11 @@ export function IssueManager({ assets, issues, canManage, onIssuesChange }: Issu
               className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 shadow-sm outline-none transition focus:border-primary"
             >
               <option value="">Semua Tahap Status</option>
-              <option value="permasalahan">Identifikasi (0%)</option>
-              <option value="identifikasi_masalah">Ditindaklanjuti (25%)</option>
-              <option value="sedang_ditindaklanjuti">Penyelesaian (75%)</option>
-              <option value="selesai">Selesai (100%)</option>
+              {ISSUE_STAGE_OPTIONS.map((stg) => (
+                <option key={stg.key} value={stg.key}>
+                  {stg.displayLabel}
+                </option>
+              ))}
             </select>
 
             {/* Filter Prioritas */}
@@ -1008,7 +976,29 @@ export function IssueManager({ assets, issues, canManage, onIssuesChange }: Issu
                 <button type="button" onClick={() => toggleProgress(issue.id)} className="rounded-full bg-info-light px-3 py-1 text-xs font-semibold text-primary hover:bg-info-light/80 transition">
                   {isProgressExpanded ? 'Sembunyikan tindak lanjut' : 'Tampilkan tindak lanjut'}
                 </button>
+                {issue.source_data && (
+                  <button type="button" onClick={() => toggleSourceDetail(issue.id)} className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-200 transition">
+                    {expandedSourceIds.has(issue.id) ? 'Sembunyikan detail Excel' : 'Lihat detail Excel'}
+                  </button>
+                )}
               </div>
+
+              {expandedSourceIds.has(issue.id) && issue.source_data && (
+                <div className="mt-4 rounded-2xl border border-indigo-100 bg-indigo-50/40 p-4">
+                  <div className="mb-3 flex items-center justify-between gap-3">
+                    <h5 className="text-xs font-bold text-foreground uppercase tracking-wide">Detail Sumber DIM BMN</h5>
+                    <span className="text-[11px] font-medium text-secondary">Baris Excel {issue.source_row_no ?? '-'}</span>
+                  </div>
+                  <div className="grid gap-2 md:grid-cols-2">
+                    {Object.entries(issue.source_data).map(([label, value]) => (
+                      <div key={label} className="rounded-xl border border-indigo-100 bg-white p-3">
+                        <div className="text-[10px] font-bold uppercase tracking-wide text-slate-400">{label}</div>
+                        <div className="mt-1 whitespace-pre-line break-words text-xs leading-relaxed text-slate-700">{value || '-'}</div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               {isProgressExpanded && (
                 <div className="mt-4 rounded-2xl border border-border bg-gray-50/70 p-4">

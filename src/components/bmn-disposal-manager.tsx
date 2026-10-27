@@ -96,7 +96,7 @@ export function BmnDisposalManager({
         const sampleRow = rows.find((r) => Object.keys(r).length > 0) || rows[0];
         const allKeys = Object.keys(sampleRow);
 
-        let targetNilaiKey =
+        const targetNilaiKey =
           allKeys.find((k) => {
             const lk = k.toLowerCase().trim();
             return (
@@ -109,7 +109,7 @@ export function BmnDisposalManager({
           allKeys.find((k) => k.toLowerCase().includes('nilai perolehan')) ||
           allKeys.find((k) => k.toLowerCase().includes('perolehan') && !k.toLowerCase().includes('tahun'));
 
-        let targetJenisKey =
+        const targetJenisKey =
           allKeys.find((k) => {
             const lk = k.toLowerCase().trim();
             return lk === 'jenis bmn' || lk === 'jenis barang' || lk === 'kategori bmn';

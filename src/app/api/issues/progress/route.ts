@@ -4,7 +4,13 @@ import { query } from '@/lib/server/db';
 import { getSessionUser } from '@/lib/server/session';
 import { canManageAssets } from '@/lib/auth';
 import { requireCsrf } from '@/lib/server/csrf-guard';
+import { extract6DigitKodeSatker } from '@/lib/satker-utils';
 import type { IssueProgress } from '@/lib/types';
+
+function sameSatker(left: string | null | undefined, right: string | null | undefined) {
+  if (!left || !right) return false;
+  return left === right || extract6DigitKodeSatker(left) === extract6DigitKodeSatker(right);
+}
 
 async function requireUser() {
   const user = await getSessionUser();
@@ -52,7 +58,7 @@ export async function POST(request: Request) {
        where ai.id = $1 and coalesce(a.is_deleted, 0) = 0`,
       [progress.issue_id]
     );
-    if (!issueCheck.rows.length || issueCheck.rows[0].kode_satker !== auth.user.kode_satker) {
+    if (!issueCheck.rows.length || !sameSatker(issueCheck.rows[0].kode_satker, auth.user.kode_satker)) {
       return NextResponse.json(
         { error: 'Anda tidak memiliki hak akses untuk menambahkan progres pada permasalahan aset ini.' },
         { status: 403 }
@@ -88,7 +94,7 @@ export async function DELETE(request: Request) {
        where ip.id = $1 and coalesce(a.is_deleted, 0) = 0`,
       [id]
     );
-    if (!progressCheck.rows.length || progressCheck.rows[0].kode_satker !== auth.user.kode_satker) {
+    if (!progressCheck.rows.length || !sameSatker(progressCheck.rows[0].kode_satker, auth.user.kode_satker)) {
       return NextResponse.json(
         { error: 'Anda tidak memiliki hak akses untuk menghapus progres ini.' },
         { status: 403 }

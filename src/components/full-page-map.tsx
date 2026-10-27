@@ -6,6 +6,7 @@ import type { LatLngExpression } from 'leaflet';
 import { CircleMarker, MapContainer, Polygon, Popup, TileLayer, useMap } from 'react-leaflet';
 import type { Asset, AssetIssue, Utilization } from '@/lib/types';
 import { formatArea } from '@/lib/geo';
+import { getIssueCategory, issueCategoryColors } from '@/lib/issue-category';
 
 const indonesiaCenter: LatLngExpression = [-2.548926, 118.0148634];
 
@@ -14,8 +15,10 @@ function polygonPositions(geometry: GeoJSON.Geometry | null | undefined): LatLng
   return geometry.coordinates[0].map(([lng, lat]) => [lat, lng] as LatLngExpression);
 }
 
-function assetColor(asset: Asset) {
-  if (asset.has_active_issue) return '#e11d48';
+function assetColor(asset: Asset, issue?: AssetIssue) {
+  if (issue) return issueCategoryColors[getIssueCategory(issue)];
+  if (asset.active_issue_category) return issueCategoryColors[asset.active_issue_category];
+  if (asset.has_active_issue) return issueCategoryColors.perkara_hukum;
   if (asset.has_active_utilization) return '#0ea5e9';
   if (asset.verification_status === 'menunggu_verifikasi') return '#94a3b8';
   return '#10b981';
@@ -46,6 +49,10 @@ function assetCenter(asset: Asset | undefined): LatLngExpression | null {
 export function FullPageMap({ assets, utilizations, issues, focusAssetId, focusUtilizationId, focusIssueId }: { assets: Asset[]; utilizations: Utilization[]; issues: AssetIssue[]; focusAssetId?: number; focusUtilizationId?: number; focusIssueId?: number }) {
   const assetById = useMemo(() => new Map(assets.map((asset) => [asset.id, asset])), [assets]);
   const issue = issues.find((item) => item.id === focusIssueId);
+  const activeIssueByAsset = useMemo(
+    () => new Map(issues.filter((item) => item.status !== 'selesai').map((item) => [item.asset_id, item])),
+    [issues],
+  );
   const utilization = utilizations.find((item) => item.id === focusUtilizationId);
   const focusedAsset = assetById.get(focusAssetId ?? issue?.asset_id ?? utilization?.asset_id ?? 0);
   const focusCenter = assetCenter(focusedAsset) ?? indonesiaCenter;
@@ -76,7 +83,7 @@ export function FullPageMap({ assets, utilizations, issues, focusAssetId, focusU
           />
           <FocusMap center={focusCenter} zoom={focusZoom} />
           {assets.map((asset) => {
-            const color = asset.id === focusedAsset?.id ? '#7c3aed' : assetColor(asset);
+            const color = asset.id === focusedAsset?.id ? '#7c3aed' : assetColor(asset, activeIssueByAsset.get(asset.id));
             const polygon = polygonPositions(asset.geometry_geojson);
             if (polygon) return <Polygon key={asset.id} positions={polygon} pathOptions={{ color, fillColor: color, fillOpacity: asset.id === focusedAsset?.id ? 0.34 : 0.18, weight: asset.id === focusedAsset?.id ? 4 : 2 }}><Popup><div className="p-1 text-xs"><strong className="block font-bold text-slate-900">{asset.asset_name}</strong><span className="text-slate-500 font-mono">{asset.asset_code}</span><br />{asset.campus_name}<br />{asset.address}<br /><Link href={`/#asset-list`} className="mt-2 inline-flex items-center gap-1 font-bold text-[#165DFF] hover:underline">👁️ Lihat Detail & Slideshow →</Link></div></Popup></Polygon>;
             if (asset.latitude === null || asset.longitude === null) return null;
