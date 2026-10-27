@@ -54,6 +54,8 @@ deploy:
     - $S "chmod 600 $APP_DIR/env.notes"
     - $S "ls -la $APP_DIR"
     - $S "cat $APP_DIR/deploy-sekjen-smartdikti.sh"
+    - $S "cat $APP_DIR/app-compose.yml"
+    - $S "docker ps"
     - $S "bash $APP_DIR/deploy-sekjen-smartdikti.sh"
   rules:
     - if: $CI_COMMIT_BRANCH == "development"
