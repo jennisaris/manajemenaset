@@ -55,9 +55,10 @@ try {
   
   execSync(cmd, { env, stdio: 'inherit' });
 
-  // Post-process to remove PG18 specific \restrict lines for maximum compatibility across Postgres versions
+  // Post-process to remove PG18 specific \restrict and \unrestrict lines for maximum compatibility across Postgres versions
   let content = readFileSync(backupPath, 'utf8');
   content = content.replace(/^\\restrict.*$/gm, '');
+  content = content.replace(/^\\unrestrict.*$/gm, '');
   writeFileSync(backupPath, content, 'utf8');
 
   console.log(`\nBackup berhasil dibuat: ${backupPath}`);
