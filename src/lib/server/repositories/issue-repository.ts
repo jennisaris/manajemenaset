@@ -1,8 +1,12 @@
+import { getOfficialSatker } from '@/lib/satker-data';
 import 'server-only';
 import { query, transaction } from '@/lib/server/db';
 import type { AssetIssue, IssueProgress } from '@/lib/types';
 
 export function normalizeIssue(row: Record<string, unknown>): AssetIssue {
+  const official = getOfficialSatker(row.source_kode_satker as string) || getOfficialSatker(row.source_satker as string);
+  const cleanSatkerName = official ? official.nama_satker : ((row.source_satker as string | null) ?? null);
+  const cleanKodeSatker = official ? official.kode_satker : ((row.source_kode_satker as string | null) ?? null);
   return {
     id: Number(row.id),
     asset_id: Number(row.asset_id),
@@ -13,8 +17,8 @@ export function normalizeIssue(row: Record<string, unknown>): AssetIssue {
     found_date: row.found_date ? String(row.found_date).slice(0, 10) : null,
     description: (row.description as string | null) ?? null,
     source_row_no: row.source_row_no == null ? null : Number(row.source_row_no),
-    source_satker: (row.source_satker as string | null) ?? null,
-    source_kode_satker: (row.source_kode_satker as string | null) ?? null,
+    source_satker: cleanSatkerName,
+    source_kode_satker: cleanKodeSatker,
     source_fingerprint: (row.source_fingerprint as string | null) ?? null,
     source_data: row.source_data && typeof row.source_data === 'object' ? row.source_data as Record<string, any> : null,
     jenis_satker: (row.jenis_satker as string | null) ?? null,

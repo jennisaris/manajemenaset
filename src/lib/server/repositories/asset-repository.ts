@@ -1,3 +1,4 @@
+import { getOfficialSatker } from '@/lib/satker-data';
 import 'server-only';
 import { query, transaction } from '@/lib/server/db';
 import type { Asset } from '@/lib/types';
@@ -11,6 +12,8 @@ export function parseJson(value: unknown) {
 }
 
 export function normalizeAsset(row: Record<string, unknown>): Asset {
+  const official = getOfficialSatker(row.kode_satker as string) || getOfficialSatker(row.nama_satker as string) || getOfficialSatker(row.campus_name as string);
+  const cleanSatkerName = official ? official.nama_satker : ((row.nama_satker as string) || (row.campus_name as string) || null);
   const photoPaths = Array.isArray(row.photo_paths) ? row.photo_paths as string[] : [];
   const photoUrls = Array.isArray(row.photo_urls) ? row.photo_urls as string[] : [];
   const documentPaths = Array.isArray(row.document_paths) ? row.document_paths as string[] : [];
@@ -20,7 +23,7 @@ export function normalizeAsset(row: Record<string, unknown>): Asset {
     asset_code: String(row.asset_code ?? ''),
     asset_name: String(row.asset_name ?? ''),
     asset_type: row.asset_type === 'land' ? 'land' : 'building',
-    campus_name: row.campus_name as string | null,
+    campus_name: cleanSatkerName,
     faculty_or_unit: row.faculty_or_unit as string | null,
     address: (row.address as string) || (row.alamat as string) || null,
     alamat: (row.alamat as string) || (row.address as string) || null,

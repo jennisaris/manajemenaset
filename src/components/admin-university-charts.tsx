@@ -25,6 +25,7 @@ import { Bar, BarChart, CartesianGrid, Cell, Legend, ResponsiveContainer, Toolti
 import type { Asset, AssetIssue, Utilization } from '@/lib/types';
 import { formatArea } from '@/lib/geo';
 import { extract6DigitKodeSatker } from '@/lib/satker-utils';
+import { getOfficialSatker } from '@/lib/satker-data';
 import { getIssueStageInfo, getStageLabelFromPercentage } from '@/lib/issue-stages';
 
 function getShortUniversityName(fullName: string): string {
@@ -46,10 +47,12 @@ function getUniversityInitials(name: string): string {
 
 function getNormalizedUniversityKey(asset: { campus_name?: string | null; nama_satker?: string | null; kode_satker?: string | null }): string {
   const code6 = extract6DigitKodeSatker(asset.kode_satker);
+  const official = getOfficialSatker(code6) || getOfficialSatker(asset.nama_satker) || getOfficialSatker(asset.campus_name);
+  if (official) {
+    return `[${official.kode_satker}] ${official.nama_satker}`;
+  }
   let rawName = (asset.nama_satker || asset.campus_name || 'Kampus Utama').trim();
-
   rawName = rawName.replace(/^\[\d{6}\]\s*/, '').replace(/^\d{6}\s*-\s*/, '').trim();
-
   if (code6 && rawName) {
     return `[${code6}] ${rawName}`;
   }
