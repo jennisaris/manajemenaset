@@ -141,7 +141,7 @@ export function AssetList({
       const keyword = query.toLowerCase().trim();
       if (
         keyword &&
-        ![getAssetDisplayName(asset), asset.merk, asset.nama_barang, asset.asset_name, asset.asset_code, asset.campus_name, asset.faculty_or_unit, asset.kode_satker, asset.nama_satker]
+        ![getAssetDisplayName(asset), asset.merk, asset.nama_barang, asset.asset_name, asset.asset_code, asset.campus_name, asset.faculty_or_unit, asset.kode_satker, extract6DigitKodeSatker(asset.kode_satker), asset.nama_satker]
           .filter(Boolean)
           .join(' ')
           .toLowerCase()
@@ -591,7 +591,7 @@ export function AssetList({
                       setQuery(e.target.value);
                       setCurrentPage(1);
                     }}
-                    placeholder="Cari Merk, nama, atau kode aset..."
+                    placeholder="Cari nama aset, kode aset, Kode Satker (6 digit), atau Nama Satker..."
                     className="w-full rounded-[50px] border border-[#E5E7EB] bg-[#F9FAFB] pl-10 pr-4 py-2 text-xs font-medium text-[#080C1A] outline-none transition focus:border-[#165DFF] focus:bg-white"
                   />
                 </div>

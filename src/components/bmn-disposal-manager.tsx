@@ -304,6 +304,7 @@ export function BmnDisposalManager({
         item.no_surat_permohonan.toLowerCase().includes(searchTerm.toLowerCase()) ||
         item.nama_satker.toLowerCase().includes(searchTerm.toLowerCase()) ||
         item.kode_satker.includes(searchTerm) ||
+        Boolean(extract6DigitKodeSatker(item.kode_satker)?.includes(searchTerm)) ||
         (item.jenis_barang && item.jenis_barang.toLowerCase().includes(searchTerm.toLowerCase()));
 
       const matchSatker = !selectedSatkerFilter || item.kode_satker === selectedSatkerFilter;
@@ -696,7 +697,7 @@ export function BmnDisposalManager({
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Cari no. surat, jenis barang, satker..."
+              placeholder="Cari no. surat, jenis barang, Kode Satker (6 digit), atau Nama Satker..."
               className="w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] pl-10 pr-4 py-2 text-xs font-medium text-[#080C1A] outline-none focus:border-[#165DFF]"
             />
           </div>

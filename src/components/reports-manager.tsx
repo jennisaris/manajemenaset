@@ -57,6 +57,7 @@ export function ReportsManager({
       const asset = assetMap.get(item.asset_id);
       const namaAset = (asset?.merk ? `${asset.merk} ${asset.asset_name}` : asset?.asset_name || asset?.nama_barang || '').toLowerCase();
       const satkerStr = (asset?.nama_satker || asset?.campus_name || asset?.kode_satker || '').toLowerCase();
+      const kode6 = (extract6DigitKodeSatker(asset?.kode_satker) || '').toLowerCase();
       const issueTitle = (item.issue_title || '').toLowerCase();
       const issueDesc = (item.description || '').toLowerCase();
       const query = searchTerm.toLowerCase();
@@ -65,6 +66,7 @@ export function ReportsManager({
         !query ||
         namaAset.includes(query) ||
         satkerStr.includes(query) ||
+        kode6.includes(query) ||
         issueTitle.includes(query) ||
         issueDesc.includes(query);
 
@@ -175,7 +177,7 @@ export function ReportsManager({
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Cari universitas, nama aset, judul masalah..."
+              placeholder="Cari universitas, nama aset, judul masalah, Kode Satker (6 digit), atau Nama Satker..."
               className="w-full rounded-2xl border border-border bg-gray-50 pl-10 pr-4 py-2 text-xs font-medium text-foreground outline-none transition focus:border-primary focus:bg-white"
             />
           </div>

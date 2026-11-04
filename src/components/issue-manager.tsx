@@ -804,7 +804,7 @@ export function IssueManager({ assets, issues, canManage, onIssuesChange }: Issu
                 setSearchQuery(e.target.value);
                 setCurrentPage(1);
               }}
-              placeholder="Cari temuan, nama kampus, kode satker (misal: 693412)..."
+              placeholder="Cari temuan, nama kampus, Kode Satker 6 digit (misal: 693374), atau Nama Satker..."
               className="w-full rounded-xl border border-slate-200 bg-white pl-10 pr-4 py-2 text-xs font-medium text-slate-800 placeholder-slate-400 shadow-sm outline-none transition focus:border-primary focus:ring-1 focus:ring-primary"
             />
           </div>

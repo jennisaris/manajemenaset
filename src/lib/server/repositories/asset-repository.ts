@@ -132,7 +132,7 @@ export function buildAssetFilterClauses(options: AssetListOptions = {}): { where
   let paramIdx = 1;
 
   if (options.search && options.search.trim()) {
-    conditions.push(`(a.asset_name ilike $${paramIdx} or a.asset_code ilike $${paramIdx} or coalesce(a.campus_name, '') ilike $${paramIdx} or coalesce(a.nama_satker, '') ilike $${paramIdx})`);
+    conditions.push(`(a.asset_name ilike $${paramIdx} or a.asset_code ilike $${paramIdx} or coalesce(a.campus_name, '') ilike $${paramIdx} or coalesce(a.nama_satker, '') ilike $${paramIdx} or coalesce(a.kode_satker, '') ilike $${paramIdx} or coalesce(a.merk, '') ilike $${paramIdx} or coalesce(a.nama_barang, '') ilike $${paramIdx})`);
     params.push(`%${options.search.trim()}%`);
     paramIdx++;
   }
@@ -150,7 +150,7 @@ export function buildAssetFilterClauses(options: AssetListOptions = {}): { where
   }
 
   if (options.kode_satker && options.kode_satker.trim()) {
-    conditions.push(`a.kode_satker = $${paramIdx}`);
+    conditions.push(`(a.kode_satker = $${paramIdx} or a.kode_satker ilike '%' || $${paramIdx} || '%')`);
     params.push(options.kode_satker.trim());
     paramIdx++;
   }

@@ -16330,6 +16330,7 @@ COPY public.profiles (id, full_name, email, password_hash, status, university_na
 4654bcca-2e47-4cc9-b22d-61678452906d	Superadmin Tim Pusat	superadmin@aset.id	pbkdf2$210000$socak6_cPdn8sD4z33riGA$z46yUKXlmHLZPjQvDOPStwfZZ1EgkpjRl-VDCIJbjuA	aktif	\N	1	2026-08-01 12:09:33.592114+07	2026-08-01 12:09:33.592114+07	\N	\N	\N	\N	\N	\N	\N	\N
 efa70e52-1b08-4253-a0fe-1eec57e66df2	Admin Aset	admin@aset.id	pbkdf2$210000$Y-eTXMpbgO3hfmLh3G4fYg$R_IboSsBYvzgwDp9x2CLAIWUCyM9r4tD3T_uJd60fz8	aktif	Kampus Utama	2	2026-05-21 12:18:55.736+07	2026-06-10 14:33:20.772+07	\N	\N	\N	\N	\N	\N	\N	\N
 23960f84-5609-4952-a484-8e2096ab6f88	Kamardy Arief	jennisaris@gmail.com	pbkdf2$210000$NqsDZzoADsDlAw1pCcPGTQ$KTanZFlZ8gurn7-fT6yqxs2mJr-O0MD_DIoqJuor7VY	aktif	693374 - UNIVERSITAS SILIWANGI	1	2026-08-09 22:47:07.130627+07	2026-08-09 22:48:58.311585+07	199111182015041001	693374 - UNIVERSITAS SILIWANGI	081286500924	rab banpem 2026.pdf	assignment_letters/1786290425434-199111182015041001-rab-banpem-2026.pdf	/uploads/assignment_letters/1786290425434-199111182015041001-rab-banpem-2026.pdf	\N	693374
+1e06eed3-c59e-46ca-bbec-02ab8819e968	Operator BMN Universitas Siliwangi	operator.unsil@kemdiktisaintek.go.id	pbkdf2$210000$3MA9279S267VDSURPZnglg$BvgXMqQV2ndmahXyluoCVmVnHJTbiGniYnrFhZjY4SI	aktif	693374 - UNIVERSITAS SILIWANGI	3	2026-10-31 22:51:11.710999+07	2026-10-31 22:51:11.710999+07	198805202014041001	UNIVERSITAS SILIWANGI	081234567890	\N	\N	\N	\N	693374
 \.
 
 
@@ -16338,8 +16339,9 @@ efa70e52-1b08-4253-a0fe-1eec57e66df2	Admin Aset	admin@aset.id	pbkdf2$210000$Y-eT
 --
 
 COPY public.rate_limits (key, count, reset_time) FROM stdin;
-login:ip:::ffff:127.0.0.1	1	1793072568404
-login:ip:::1	1	1793087997727
+login:ip:::ffff:127.0.0.1	1	1793590421041
+login:account:::1:superadmin@aset.id	1	1793693345321
+login:ip:::1	1	1793693433133
 \.
 
 

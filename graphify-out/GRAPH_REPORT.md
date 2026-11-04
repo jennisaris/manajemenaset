@@ -1,205 +1,138 @@
-# Laporan Knowledge Graph Graphify: Sistem Manajemen Aset Universitas (SMART-DIKTI)
+# Laporan Knowledge Graph Graphify: Sistem Manajemen Aset Kemdiktisaintek (SMART-DIKTI)
 
-**Waktu Analisis:** 26 Oktober 2026  
-**Versi Sistem:** v2.5.0  
+**Waktu Analisis:** 29 Oktober 2026  
+**Versi Graf:** v2.6.0  
 **Direktori Proyek:** `c:\xampp\htdocs\manajemenaset`  
-**Teknologi Utama:** Next.js 16 (App Router) + PostgreSQL 16 (`pg.Pool`) + Leaflet GIS + TailwindCSS + Double-Submit CSRF Guard + Sliding Window Rate Limiting  
+**Statistik AST:** **117 Node** | **314 Relasi (Edges)** | **7 Komunitas Arsitektur** | **7 God Nodes**  
+**Teknologi Utama:** Next.js 16.2.6 (App Router) + React 19 + TypeScript 5 + PostgreSQL 16 (`pg.Pool`) + Leaflet GIS + Recharts + TailwindCSS v4 + GitLab CI/CD Docker Compose  
 
 ---
 
 ## 1. Ringkasan Arsitektur Eksekutif
 
-**SMART-DIKTI** (*Sistem Management & Asset Real-Time Kemdiktisaintek*) dirancang dengan arsitektur **Clean Modular Full-Stack Next.js** yang memisahkan secara tegas:
-- **Lapisan Presentasi Frontend**: App Shell responsif, router tab dinamis, peta interaktif GIS Leaflet, dan dashboard analitik eksekutif.
-- **Lapisan REST API & Kontroler**: Handler App Router (`route.ts`) dengan validasi payload skema terstruktur.
-- **Lapisan Keamanan & Middleware**: Verifikasi token JWT, proteksi Double-Submit CSRF Guard, pembatas laju request (*Sliding Window Rate Limiter*), dan structured audit logger.
-- **Lapisan Bisnis & Repositori Data**: Domain services dan repositori terisolasi per entitas bisnis (Asset, BMN, Tiket Masalah, Penghapusan Aset, dan Utilisasi).
-- **Lapisan Persistensi Relasional**: Pool koneksi PostgreSQL 16 lokal (`pg`), skema multi-tenant terindeks Satker, trigger audit log, dan soft-delete.
+**SMART-DIKTI** (*Sistem Manajemen Aset Real-Time Kemdiktisaintek*) mengimplementasikan arsitektur **Clean Modular Full-Stack Next.js** yang terbagi ke dalam **7 komunitas terisolasi**:
 
-Aplikasi ini mencakup seluruh siklus hidup aset perguruan tinggi:
-1. **Inventarisasi Aset Fisik**: Pencatatan tanah, gedung/bangunan, dan BMN (peralatan, mesin TIK/non-TIK, dan kendaraan).
-2. **Pemetaan Spasial GIS Terintegrasi**: Titik koordinat, polygon boundary lahan kampus, visualisasi marker clustering, dan modal peta fullscreen pada setiap sub-menu BMN.
-3. **Alur Verifikasi Bertingkat**: Operator Satker $\to$ Admin Aset Kampus $\to$ Pimpinan/Rektorat.
-4. **Pemanfaatan & Pendapatan PNBP**: Perjanjian Kerja Sama (PKS), monitoring jangka waktu kontrak sewa, dan realisasi penerimaan kas negara.
-5. **Pemeliharaan & Tiket Masalah Multi-Tahap**: Pelaporan aduan kerusakan, klasifikasi urgensi via `issue-category.ts`, riwayat progres bertahap (*investigasi*, *pengerjaan*, *selesai*), bukti foto, dan notifikasi email SMTP.
-6. **Penghapusan Aset (BMN Disposal)**: Pengusulan pemusnahan, hibah, atau lelang aset BMN dengan dokumentasi persetujuan resmi KPKNL.
+1. **Frontend Shell, Navigation & Analytics (`ui_shell_analytics`)**: Kontainer aplikasi utama (`app-shell.tsx`), orkestrator dasbor (`dashboard.tsx`), analitik portofolio 580+ permasalahan BMN lintas jenis Satker (`bmn-issue-inventory-dashboard.tsx`), grafik universitas (`admin-university-charts.tsx`), dan ekspor laporan.
+2. **Feature Modules & GIS Spasial (`ui_features_gis`)**: Modul inventaris tanah & bangunan, 3 kategori BMN (Alat Angkutan, Khusus TIK, Non-TIK), peta interaktif Leaflet layar penuh & per-unit, *bulk asset uploader*, pusat verifikasi berjenjang, serta manajer tiket permasalahan 6 tahap (`issue-manager.tsx`).
+3. **API Routes & Endpoints (`api_controllers`)**: 16 endpoint REST App Router (`/api/mvp-data`, `/api/assets`, `/api/assets/bulk-upload`, `/api/bmn/[category]`, `/api/issues`, `/api/issues/progress`, `/api/satker`, `/api/uploads`, `/api/auth/*`, `/api/admin/users`, dll.).
+4. **Server Security, Middleware & Infra (`server_security_infra`)**: Pengelolaan sesi JWT terenkripsi HTTP-only (`session.ts`), proteksi *Double-Submit CSRF Guard* (`csrf-guard.ts`), pembatas laju *Sliding Window* (`rate-limiter.ts`), kebijakan kata sandi (`password-policy.ts`), validasi input, TTL *in-memory cache*, dan *structured logger*.
+5. **Domain Services & Repositories (`server_domain_repo`)**: Facade penyatu `local-repository.ts`, 6 *domain services*, 7 *data access repositories* berisolasi multi-tenant Satker, serta pool koneksi PostgreSQL terkelola (`db.ts`).
+6. **Shared Types, Utilities & Database (`shared_core`)**: Pusat kontrak tipe (`types.ts`), standar pembobotan 6 tahap penyelesaian masalah BMN (`issue-stages.ts`), matriks kategori isu (`issue-category.ts`), kalkulasi poligon GeoJSON (`geo.ts`), RBAC (`auth.ts`, `role-utils.ts`), dan skema basis data (`db/schema.sql`, `db/indexes.sql`, `db/backup.sql`).
+7. **DevOps, CI/CD & Data Sync Pipeline (`devops_cicd_data`)**: Pipeline otomasi GitLab CI (`.gitlab-ci.yml`) ke `registry-pd.dikti.go.id`, orkestrasi kontainer (`app-compose.yml`, `Dockerfile`), pemulihan otomatis basis data server *development* (`scripts/ci-restore-dev.sh`), serta skrip ETL impor Excel permasalahan & DIM BMN.
 
 ---
 
-## 2. Peta Topologi & Komunitas Subsistem (6 Lapisan)
+## 2. Peta Topologi 7 Komunitas Subsistem
 
 ```
-+-----------------------------------------------------------------------------------------------------------+
-|                                      LAPISAN PRESENTASI (FRONTEND)                                        |
-|  src/app/layout.tsx  |  src/app/page.tsx  |  src/app/map/page.tsx                                         |
-|  src/components/app-shell.tsx  <--->  src/components/sidebar.tsx                                          |
-+------------------------------------+---------------------------------------------+------------------------+
-                                     |                                             |
-    +--------------------------------+                                             +-------------------+
-    |                                                                                                  |
-+---v-------------------------------------------------------+             +----------------------------v----+
-| KOMUNITAS 1: FRONTEND SHELL & ANALYTICS                   |             | KOMUNITAS 2: FEATURE MODULES & GIS |
-| - dashboard.tsx                                           |             | - asset-list.tsx                   |
-| - executive-analytics.tsx                                 |             |   * asset-table.tsx                |
-| - admin-university-charts.tsx (New)                       |             |   * asset-form-drawer.tsx          |
-| - reports-manager.tsx                                     |             |   * asset-detail-modal.tsx         |
-| - auth-panel.tsx                                          |             |   * asset-location-modal.tsx       |
-+-------------------+---------------------------------------+             |   * single-asset-map.tsx           |
-                    |                                                     | - bmn/bmn-manager.tsx              |
-                    |                                                     |   * bmn-table.tsx                  |
-                    |                                                     |   * bmn-form-drawer.tsx            |
-                    |                                                     |   * bmn-map-modal.tsx (GIS)        |
-                    |                                                     |   * bmn-single-map.tsx             |
-                    |                                                     | - bmn-disposal-manager.tsx         |
-                    |                                                     | - verification-center.tsx          |
-                    |                                                     | - utilization-manager.tsx          |
-                    |                                                     | - issue-manager.tsx (Multi-Stage)  |
-                    |                                                     | - full-page-map.tsx (GIS Hub)      |
-                    |                                                     | - user-role-manager.tsx            |
-                    |                                                     +--------------+---------------------+
-                    |                                                                    |
-                    +------------------------------+-------------------------------------+
-                                                   | HTTP API Requests (dengan CSRF Header)
-+--------------------------------------------------v--------------------------------------------------------+
-| KOMUNITAS 3: REST API & KONTROLER (src/app/api/)                                                          |
-| /api/auth | /api/assets | /api/bmn | /api/disposals | /api/issues | /api/issues/progress | /api/uploads   |
-| /api/bmn/[category] | /api/utilizations | /api/satker | /api/admin/users                                  |
-+--------------------------------------------------+--------------------------------------------------------+
-                                                   |
-+--------------------------------------------------v--------------------------------------------------------+
-| KOMUNITAS 4: KEAMANAN SERVER & MIDDLEWARE INFRA (src/lib/server/)                                         |
-| - Session Guard: session.ts (JWT Cookie Encrypted)        - Security Guard: csrf-guard.ts & csrf.ts       |
-| - Rate Limiter: rate-limiter.ts (Sliding Window)          - Validation: validation.ts (Sanitize Input)    |
-| - Infrastructure: cache.ts (In-Memory TTL Cache)          - Structured Logging: logger.ts                 |
-+--------------------------------------------------+--------------------------------------------------------+
-                                                   |
-+--------------------------------------------------v--------------------------------------------------------+
-| KOMUNITAS 5: DOMAIN SERVICES & REPOSITORIS (src/lib/server/)                                              |
-| - Services: dashboard-service.ts, email-service.ts, user-service.ts, issue-service.ts                     |
-| - Repositories: asset-repository.ts, bmn-repository.ts, issue-repository.ts, disposal-repository.ts,     |
-|   user-repository.ts, satker-repository.ts, utilization-repository.ts                                     |
-| - Database Engine: db.ts (PostgreSQL Managed Pool)                                                        |
-+--------------------------------------------------+--------------------------------------------------------+
-                                                   |
-+--------------------------------------------------v--------------------------------------------------------+
-| KOMUNITAS 6: DATABASE & SHARED CORE                                                                       |
-| - Skema Relasional: db/schema.sql (12+ Tabel Relasional, Audit Triggers, Soft Delete, Multi-Tenant Satker) |
-| - Shared Core Contracts: src/lib/types.ts (God Node), role-utils.ts, geo.ts, issue-category.ts,           |
-|   excel-export.ts, api-client.ts, csrf-client.ts                                                          |
-+-----------------------------------------------------------------------------------------------------------+
++---------------------------------------------------------------------------------------------------------------+
+|                                   KOMUNITAS 1: FRONTEND SHELL & ANALYTICS                                     |
+|  layout.tsx -> page.tsx -> app-shell-wrapper.tsx -> app-shell.tsx (Sidebar / BottomNav)                       |
+|  dashboard.tsx -> bmn-issue-inventory-dashboard.tsx | executive-analytics.tsx | admin-university-charts.tsx   |
++------------------------------------------------------+--------------------------------------------------------+
+                                                       |
+                                                       v
++---------------------------------------------------------------------------------------------------------------+
+|                                 KOMUNITAS 2: FEATURE MODULES & GIS SPASIAL                                    |
+|  - Tanah & Gedung : asset-list.tsx, bulk-asset-uploader.tsx, asset-table.tsx, asset-form-drawer.tsx           |
+|  - BMN 3 Kategori : bmn-manager.tsx, bmn-table.tsx, bmn-form-drawer.tsx, bmn-detail-modal.tsx                 |
+|  - Spasial GIS    : full-page-map.tsx, asset-map.tsx, location-picker.tsx, single-asset-map.tsx               |
+|  - Alur Kerja     : issue-manager.tsx (6 Tahap), verification-center.tsx, user-role-manager.tsx               |
++------------------------------------------------------+--------------------------------------------------------+
+                                                       | HTTP Fetch + Header x-csrf-token (api-client.ts)
+                                                       v
++---------------------------------------------------------------------------------------------------------------+
+|                              KOMUNITAS 3: API ROUTES & ENDPOINTS (16 Routes)                                  |
+|  /api/mvp-data | /api/assets | /api/assets/bulk-upload | /api/bmn/[category] | /api/issues                    |
+|  /api/issues/progress | /api/satker | /api/uploads | /api/admin/users | /api/auth/{login,logout,session,...}  |
++------------------------------------------------------+--------------------------------------------------------+
+                                                       |
+                                                       v
++---------------------------------------------------------------------------------------------------------------+
+|                        KOMUNITAS 4: SERVER SECURITY, MIDDLEWARE & INFRASTRUCTURE                              |
+|  session.ts (JWT Cookie) | csrf-guard.ts & csrf.ts | rate-limiter.ts | password-policy.ts | validation.ts     |
+|  cache.ts (TTL Cache)    | logger.ts               | bootstrap.ts                                             |
++------------------------------------------------------+--------------------------------------------------------+
+                                                       |
+                                                       v
++---------------------------------------------------------------------------------------------------------------+
+|                           KOMUNITAS 5: DOMAIN SERVICES & REPOSITORIES (PostgreSQL)                            |
+|  Facade Barrel : local-repository.ts                                                                          |
+|  Services      : dashboard-service, asset-service, issue-service, user-service, email-service, utilization    |
+|  Repositories  : asset, bmn, issue, satker, user, disposal, utilization  --->  db.ts (pg.Pool)                |
++------------------------------------------------------+--------------------------------------------------------+
+                                                       |
+                         +-----------------------------+-----------------------------+
+                         v                                                           v
++--------------------------------------------------+       +----------------------------------------------------+
+|   KOMUNITAS 6: SHARED CORE & DATABASE SCHEMA     |       |   KOMUNITAS 7: DEVOPS, CI/CD & DATA PIPELINE       |
+| - types.ts (67 Inbound Imports)                  |       | - .gitlab-ci.yml -> Dockerfile & app-compose.yml   |
+| - issue-stages.ts (Bobot 6 Tahap BMN: 5%-100%)   |       | - scripts/ci-restore-dev.sh & export-backup-sql    |
+| - issue-category.ts, auth.ts, satker-utils.ts    |       | - scripts/import-database-permasalahan.mjs (580+)  |
+| - db/schema.sql, db/indexes.sql, db/backup.sql   |       | - scripts/import-dim-bmn.mjs & postbuild.mjs       |
++--------------------------------------------------+       +----------------------------------------------------+
 ```
 
 ---
 
-## 3. Analisis "God Nodes" & Hub Kritis Arsitektur
+## 3. Analisis "God Nodes" & Hub Kritis Hasil Ekstraksi AST
 
-| Node / Berkas | Tipe / Komunitas | Skor Sentralitas | Ketergantungan Masuk/Keluar | Analisis Risiko & Strategi Mitigasi |
-|---|---|---|---|---|
-| `src/lib/types.ts` | Pusat Kontrak Tipe (God Node) | **0.98 (Kritis)** | Diimpor oleh 35+ modul | Kontrak domain tunggal seluruh aplikasi. Setiap perubahan interface wajib diverifikasi dengan `npx tsc --noEmit` untuk mencegah type break. |
-| `src/lib/server/repositories/asset-repository.ts` | Data Access Layer (God Node) | **0.91 (Tinggi)** | 8 API & Services memanggil | Seluruh operasi inventaris tanah dan gedung berpusat di sini. Menggunakan isolasi multi-tenant query berbasis `satker_code`. Wajib audit SQL Injection secara kontinu. |
-| `src/components/app-shell.tsx` | Master UI Shell (God Node) | **0.94 (Tinggi)** | Menampung seluruh tab & modal | Mengorkestrasi sesi autentikasi, status tab aktif, toast, dan pembatasan menu RBAC. Hindari akumulasi state lokal yang tidak esensial. |
-| `src/components/dashboard.tsx` | Dashboard Eksekutif (God Node) | **0.89 (Tinggi)** | Mengonsumsi 4 service data | Titik temu ringkasan data universitas. Telah dioptimasi dengan query kompresi payload dan visualisasi non-blocking. |
-| `src/lib/server/db.ts` | PostgreSQL Connection Pool | **0.92 (Kritis)** | Digunakan oleh seluruh repositori | Menjaga stabilitas pool koneksi database. Menggunakan parameter pooling terukur untuk mencegah kehabisan koneksi pada traffic tinggi. |
-| `db/schema.sql` | Skema Basis Data Relasional | **0.95 (Kritis)** | Fondasi seluruh sistem | Sumber kebenaran skema data (DDL, Foreign Keys, Triggers, Indexes). Migrasi skema harus selalu terdokumentasi dan *backward-compatible*. |
+| Node / Berkas | Komunitas | Skor Sentralitas | Derajat AST (In / Out) | Peran Kritis & Mitigasi Perubahan |
+|---|---|:---:|:---:|---|
+| `src/lib/types.ts` | Shared Core | **0.99** | 67 Masuk / 0 Keluar | Kontrak tipe tunggal seluruh aplikasi. Setiap perubahan wajib diverifikasi dengan `npx tsc --noEmit`. |
+| `db/schema.sql` | Shared Core | **0.96** | Fondasi DDL | Sumber kebenaran tabel relasional PostgreSQL, *foreign keys*, dan *soft-delete*. Sinkronkan selalu dengan `db/indexes.sql`. |
+| `src/lib/server/local-repository.ts` | Server Domain & Repo | **0.94** | 12 Masuk / 7 Repo | *Facade barrel* yang menyatukan seluruh akses repositori bagi route API dan *services*. |
+| `src/lib/server/db.ts` | Server Domain & Repo | **0.93** | 16 Masuk / 2 Keluar | Manajer pool koneksi `pg.Pool`. Seluruh query wajib menggunakan parameter `$1, $2` untuk mencegah SQL Injection. |
+| `src/components/dashboard.tsx` | Frontend Shell & Analytics | **0.92** | 1 Masuk / 18 Keluar | Hub orkestrasi utama antara metrik eksekutif, analitik permasalahan BMN, peta, dan sub-modul manajemen aset. |
+| `src/lib/server/session.ts` | Server Security & Infra | **0.91** | 15 Masuk / 4 Keluar | Penjaga sesi JWT terenkripsi yang dipanggil oleh hampir seluruh endpoint API terproteksi. |
+| `src/components/app-shell.tsx` | Frontend Shell & Analytics | **0.89** | 1 Masuk / 10 Keluar | Kerangka utama navigasi responsif (Sidebar desktop & BottomNav mobile) serta manajemen konteks autentikasi. |
 
 ---
 
-## 4. Alur Autentikasi, Keamanan CSRF, & Hak Akses (RBAC)
+## 4. Alur Pembobotan 6 Tahap Penyelesaian Permasalahan BMN (Baru pada v2.6.0)
+
+Diimplementasikan melalui `src/lib/issue-stages.ts`, `src/components/issue-manager.tsx`, dan divisualisasikan secara agregat pada `src/components/bmn-issue-inventory-dashboard.tsx` sesuai standar Kemdiktisaintek:
+
+```mermaid
+flowchart LR
+    T1["Tahap 1: Dokumen SIMAN\nBobot +5% (Akumulatif 5%)"] --> T2["Tahap 2: Kronologi & Pengolahan\nBobot +10% (Akumulatif 15%)"]
+    T2 --> T3["Tahap 3: KPB & Biro Keuangan\nBobot +20% (Akumulatif 35%)"]
+    T3 --> T4["Tahap 4: Internal PB & Instansi Lain\nBobot +25% (Akumulatif 60%)"]
+    T4 --> T5["Tahap 5: PB & Pengelola Barang\nBobot +35% (Akumulatif 95%)"]
+    T5 --> T6["Tahap 6: Selesai\nBobot +5% (Akumulatif 100%)"]
+```
+
+Setiap Satker diklasifikasikan secara otomatis ke dalam 5 kelompok institusi (**PTNBH**, **BLU**, **PNBP**, **LLDIKTI**, dan **SATKER PUSAT**) dan 4 kategori permasalahan (**Administrasi**, **Perkara Hukum**, **Sengketa**, serta **Sengketa Non Litigasi**).
+
+---
+
+## 5. Alur Pipeline CI/CD & Sinkronisasi Database Development (Baru pada v2.6.0)
 
 ```mermaid
 sequenceDiagram
     autonumber
-    actor Pengguna as Pengguna / Operator
-    participant UI as AuthPanel / AppShell
-    participant Client as api-client.ts
-    participant API as /api/auth
-    participant Guard as rate-limiter & csrf-guard
-    participant Session as session.ts
-    participant Repo as user-repository.ts
-    participant DB as PostgreSQL (profiles)
+    actor Dev as Developer (Branch: development)
+    participant GitLab as GitLab CI (.gitlab-ci.yml)
+    participant Reg as registry-pd.dikti.go.id
+    participant SSH as Server Dev (sekjen-smartdikti)
+    participant PG as PostgreSQL Container
 
-    Pengguna->>UI: Masukkan Email & Kata Sandi
-    UI->>Client: submitLogin(credentials)
-    Client->>Guard: Lolos pemeriksaan Rate Limiter
-    Guard->>API: POST /api/auth
-    API->>Repo: getUserByEmail(email)
-    Repo->>DB: SELECT * FROM profiles WHERE email = $1
-    DB-->>Repo: Record Pengguna & Password Hash (bcrypt)
-    Repo-->>API: Profil Terverifikasi
-    API->>Session: Generate Encrypted JWT Session & Set HTTP-Only Cookie
-    API->>API: Generate CSRF Double-Submit Token Cookie
-    API-->>Client: Respon Sukses (200 OK) + Profil Pengguna
-    Client-->>UI: Set Local State & Role Claims
-    UI->>UI: role-utils.ts mengevaluasi hak akses & memfilter menu sidebar
+    Dev->>GitLab: git push origin development
+    GitLab->>GitLab: Stage build (Dockerfile + scripts/postbuild.mjs)
+    GitLab->>Reg: Push image dev-v1.0.$CI_PIPELINE_IID & dev-latest
+    GitLab->>SSH: Tulis env.notes (chmod 600) & app-compose.yml
+    GitLab->>SSH: Unggah db/backup.sql
+    GitLab->>PG: Eksekusi scripts/ci-restore-dev.sh (Restore skema & 580+ data isu)
+    GitLab->>SSH: Jalankan deploy-sekjen-smartdikti.sh (Restart Container)
 ```
 
 ---
 
-## 5. Alur Siklus Hidup & Verifikasi Aset Kampus
+## 6. Rekomendasi Pemeliharaan Arsitektur
 
-```mermaid
-stateDiagram-v2
-    [*] --> DRAFT: Operator Satker menginput data aset baru
-    DRAFT --> MENUNGGU_VERIFIKASI: Operator mengajukan verifikasi ke pimpinan
-    MENUNGGU_VERIFIKASI --> TERVERIFIKASI: Admin Aset / Rektorat menyetujui
-    MENUNGGU_VERIFIKASI --> REVISI: Verifikator meminta perbaikan berkas/koordinat
-    REVISI --> MENUNGGU_VERIFIKASI: Operator memperbaiki data aset
-    
-    TERVERIFIKASI --> PEMANFAATAN_AKTIF: Disewakan kepada pihak ketiga (PKS / PNBP)
-    PEMANFAATAN_AKTIF --> TERVERIFIKASI: Masa kontrak sewa berakhir
-    
-    TERVERIFIKASI --> TIKET_PEMELIHARAAN: Dilaporkan kerusakan / aduan fisik
-    TIKET_PEMELIHARAAN --> TERVERIFIKASI: Perbaikan selesai dan diverifikasi
-    
-    TERVERIFIKASI --> USUL_PENGHAPUSAN: Aset rusak berat / tidak ekonomis diajukan disposal
-    USUL_PENGHAPUSAN --> DIHAPUS: Disetujui lelang/hibah/pemusnahan (KPKNL)
-    DIHAPUS --> [*]: Soft-delete & arsip audit
-```
-
----
-
-## 6. Alur Tiket Masalah & Pelaporan Progres Multi-Tahap (*Issue Workflow*)
-
-```mermaid
-sequenceDiagram
-    autonumber
-    actor Pelapor as Operator / Staf Kampus
-    participant UI as issue-manager.tsx
-    participant API_Issue as /api/issues
-    participant API_Prog as /api/issues/progress
-    participant Cat as issue-category.ts
-    participant Repo as issue-repository.ts
-    participant DB as PostgreSQL
-    participant Email as email-service.ts
-
-    Pelapor->>UI: Input Laporan Kerusakan + Foto Bukti
-    UI->>API_Issue: POST /api/issues (Data Aduan)
-    API_Issue->>Cat: Tentukan Urgensi & SLA Penanganan
-    API_Issue->>Repo: createIssue(data)
-    Repo->>DB: INSERT INTO asset_issues
-    DB-->>Repo: Tiket ID Terbuat
-    API_Issue->>Email: Kirim Notifikasi ke Teknisi / Koordinator Sarpras
-    API_Issue-->>UI: Tiket Berstatus "DILAPORKAN"
-    
-    Note over Pelapor, DB: Tahap Penanganan oleh Teknisi
-    Pelapor->>UI: Tambah Catatan Progres & Bukti Pengerjaan
-    UI->>API_Prog: POST /api/issues/progress
-    API_Prog->>Repo: recordProgress(ticketId, stage, notes, photo)
-    Repo->>DB: INSERT INTO issue_progress_history
-    Repo->>DB: UPDATE asset_issues SET status = 'SEDANG_DITANGANI'
-    DB-->>Repo: Update Sukses
-    API_Prog-->>UI: Progres Tersimpan & Timeline Ter-update
-```
-
----
-
-## 7. Rekomendasi Pemeliharaan & Skalabilitas Lanjutan
-
-1. **Partisi & Indeks Spasial PostGIS**:
-   - Untuk mendukung visualisasi ratusan ribu aset kampus dan poligon batas lahan secara cepat di Leaflet, pastikan kolom geometri berindeks spasial `GIST` di PostgreSQL.
-2. **Penguatan Multi-Tenant Data Isolation**:
-   - Pertahankan penegakan klausul `WHERE satker_code = $1` di seluruh repositori data access (`asset-repository.ts`, `bmn-repository.ts`, `issue-repository.ts`) untuk memastikan isolasi data antar-kampus tetap terjaga secara ketat.
-3. **Penyelarasan Kontrak Tipe Data**:
-   - Karena `src/lib/types.ts` merupakan God Node dengan skor sentralitas tertinggi (0.98), lakukan pengecekan tipe otomatis (`npm run type-check` atau `npx tsc --noEmit`) pada setiap *commit* atau pipeline CI/CD.
-4. **Optimasi Cache Referensi Statis**:
-   - Manfaatkan `src/lib/server/cache.ts` untuk mem-cache data referensi yang jarang berubah (seperti daftar master Satker, fakultas, dan kategori BMN) guna menghemat roundtrip query ke basis data.
+1. **Modularisasi Bertahap `dashboard.tsx`**:
+   - Dengan 18 ketergantungan keluar, pertahankan pemisahan komponen analitik berat ke sub-komponen terdedikasi seperti `bmn-issue-inventory-dashboard.tsx` dan `admin-university-charts.tsx`.
+2. **Konsistensi Jalur Data Server**:
+   - Gunakan `local-repository.ts` atau *domain services* (`asset-service.ts`, `issue-service.ts`, `dashboard-service.ts`) secara konsisten di dalam route API agar aturan isolasi `satker_code` tetap terpusat.
+3. **Keamanan Pipeline Restore Database**:
+   - Pastikan skrip otomatis `scripts/ci-restore-dev.sh` pada `.gitlab-ci.yml` tetap dibatasi ketat hanya untuk *branch* `development` sebelum merancang *pipeline* menuju lingkungan *production*.

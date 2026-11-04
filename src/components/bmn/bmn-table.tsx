@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react';
 import { Eye, Edit3, Trash2, Search, Plus, MapPin } from 'lucide-react';
 import type { BmnAssetItem } from '@/lib/types';
+import { extract6DigitKodeSatker } from '@/lib/satker-utils';
 
 type BmnTableProps = {
   items: BmnAssetItem[];
@@ -45,7 +46,9 @@ export function BmnTable({
         (item.kode_barang && item.kode_barang.toLowerCase().includes(searchTerm.toLowerCase())) ||
         (item.nup && item.nup.toLowerCase().includes(searchTerm.toLowerCase())) ||
         (item.merk && item.merk.toLowerCase().includes(searchTerm.toLowerCase())) ||
-        (item.nama_satker && item.nama_satker.toLowerCase().includes(searchTerm.toLowerCase()));
+        (item.nama_satker && item.nama_satker.toLowerCase().includes(searchTerm.toLowerCase())) ||
+        (item.kode_satker && item.kode_satker.toLowerCase().includes(searchTerm.toLowerCase())) ||
+        Boolean(extract6DigitKodeSatker(item.kode_satker)?.toLowerCase().includes(searchTerm.toLowerCase()));
 
       const matchSatker = satkerFilter === 'ALL' || item.nama_satker === satkerFilter;
       const matchKondisi = kondisiFilter === 'ALL' || item.kondisi === kondisiFilter;
@@ -82,7 +85,7 @@ export function BmnTable({
                 setSearchTerm(e.target.value);
                 setCurrentPage(1);
               }}
-              placeholder="Cari barang / kode / NUP / satker..."
+              placeholder="Cari barang, kode, NUP, Kode Satker (6 digit), atau Nama Satker..."
               className="w-64 rounded-2xl border border-gray-200 bg-gray-50 pl-10 pr-4 py-2.5 text-xs font-medium text-foreground placeholder:text-secondary outline-none focus:border-primary focus:bg-white focus:ring-2 focus:ring-primary/20 transition"
             />
           </div>

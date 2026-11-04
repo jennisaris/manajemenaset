@@ -90,6 +90,7 @@ type UniversityUtilizationData = {
   rank: number;
   rankLabel: string;
   university: string;
+  kodeSatkers?: string[];
   utilizedLandCount: number;
   utilizedAreaM2: number;
   totalAssets: number;
@@ -113,6 +114,7 @@ type UniversityIssueData = {
   rank: number;
   rankLabel: string;
   university: string;
+  kodeSatkers?: string[];
   landAssets: number;
   buildingAssets: number;
   normalAssets: number;
@@ -148,14 +150,17 @@ export function AdminUniversityCharts({
     const assetById = new Map(assets.map((a) => [a.id, a]));
     const activeUtilizations = utilizations.filter((u) => ['aktif', 'akan_berakhir'].includes(u.status));
 
-    const uniMap = new Map<string, { count: number; area: number; totalAssets: number }>();
+    const uniMap = new Map<string, { count: number; area: number; totalAssets: number; kodeSatkers: Set<string> }>();
 
     for (const asset of assets) {
       const uni = getNormalizedUniversityKey(asset);
       if (!uniMap.has(uni)) {
-        uniMap.set(uni, { count: 0, area: 0, totalAssets: 0 });
+        uniMap.set(uni, { count: 0, area: 0, totalAssets: 0, kodeSatkers: new Set() });
       }
       uniMap.get(uni)!.totalAssets += 1;
+      if (asset.kode_satker) {
+        uniMap.get(uni)!.kodeSatkers.add(asset.kode_satker);
+      }
     }
 
     for (const util of activeUtilizations) {
@@ -172,6 +177,7 @@ export function AdminUniversityCharts({
     return Array.from(uniMap.entries())
       .map(([university, data]) => ({
         university,
+        kodeSatkers: Array.from(data.kodeSatkers),
         utilizedLandCount: data.count,
         utilizedAreaM2: data.area,
         totalAssets: data.totalAssets,
@@ -188,8 +194,12 @@ export function AdminUniversityCharts({
   const filteredUtilizationData = useMemo(() => {
     let result = allUtilizationData;
     if (searchQuery.trim()) {
-      const query = searchQuery.toLowerCase();
-      result = result.filter((item) => item.university.toLowerCase().includes(query));
+      const query = searchQuery.toLowerCase().trim();
+      result = result.filter(
+        (item) =>
+          item.university.toLowerCase().includes(query) ||
+          item.kodeSatkers?.some((k: string) => k.toLowerCase().includes(query) || Boolean(extract6DigitKodeSatker(k)?.includes(query)))
+      );
     }
     result = result.slice(0, displayLimit);
     return result;
@@ -212,6 +222,7 @@ export function AdminUniversityCharts({
       totalStagePoints: number;
       issueCounts: Map<string, { count: number; totalStagePoints: number }>;
       issueList: UniversityIssueItem[];
+      kodeSatkers: Set<string>;
     }>();
 
     for (const asset of assetPortfolio) {
@@ -227,9 +238,13 @@ export function AdminUniversityCharts({
           totalStagePoints: 0,
           issueCounts: new Map(),
           issueList: [],
+          kodeSatkers: new Set(),
         });
       }
       const record = uniMap.get(uni)!;
+      if (asset.kode_satker) {
+        record.kodeSatkers.add(asset.kode_satker);
+      }
       record[asset.asset_type] += 1;
       if (problematicAssetIds.has(asset.id) || asset.has_active_issue) {
         record.problematic += 1;
@@ -281,6 +296,7 @@ export function AdminUniversityCharts({
         const healthPercentage = total > 0 ? Math.round((data.normal / total) * 100) : 100;
         return {
           university,
+          kodeSatkers: Array.from(data.kodeSatkers),
           landAssets: data.land,
           buildingAssets: data.building,
           normalAssets: data.normal,
@@ -330,8 +346,12 @@ export function AdminUniversityCharts({
 
     // Pencarian nama kampus atau kode satker
     if (searchQuery.trim()) {
-      const query = searchQuery.toLowerCase();
-      result = result.filter((item) => item.university.toLowerCase().includes(query));
+      const query = searchQuery.toLowerCase().trim();
+      result = result.filter(
+        (item) =>
+          item.university.toLowerCase().includes(query) ||
+          item.kodeSatkers?.some((k: string) => k.toLowerCase().includes(query) || Boolean(extract6DigitKodeSatker(k)?.includes(query)))
+      );
     }
 
     // Pengurutan dinamis
@@ -488,7 +508,7 @@ export function AdminUniversityCharts({
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Cari perguruan tinggi / kode satker..."
+              placeholder="Cari perguruan tinggi, Kode Satker (6 digit), atau Nama Satker..."
               className="w-full rounded-xl border border-slate-200 bg-slate-50/80 pl-10 pr-4 py-2 text-xs font-semibold text-slate-800 placeholder-slate-400 outline-none transition focus:border-sky-500 focus:bg-white focus:ring-2 focus:ring-sky-100"
             />
             {searchQuery && (

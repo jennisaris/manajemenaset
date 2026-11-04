@@ -29,6 +29,7 @@ import {
 } from 'recharts';
 import type { Asset, AssetIssue } from '@/lib/types';
 import { getIssueStageInfo, ISSUE_STAGE_OPTIONS, type IssueStageConfig } from '@/lib/issue-stages';
+import { extract6DigitKodeSatker } from '@/lib/satker-utils';
 
 // Format angka lokal Indonesia
 const nf = new Intl.NumberFormat('id-ID');
@@ -48,6 +49,7 @@ export interface BmnInventoryItem {
   status: ResolutionStatus;
   stageInfo: IssueStageConfig;
   nilaiEstimasi?: number;
+  kodeSatker?: string | null;
 }
 
 // Klasifikasi otomatis jenis Satker
@@ -175,6 +177,7 @@ export function BmnIssueInventoryDashboard({
         periode,
         status,
         stageInfo,
+        kodeSatker: linkedAsset?.kode_satker || null,
       };
     });
   }, [issues, assets]);
@@ -306,17 +309,28 @@ export function BmnIssueInventoryDashboard({
 
   // Slicer Satker List Options (dari data riil database)
   const satkerOptions = useMemo(() => {
-    const map = new Map<string, number>();
+    const map = new Map<string, { count: number; kodeSatkers: Set<string> }>();
     rawItems.forEach((item) => {
-      map.set(item.satker, (map.get(item.satker) || 0) + 1);
+      if (!map.has(item.satker)) {
+        map.set(item.satker, { count: 0, kodeSatkers: new Set() });
+      }
+      const entry = map.get(item.satker)!;
+      entry.count += 1;
+      if (item.kodeSatker) {
+        entry.kodeSatkers.add(item.kodeSatker);
+      }
     });
     const list = Array.from(map.entries())
-      .map(([name, count]) => ({ name, count }))
+      .map(([name, data]) => ({ name, count: data.count, kodeSatkers: Array.from(data.kodeSatkers) }))
       .sort((a, b) => a.name.localeCompare(b.name));
 
     if (satkerSearch.trim()) {
-      const q = satkerSearch.toLowerCase();
-      return list.filter((s) => s.name.toLowerCase().includes(q));
+      const q = satkerSearch.toLowerCase().trim();
+      return list.filter(
+        (s) =>
+          s.name.toLowerCase().includes(q) ||
+          s.kodeSatkers.some((k) => k.toLowerCase().includes(q) || Boolean(extract6DigitKodeSatker(k)?.includes(q)))
+      );
     }
     return list;
   }, [rawItems, satkerSearch]);
@@ -777,7 +791,7 @@ export function BmnIssueInventoryDashboard({
               type="text"
               value={satkerSearch}
               onChange={(e) => setSatkerSearch(e.target.value)}
-              placeholder="Cari satker / kampus..."
+              placeholder="Cari satker, Kode Satker (6 digit), atau kampus..."
               className="w-full rounded-xl border border-slate-200 bg-slate-50 py-1.5 pl-8 pr-3 text-xs font-semibold text-slate-800 placeholder-slate-400 outline-none focus:border-sky-500 focus:bg-white transition"
             />
           </div>

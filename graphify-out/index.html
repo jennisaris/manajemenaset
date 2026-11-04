@@ -3,26 +3,24 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Graphify - Knowledge Graph SMART-DIKTI v2.5</title>
+  <title>Graphify - Knowledge Graph SMART-DIKTI v2.6</title>
   <script src="https://cdn.jsdelivr.net/npm/vis-network@9.1.2/dist/vis-network.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
       --bg: #090d16;
-      --card-bg: rgba(19, 27, 46, 0.75);
-      --card-border: rgba(51, 65, 85, 0.5);
+      --card-bg: rgba(19, 27, 46, 0.78);
+      --card-border: rgba(51, 65, 85, 0.55);
       --text: #f8fafc;
       --text-muted: #94a3b8;
       --accent: #38bdf8;
       --accent-glow: rgba(56, 189, 248, 0.25);
       --gold: #f59e0b;
-      --gold-glow: rgba(245, 158, 11, 0.3);
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', -apple-system, sans-serif; }
     body { background: var(--bg); color: var(--text); display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
-    
     header {
-      background: rgba(15, 23, 42, 0.85);
+      background: rgba(15, 23, 42, 0.88);
       backdrop-filter: blur(12px);
       padding: 14px 28px;
       border-bottom: 1px solid var(--card-border);
@@ -35,7 +33,6 @@
     .brand { display: flex; align-items: center; gap: 12px; }
     .brand h1 { font-size: 1.15rem; font-weight: 700; color: #ffffff; letter-spacing: -0.02em; display: flex; align-items: center; gap: 8px; }
     .badge { background: linear-gradient(135deg, #0284c7, #2563eb); color: #fff; font-size: 0.7rem; font-weight: 700; padding: 4px 10px; border-radius: 9999px; box-shadow: 0 0 10px rgba(37,99,235,0.4); }
-    
     .header-actions { display: flex; align-items: center; gap: 12px; }
     .search-box {
       display: flex;
@@ -47,25 +44,13 @@
       border: 1px solid #334155;
       transition: all 0.2s;
     }
-    .search-box:focus-within {
-      border-color: var(--accent);
-      box-shadow: 0 0 12px var(--accent-glow);
-    }
-    .search-box input {
-      background: transparent;
-      border: none;
-      outline: none;
-      color: #f8fafc;
-      font-size: 0.85rem;
-      width: 240px;
-    }
-
+    .search-box:focus-within { border-color: var(--accent); box-shadow: 0 0 12px var(--accent-glow); }
+    .search-box input { background: transparent; border: none; outline: none; color: #f8fafc; font-size: 0.85rem; width: 260px; }
     .container { display: flex; flex: 1; height: calc(100vh - 66px); position: relative; }
     #network { flex: 1; height: 100%; background: radial-gradient(circle at center, #0f172a 0%, #030712 100%); }
-    
     .sidebar {
-      width: 400px;
-      background: rgba(15, 23, 42, 0.9);
+      width: 410px;
+      background: rgba(15, 23, 42, 0.92);
       backdrop-filter: blur(16px);
       border-left: 1px solid var(--card-border);
       padding: 20px;
@@ -77,7 +62,6 @@
     }
     .sidebar::-webkit-scrollbar { width: 6px; }
     .sidebar::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
-
     .card {
       background: var(--card-bg);
       border: 1px solid var(--card-border);
@@ -87,7 +71,6 @@
     }
     .card h3 { font-size: 0.92rem; font-weight: 700; color: var(--accent); margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; }
     .card p { font-size: 0.82rem; color: var(--text-muted); line-height: 1.5; }
-    
     .legend-grid { display: flex; flex-direction: column; gap: 8px; }
     .legend-item {
       display: flex;
@@ -108,19 +91,16 @@
       transform: translateX(3px);
     }
     .legend-left { display: flex; align-items: center; gap: 10px; }
-    .legend-color { width: 14px; height: 14px; border-radius: 4px; box-shadow: 0 0 8px currentColor; }
+    .legend-color { width: 14px; height: 14px; border-radius: 4px; box-shadow: 0 0 8px currentColor; flex-shrink: 0; }
     .legend-count { font-size: 0.72rem; color: var(--text-muted); background: #1e293b; padding: 2px 7px; border-radius: 12px; }
-    
-    .stat-row { display: flex; justify-content: space-between; font-size: 0.82rem; padding: 6px 0; border-bottom: 1px dashed #1e293b; }
+    .stat-row { display: flex; justify-content: space-between; font-size: 0.82rem; padding: 6px 0; border-bottom: 1px dashed #1e293b; gap: 8px; }
     .stat-row:last-child { border-bottom: none; }
     .stat-label { color: var(--text-muted); }
-    .stat-val { font-weight: 700; color: #f8fafc; }
-
+    .stat-val { font-weight: 700; color: #f8fafc; text-align: right; }
     .node-detail-title { font-size: 1.05rem; font-weight: 800; color: #38bdf8; margin-bottom: 6px; word-break: break-all; }
     .badge-wrapper { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
     .node-tag { display: inline-block; font-size: 0.7rem; font-weight: 700; padding: 3px 8px; border-radius: 6px; }
     .node-desc { font-size: 0.84rem; color: #e2e8f0; line-height: 1.5; margin-bottom: 14px; background: rgba(0,0,0,0.25); padding: 10px; border-radius: 8px; border-left: 3px solid var(--accent); }
-    
     .conn-list { margin-top: 12px; font-size: 0.78rem; display: flex; flex-direction: column; gap: 6px; }
     .conn-title { font-size: 0.76rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; }
     .conn-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
@@ -135,15 +115,7 @@
       transition: all 0.15s;
     }
     .chip:hover { background: #2563eb; color: #fff; border-color: #3b82f6; }
-
-    .controls {
-      position: absolute;
-      bottom: 24px;
-      left: 24px;
-      display: flex;
-      gap: 10px;
-      z-index: 10;
-    }
+    .controls { position: absolute; bottom: 24px; left: 24px; display: flex; gap: 10px; z-index: 10; }
     .btn {
       background: rgba(30, 41, 59, 0.85);
       backdrop-filter: blur(8px);
@@ -167,19 +139,18 @@
 <body>
   <header>
     <div class="brand">
-      <h1><span>🕸️ Graphify Explorer</span> <span class="badge">SMART-DIKTI v2.5</span></h1>
+      <h1><span>🕸️ Graphify Explorer</span> <span class="badge">SMART-DIKTI v2.6</span></h1>
     </div>
     <div class="header-actions">
       <div class="search-box">
         <span>🔍</span>
-        <input type="text" id="search-input" placeholder="Cari modul, repositori, api...">
+        <input type="text" id="search-input" placeholder="Cari modul, issue-stages, api, ci...">
       </div>
     </div>
   </header>
 
   <div class="container">
     <div id="network"></div>
-    
     <div class="controls">
       <button class="btn btn-primary" onclick="fitNetwork()">⚡ Reset Kamera</button>
       <button class="btn btn-gold" onclick="focusGodNodes()">⭐ Fokus God Nodes</button>
@@ -190,7 +161,7 @@
       <div class="card" id="detail-card">
         <h3>Detail Entitas Node</h3>
         <div id="node-details">
-          <p style="font-style: italic;">Klik salah satu node pada graf di samping untuk melihat metadata, sentralitas, relasi ketergantungan, dan rincian arsitekturnya.</p>
+          <p style="font-style: italic;">Klik salah satu node pada graf di samping untuk melihat metadata AST, sentralitas, relasi masuk/keluar, dan rincian arsitekturnya.</p>
         </div>
       </div>
 
@@ -204,142 +175,140 @@
 
       <div class="card">
         <h3>Statistik Pengetahuan Proyek</h3>
-        <div class="stat-row"><span class="stat-label">Total Entitas (Node):</span> <span class="stat-val" id="stat-nodes">68</span></div>
-        <div class="stat-row"><span class="stat-label">Total Ketergantungan (Edge):</span> <span class="stat-val" id="stat-edges">102</span></div>
-        <div class="stat-row"><span class="stat-label">Komunitas Terdeteksi:</span> <span class="stat-val" id="stat-communities">6 Lapisan</span></div>
-        <div class="stat-row"><span class="stat-label">God Nodes (Hub Kritis):</span> <span class="stat-val" id="stat-god-nodes">6 File</span></div>
-        <div class="stat-row"><span class="stat-label">Terakhir Diperbarui:</span> <span class="stat-val" style="font-size: 0.75rem;">26 Okt 2026</span></div>
+        <div class="stat-row"><span class="stat-label">Total Entitas (Node):</span> <span class="stat-val" id="stat-nodes">117</span></div>
+        <div class="stat-row"><span class="stat-label">Total Ketergantungan (Edge):</span> <span class="stat-val" id="stat-edges">314</span></div>
+        <div class="stat-row"><span class="stat-label">Komunitas Terdeteksi:</span> <span class="stat-val" id="stat-communities">7 Lapisan</span></div>
+        <div class="stat-row"><span class="stat-label">God Nodes (Hub Kritis):</span> <span class="stat-val" id="stat-god-nodes">7 File</span></div>
+        <div class="stat-row"><span class="stat-label">Terakhir Diperbarui:</span> <span class="stat-val" style="font-size: 0.75rem;">29 Okt 2026 (v2.6.0)</span></div>
       </div>
     </div>
   </div>
 
   <script>
+    const EMBEDDED_GRAPH = {"project":"manajemenaset","system_name":"SMART-DIKTI (Sistem Manajemen Aset Kemdiktisaintek)","generated_at":"2026-10-29T15:15:00+07:00","version":"2.6.0","summary":{"total_nodes":117,"total_edges":314,"total_communities":7,"god_nodes":["src/lib/types.ts","src/lib/server/local-repository.ts","src/components/dashboard.tsx","src/lib/server/session.ts","src/lib/server/db.ts","db/schema.sql","src/components/app-shell.tsx"]},"communities":[{"id":"ui_shell_analytics","name":"Frontend Shell, Navigation & Analytics","color":"#8B5CF6","description":"App Shell, root layout, navigasi sidebar/bottom-nav, dashboard eksekutif, grafik universitas, dan analitik portofolio 580+ permasalahan BMN."},{"id":"ui_features_gis","name":"Feature Modules & GIS Spasial","color":"#EC4899","description":"Modul inventaris tanah/gedung, BMN 3 kategori, pemetaan GIS Leaflet, bulk uploader, verifikasi aset, tiket masalah 6 tahap, penghapusan, dan pemanfaatan PNBP."},{"id":"api_controllers","name":"API Routes & Endpoints","color":"#10B981","description":"16 endpoint Next.js App Router untuk autentikasi, aset, bulk upload, BMN, disposisi, tiket masalah & progres, MVP bootstrap data, Satker, dan unggah berkas."},{"id":"server_security_infra","name":"Server Security, Middleware & Infra","color":"#EF4444","description":"Proteksi JWT Session HTTP-only, Double-Submit CSRF Guard, Sliding Window Rate Limiting, password policy, input validator, TTL cache, bootstrap, dan logger."},{"id":"server_domain_repo","name":"Domain Services & Repositories","color":"#3B82F6","description":"Barrel local-repository, 6 domain services, 7 repositori SQL multi-tenant terisolasi per Satker, dan pool koneksi PostgreSQL terkelola."},{"id":"shared_core","name":"Shared Types, Utilities & Database","color":"#F59E0B","description":"Kontrak tipe terpusat (types.ts), pembobotan 6 tahap masalah BMN (issue-stages.ts), kategori SLA, RBAC, GeoJSON, Excel exporter, dan skema SQL."},{"id":"devops_cicd_data","name":"DevOps, CI/CD & Data Sync Pipeline","color":"#06B6D4","description":"Pipeline GitLab CI/CD Kemdiktisaintek, orkestrasi Docker Compose, otomasi backup/restore database, dan skrip ETL impor permasalahan & DIM BMN."}],"nodes":[{"id":"src/app/api/admin/users/route.ts","label":"api/admin/users","community":"api_controllers","type":"Admin Users API","centrality":0.7,"description":"Endpoint administrasi pengguna, persetujuan akun operator baru, dan penetapan peran RBAC."},{"id":"src/app/api/assets/bulk-upload/route.ts","label":"api/assets/bulk-upload","community":"api_controllers","type":"Bulk Upload API","centrality":0.72,"description":"Endpoint impor massal rekaman aset secara transaksional ke PostgreSQL."},{"id":"src/app/api/assets/route.ts","label":"api/assets","community":"api_controllers","type":"Assets REST API","centrality":0.75,"description":"Endpoint CRUD inventaris tanah dan bangunan dengan proteksi sesi, CSRF, validasi skema, dan filter Satker."},{"id":"src/app/api/auth/change-password/route.ts","label":"api/auth/change-password","community":"api_controllers","type":"Change Password API","centrality":0.68,"description":"Endpoint pergantian kata sandi pengguna terautentikasi dengan validasi sandi lama."},{"id":"src/app/api/auth/login/route.ts","label":"api/auth/login","community":"api_controllers","type":"Auth Login API","centrality":0.72,"description":"Endpoint autentikasi kredensial dengan rate-limiter, verifikasi hash sandi, dan penerbitan cookie sesi JWT."},{"id":"src/app/api/auth/logout/route.ts","label":"api/auth/logout","community":"api_controllers","type":"Auth Logout API","centrality":0.62,"description":"Endpoint penghapusan sesi pengguna aktif dan pembersihan cookie keamanan."},{"id":"src/app/api/auth/register/route.ts","label":"api/auth/register","community":"api_controllers","type":"Auth Register API","centrality":0.62,"description":"Endpoint pendaftaran akun baru bagi calon operator Satker dengan validasi kebijakan sandi."},{"id":"src/app/api/auth/session/route.ts","label":"api/auth/session","community":"api_controllers","type":"Auth Session API","centrality":0.58,"description":"Endpoint verifikasi sesi aktif pengguna dan penyegaran token CSRF."},{"id":"src/app/api/bmn/[category]/route.ts","label":"api/bmn/[category]","community":"api_controllers","type":"Dynamic BMN API","centrality":0.72,"description":"Endpoint dinamis CRUD inventaris BMN berdasarkan kategori (alat-angkutan, khusus-tik, non-tik)."},{"id":"src/app/api/disposals/route.ts","label":"api/disposals","community":"api_controllers","type":"Disposals REST API","centrality":0.72,"description":"Endpoint pengelolaan usulan penghapusan BMN dan pembaruan status persetujuan."},{"id":"src/app/api/issues/progress/route.ts","label":"api/issues/progress","community":"api_controllers","type":"Issue Progress API","centrality":0.74,"description":"Endpoint pencatatan riwayat progres bertahap (6 tahapan penyelesaian BMN), unggahan lampiran, dan pemicu email."},{"id":"src/app/api/issues/route.ts","label":"api/issues","community":"api_controllers","type":"Issues REST API","centrality":0.74,"description":"Endpoint pelaporan tiket permasalahan/kendala aset, pemfilteran Satker, dan pembaruan status utama."},{"id":"src/app/api/mvp-data/route.ts","label":"api/mvp-data","community":"api_controllers","type":"Bootstrap Data API","centrality":0.7,"description":"Endpoint agregasi muatan awal aplikasi (aset, isu, utilisasi, disposisi, ringkasan) sesuai cakupan Satker pengguna."},{"id":"src/app/api/satker/route.ts","label":"api/satker","community":"api_controllers","type":"Satker Master API","centrality":0.58,"description":"Endpoint penyedia daftar referensi Satuan Kerja dengan dukungan in-memory TTL cache."},{"id":"src/app/api/uploads/route.ts","label":"api/uploads","community":"api_controllers","type":"File Upload API","centrality":0.65,"description":"Endpoint unggah foto dan dokumen PDF dengan validasi tipe MIME, ukuran berkas, dan kompresi gambar."},{"id":"src/app/api/utilizations/route.ts","label":"api/utilizations","community":"api_controllers","type":"Utilizations REST API","centrality":0.72,"description":"Endpoint pengelolaan data pemanfaatan aset dan pencatatan kontrak kerja sama."},{"id":"src/app/error.tsx","label":"error.tsx","community":"ui_shell_analytics","type":"Error Boundary","centrality":0.52,"description":"Global error boundary halaman Next.js untuk pemulihan kendala runtime di sisi klien secara aman."},{"id":"src/app/layout.tsx","label":"layout.tsx","community":"ui_shell_analytics","type":"Root Layout","centrality":0.52,"description":"Root layout Next.js 16 dengan font Plus Jakarta Sans, metadata aplikasi SMART-DIKTI, dan global styles."},{"id":"src/app/map/page.tsx","label":"page.tsx","community":"ui_shell_analytics","type":"Full GIS Route","centrality":0.62,"description":"Rute halaman peta spasial layar penuh (/map) untuk eksplorasi sebaran aset kampus se-Indonesia."},{"id":"src/app/not-found.tsx","label":"not-found.tsx","community":"ui_shell_analytics","type":"404 Route","centrality":0.52,"description":"Halaman khusus penanganan rute tidak ditemukan (404 Not Found)."},{"id":"src/app/page.tsx","label":"page.tsx","community":"ui_shell_analytics","type":"Root Entry Page","centrality":0.52,"description":"Halaman masuk utama aplikasi yang merender AppShellWrapper dan menginisialisasi alur sesi pengguna."},{"id":"src/components/admin-university-charts.tsx","label":"admin-university-charts.tsx","community":"ui_shell_analytics","type":"University Charts","centrality":0.68,"description":"Visualisasi grafik Recharts tingkat universitas: distribusi kategori aset, rincian kasus kampus, dan nilai buku."},{"id":"src/components/app-shell-wrapper.tsx","label":"app-shell-wrapper.tsx","community":"ui_shell_analytics","type":"Shell Wrapper","centrality":0.58,"description":"Pembungkus client boundary untuk inisialisasi state awal dan pemuatan AppShell."},{"id":"src/components/app-shell.tsx","label":"app-shell.tsx","community":"ui_shell_analytics","type":"God Node / App Shell","centrality":0.89,"description":"Master UI container yang mengorkestrasi sesi pengguna, sidebar RBAC, bottom-nav mobile, dan perutean modul."},{"id":"src/components/asset-autocomplete-input.tsx","label":"asset-autocomplete-input.tsx","community":"ui_features_gis","type":"UI Input Widget","centrality":0.65,"description":"Komponen pencarian cepat (autocomplete) aset saat mengaitkan tiket permasalahan atau pemanfaatan."},{"id":"src/components/asset-list.tsx","label":"asset-list.tsx","community":"ui_features_gis","type":"Asset Feature Hub","centrality":0.79,"description":"Hub pengelolaan inventaris aset tanah dan bangunan: filter multi-kriteria, pencarian, dan koordinasi drawer/modal."},{"id":"src/components/asset-map.tsx","label":"asset-map.tsx","community":"ui_features_gis","type":"GIS Overview Map","centrality":0.68,"description":"Peta ikhtisar sebaran titik koordinat dan poligon aset menggunakan React-Leaflet."},{"id":"src/components/assets/asset-detail-modal.tsx","label":"asset-detail-modal.tsx","community":"ui_features_gis","type":"Asset Detail Modal","centrality":0.72,"description":"Modal rincian lengkap aset: spesifikasi, galeri foto, berkas legalitas, dan peta lokasi."},{"id":"src/components/assets/asset-form-drawer.tsx","label":"asset-form-drawer.tsx","community":"ui_features_gis","type":"Asset Form Drawer","centrality":0.68,"description":"Drawer formulir tambah/ubah aset lengkap dengan koordinat GIS, dokumen sertifikat, dan foto fisik."},{"id":"src/components/assets/asset-location-modal.tsx","label":"asset-location-modal.tsx","community":"ui_features_gis","type":"Asset GIS Modal","centrality":0.62,"description":"Modal pratinjau peta lokasi spesifik dan batas poligon untuk satu aset terpilih."},{"id":"src/components/assets/asset-status-badge.tsx","label":"asset-status-badge.tsx","community":"ui_features_gis","type":"Status Badge UI","centrality":0.65,"description":"Komponen lencana visual terstandarisasi untuk status verifikasi dan kondisi fisik aset."},{"id":"src/components/assets/asset-table.tsx","label":"asset-table.tsx","community":"ui_features_gis","type":"Asset UI Table","centrality":0.65,"description":"Tabel data inventaris tanah & gedung dengan pengurutan kolom, paginasi, dan tombol aksi cepat."},{"id":"src/components/assets/image-slideshow.tsx","label":"image-slideshow.tsx","community":"ui_features_gis","type":"Media Viewer UI","centrality":0.62,"description":"Galeri pratinjau slideshow foto dokumentasi fisik aset dan bukti lapangan."},{"id":"src/components/assets/single-asset-map.tsx","label":"single-asset-map.tsx","community":"ui_features_gis","type":"Single Asset GIS","centrality":0.65,"description":"Peta Leaflet fokus tunggal untuk merender marker dan poligon satu unit aset."},{"id":"src/components/auth-panel.tsx","label":"auth-panel.tsx","community":"ui_shell_analytics","type":"Auth UI","centrality":0.65,"description":"Panel login pengguna dengan validasi input, umpan balik keamanan, dan akses pendaftaran akun operator."},{"id":"src/components/bmn/bmn-detail-modal.tsx","label":"bmn-detail-modal.tsx","community":"ui_features_gis","type":"BMN Detail Modal","centrality":0.58,"description":"Modal informasi detail unit BMN mencakup histori kondisi, spesifikasi, dan penanggung jawab."},{"id":"src/components/bmn/bmn-form-drawer.tsx","label":"bmn-form-drawer.tsx","community":"ui_features_gis","type":"BMN Form Drawer","centrality":0.65,"description":"Formulir input dan pembaruan data unit BMN beserta lokasi penempatan dan nilai perolehan."},{"id":"src/components/bmn/bmn-manager.tsx","label":"bmn-manager.tsx","community":"ui_features_gis","type":"BMN Feature Hub","centrality":0.72,"description":"Hub pengelolaan inventaris BMN untuk kategori Alat Angkutan, Khusus TIK, dan Non-TIK."},{"id":"src/components/bmn/bmn-map-modal.tsx","label":"bmn-map-modal.tsx","community":"ui_features_gis","type":"BMN GIS Modal","centrality":0.62,"description":"Modal pemetaan sebaran lokasi fisik unit BMN pada lingkungan kampus/satker."},{"id":"src/components/bmn/bmn-single-map.tsx","label":"bmn-single-map.tsx","community":"ui_features_gis","type":"Single BMN GIS","centrality":0.58,"description":"Komponen peta Leaflet untuk menampilkan posisi koordinat satu unit BMN."},{"id":"src/components/bmn/bmn-table.tsx","label":"bmn-table.tsx","community":"ui_features_gis","type":"BMN UI Table","centrality":0.58,"description":"Tabel inventaris BMN dengan pencarian kode barang, NUP, merek/tipe, kondisi, dan Satker."},{"id":"src/components/bmn-disposal-manager.tsx","label":"bmn-disposal-manager.tsx","community":"ui_features_gis","type":"Disposal Workflow UI","centrality":0.65,"description":"Modul pengusulan dan pemantauan alur penghapusan BMN serta lampiran SK persetujuan."},{"id":"src/components/bmn-issue-inventory-dashboard.tsx","label":"bmn-issue-inventory-dashboard.tsx","community":"ui_shell_analytics","type":"Issue Portfolio Analytics (New v2.6)","centrality":0.62,"description":"Dashboard analitik portofolio permasalahan BMN lintas jenis Satker (PTNBH, BLU, PNBP, LLDIKTI, Pusat) dengan progres bobot 6 tahap."},{"id":"src/components/bottom-nav.tsx","label":"bottom-nav.tsx","community":"ui_shell_analytics","type":"Mobile Navigation","centrality":0.52,"description":"Bilah navigasi bawah responsif untuk kemudahan akses pada perangkat layar kecil/mobile."},{"id":"src/components/bulk-asset-uploader.tsx","label":"bulk-asset-uploader.tsx","community":"ui_features_gis","type":"Bulk Import UI","centrality":0.65,"description":"Modul unggah massal data inventaris aset menggunakan template spreadsheet tervalidasi."},{"id":"src/components/change-password-panel.tsx","label":"change-password-panel.tsx","community":"ui_shell_analytics","type":"Security UI","centrality":0.62,"description":"Formulir pembaruan kata sandi mandiri sesuai kebijakan kompleksitas password-policy."},{"id":"src/components/dashboard.tsx","label":"dashboard.tsx","community":"ui_shell_analytics","type":"God Node / Dashboard Hub","centrality":0.92,"description":"Orkestrator utama tampilan dasbor eksekutif, metrik KPI nasional/universitas, dan peralihan antar-modul kerja."},{"id":"src/components/executive-analytics.tsx","label":"executive-analytics.tsx","community":"ui_shell_analytics","type":"Executive Analytics","centrality":0.62,"description":"Analitik komparatif pimpinan untuk rasio legalitas/sertifikasi lahan, eksposur sengketa, dan kinerja Satker."},{"id":"src/components/full-page-map-shell.tsx","label":"full-page-map-shell.tsx","community":"ui_features_gis","type":"GIS Shell","centrality":0.62,"description":"Pembungkus dynamic import (SSR-safe) untuk komponen peta GIS layar penuh."},{"id":"src/components/full-page-map.tsx","label":"full-page-map.tsx","community":"ui_features_gis","type":"GIS Map Hub","centrality":0.65,"description":"Peta spasial layar penuh dengan filter kategori aset, pencarian kampus, poligon lahan, dan popup detail."},{"id":"src/components/issue-manager.tsx","label":"issue-manager.tsx","community":"ui_features_gis","type":"Issue Workflow UI","centrality":0.74,"description":"Manajer tiket kendala & permasalahan BMN dengan pelacakan progres 6 tahapan berbobot, bukti dokumen/foto, dan histori."},{"id":"src/components/location-picker.tsx","label":"location-picker.tsx","community":"ui_features_gis","type":"GIS Coordinate Picker","centrality":0.62,"description":"Alat pilih titik koordinat & gambar poligon batas tanah interaktif pada formulir aset."},{"id":"src/components/map-card.tsx","label":"map-card.tsx","community":"ui_features_gis","type":"Dashboard GIS Card","centrality":0.62,"description":"Kartu pratinjau peta interaktif pada halaman dasbor utama."},{"id":"src/components/reports-manager.tsx","label":"reports-manager.tsx","community":"ui_shell_analytics","type":"Reports & Export Hub","centrality":0.65,"description":"Pusat pencetakan dan ekspor laporan rekapitulasi inventaris serta histori penanganan kendala ke Excel/CSV."},{"id":"src/components/satker-autocomplete-input.tsx","label":"satker-autocomplete-input.tsx","community":"ui_features_gis","type":"UI Input Widget","centrality":0.7,"description":"Komponen autocomplete pemilihan Satuan Kerja / Perguruan Tinggi / LLDIKTI."},{"id":"src/components/sidebar.tsx","label":"sidebar.tsx","community":"ui_shell_analytics","type":"UI Navigation","centrality":0.62,"description":"Sidebar navigasi utama dengan pemfilteran menu berbasis peran pengguna dan badge status."},{"id":"src/components/user-registration-modal.tsx","label":"user-registration-modal.tsx","community":"ui_shell_analytics","type":"Registration Modal","centrality":0.65,"description":"Modal pengajuan registrasi akun operator Satker baru yang menunggu persetujuan Admin."},{"id":"src/components/user-role-manager.tsx","label":"user-role-manager.tsx","community":"ui_features_gis","type":"RBAC Admin UI","centrality":0.68,"description":"Manajemen pengguna, persetujuan registrasi operator baru, dan pengaturan peran akses per Satker."},{"id":"src/components/utilization-area-map.tsx","label":"utilization-area-map.tsx","community":"ui_features_gis","type":"Utilization GIS Map","centrality":0.65,"description":"Pemetaan spasial area lahan/gedung yang sedang dalam skema pemanfaatan atau kerja sama."},{"id":"src/components/utilization-manager.tsx","label":"utilization-manager.tsx","community":"ui_features_gis","type":"Utilization Workflow UI","centrality":0.77,"description":"Modul pengelolaan pemanfaatan aset, kontrak PKS, masa berlaku, dan realisasi PNBP."},{"id":"src/components/verification-center.tsx","label":"verification-center.tsx","community":"ui_features_gis","type":"Verification Workflow UI","centrality":0.62,"description":"Pusat verifikasi berjenjang untuk menyetujui, menolak, atau meminta revisi data inventaris Satker."},{"id":"src/lib/api-client.ts","label":"api-client.ts","community":"shared_core","type":"Network Client","centrality":0.68,"description":"HTTP fetcher terstandarisasi dengan injeksi otomatis header CSRF, kredensial sesi, dan penanganan error seragam."},{"id":"src/lib/asset-crud.ts","label":"asset-crud.ts","community":"shared_core","type":"CRUD Client Adapter","centrality":0.65,"description":"Abstraksi pemanggilan API CRUD inventaris aset tanah dan bangunan dari antarmuka pengguna."},{"id":"src/lib/assets.ts","label":"assets.ts","community":"shared_core","type":"Asset Helper","centrality":0.65,"description":"Fungsi bantu pemformatan atribut aset, perhitungan metrik ringkas, dan normalisasi tampilan inventaris."},{"id":"src/lib/auth.ts","label":"auth.ts","community":"shared_core","type":"Auth & Permission Guard","centrality":0.8,"description":"Helper otorisasi fitur di sisi client & server (canManageAssets, canManageUsers, canViewAllUniversities, canExportReports)."},{"id":"src/lib/backend-config.ts","label":"backend-config.ts","community":"shared_core","type":"Config Helper","centrality":0.62,"description":"Konfigurasi mode backend (PostgreSQL lokal vs eksternal) dan pembacaan parameter lingkungan."},{"id":"src/lib/csrf-client.ts","label":"csrf-client.ts","community":"shared_core","type":"Security Client","centrality":0.52,"description":"Helper client-side untuk membaca cookie CSRF dan menyisipkannya ke header x-csrf-token pada request mutasi."},{"id":"src/lib/date-utils.ts","label":"date-utils.ts","community":"shared_core","type":"Date Utility","centrality":0.58,"description":"Utilitas pemformatan tanggal lokal Indonesia, kalkulasi jatuh tempo, dan rentang periode semester."},{"id":"src/lib/excel-export.ts","label":"excel-export.ts","community":"shared_core","type":"Export Utility","centrality":0.58,"description":"Generator laporan Excel/XLSX untuk rekapitulasi inventaris tanah, gedung, BMN, permasalahan, dan pemanfaatan aset."},{"id":"src/lib/geo.ts","label":"geo.ts","community":"shared_core","type":"GIS Utility","centrality":0.72,"description":"Kalkulasi poligon GeoJSON, centroid wilayah kampus, bounding box, luas area, dan validasi koordinat Leaflet."},{"id":"src/lib/issue-category.ts","label":"issue-category.ts","community":"shared_core","type":"Domain Logic","centrality":0.65,"description":"Matriks kategorisasi permasalahan aset (Administrasi, Perkara Hukum, Sengketa, Non-Litigasi), warna badge, dan klasifikasi urgensi."},{"id":"src/lib/issue-crud.ts","label":"issue-crud.ts","community":"shared_core","type":"CRUD Client Adapter","centrality":0.68,"description":"Abstraksi pemanggilan API pelaporan tiket permasalahan aset dan pembaruan progres tahapan."},{"id":"src/lib/issue-stages.ts","label":"issue-stages.ts","community":"shared_core","type":"Domain Logic (New v2.6)","centrality":0.65,"description":"Standar 6 tahapan & pembobotan akumulatif penyelesaian masalah BMN Kemdiktisaintek (5% Dokumen SIMAN -> 15% Kronologi -> 35% KPB/Biro -> 60% Internal PB -> 95% Pengelola -> 100% Selesai)."},{"id":"src/lib/mock-data.ts","label":"mock-data.ts","community":"shared_core","type":"Seed / Fallback Data","centrality":0.62,"description":"Data contoh terstruktur untuk inisialisasi awal dan pengujian komponen UI."},{"id":"src/lib/role-utils.ts","label":"role-utils.ts","community":"shared_core","type":"Security / RBAC","centrality":0.62,"description":"Evaluasi hak akses peran bertingkat (Superadmin, Admin Aset, Verifikator, Operator Satker, Pimpinan/Auditor)."},{"id":"src/lib/satker-utils.ts","label":"satker-utils.ts","community":"shared_core","type":"Multi-Tenant Utility","centrality":0.82,"description":"Hierarki kode Satuan Kerja (Satker), pencocokan cakupan universitas (matchesUniversityScope), dan isolasi tenant."},{"id":"src/lib/server/bootstrap.ts","label":"bootstrap.ts","community":"server_security_infra","type":"Server Bootstrap","centrality":0.58,"description":"Inisialisasi awal skema/migrasi ringan dan kesiapan tabel pendukung saat server dijalankan."},{"id":"src/lib/server/cache.ts","label":"cache.ts","community":"server_security_infra","type":"In-Memory Cache","centrality":0.58,"description":"Lapisan caching memori berbasis TTL untuk mempercepat kueri daftar Satker dan agregasi statistik dasbor."},{"id":"src/lib/server/csrf-guard.ts","label":"csrf-guard.ts","community":"server_security_infra","type":"Security Middleware","centrality":0.79,"description":"Middleware penjaga endpoint mutasi (POST/PUT/PATCH/DELETE) menggunakan verifikasi Double-Submit CSRF Token."},{"id":"src/lib/server/csrf.ts","label":"csrf.ts","community":"server_security_infra","type":"Security Crypto","centrality":0.62,"description":"Pembuatan dan validasi token kriptografis anti-CSRF untuk pasangan cookie dan header request."},{"id":"src/lib/server/db.ts","label":"db.ts","community":"server_domain_repo","type":"God Node / PostgreSQL Pool","centrality":0.93,"description":"Manajer koneksi pool PostgreSQL (pg.Pool) terpusat yang melayani eksekusi SQL berparameter bagi seluruh repositori."},{"id":"src/lib/server/local-repository.ts","label":"local-repository.ts","community":"server_domain_repo","type":"God Node / Repository Barrel","centrality":0.94,"description":"Facade penyatu seluruh repositori domain server (diakses oleh 12 modul API/service dan menghubungkan 7 repositori utama)."},{"id":"src/lib/server/logger.ts","label":"logger.ts","community":"server_security_infra","type":"Structured Logger","centrality":0.65,"description":"Pencatat log terstruktur untuk audit aktivitas penting, diagnostik galat server, dan pemantauan keamanan."},{"id":"src/lib/server/password-policy.ts","label":"password-policy.ts","community":"server_security_infra","type":"Security Policy","centrality":0.62,"description":"Aturan standar kekuatan kata sandi (panjang minimum, kombinasi huruf besar/kecil, angka, dan simbol)."},{"id":"src/lib/server/password.ts","label":"password.ts","community":"server_security_infra","type":"Password Hashing","centrality":0.58,"description":"Utilitas hashing dan verifikasi kata sandi kriptografis yang aman untuk akun pengguna."},{"id":"src/lib/server/rate-limiter.ts","label":"rate-limiter.ts","community":"server_security_infra","type":"Security Rate Limiter","centrality":0.62,"description":"Pembatas laju request berbasis Sliding Window untuk mencegah brute-force login dan penyalahgunaan API."},{"id":"src/lib/server/repositories/asset-repository.ts","label":"asset-repository.ts","community":"server_domain_repo","type":"Asset Repository","centrality":0.72,"description":"Data Access Layer utama aset tanah & bangunan dengan filter isolasi Satker, soft-delete, dan dukungan bulk upsert."},{"id":"src/lib/server/repositories/bmn-repository.ts","label":"bmn-repository.ts","community":"server_domain_repo","type":"BMN Repository","centrality":0.65,"description":"Data Access Layer untuk 3 tabel kategori BMN (alat angkutan, khusus TIK, dan peralatan non-TIK)."},{"id":"src/lib/server/repositories/disposal-repository.ts","label":"disposal-repository.ts","community":"server_domain_repo","type":"Disposal Repository","centrality":0.62,"description":"Data Access Layer pencatatan usulan penghapusan BMN, rekap lampiran, dan status persetujuan."},{"id":"src/lib/server/repositories/issue-repository.ts","label":"issue-repository.ts","community":"server_domain_repo","type":"Issue Repository","centrality":0.68,"description":"Data Access Layer untuk tabel asset_issues dan riwayat progres 6 tahapan pada issue_progress."},{"id":"src/lib/server/repositories/satker-repository.ts","label":"satker-repository.ts","community":"server_domain_repo","type":"Satker Repository","centrality":0.65,"description":"Data Access Layer master referensi Satuan Kerja perguruan tinggi, LLDIKTI, dan unit pusat."},{"id":"src/lib/server/repositories/user-repository.ts","label":"user-repository.ts","community":"server_domain_repo","type":"User Repository","centrality":0.72,"description":"Data Access Layer tabel profiles & registrasi pengguna, verifikasi login, dan pembaruan peran Satker."},{"id":"src/lib/server/repositories/utilization-repository.ts","label":"utilization-repository.ts","community":"server_domain_repo","type":"Utilization Repository","centrality":0.7,"description":"Data Access Layer pengelolaan data pemanfaatan aset (asset_utilizations) dan metadata kontrak PKS."},{"id":"src/lib/server/services/asset-service.ts","label":"asset-service.ts","community":"server_domain_repo","type":"Domain Service","centrality":0.62,"description":"Layanan logika bisnis validasi kepemilikan Satker, normalisasi atribut, dan orkestrasi mutasi data aset."},{"id":"src/lib/server/services/dashboard-service.ts","label":"dashboard-service.ts","community":"server_domain_repo","type":"Domain Service","centrality":0.74,"description":"Layanan agregasi ringkasan KPI dasbor eksekutif lintas inventaris tanah, gedung, BMN, dan isu aktif."},{"id":"src/lib/server/services/email-service.ts","label":"email-service.ts","community":"server_domain_repo","type":"Notification Service","centrality":0.58,"description":"Layanan pengiriman surel notifikasi otomatis menggunakan Nodemailer SMTP (dapat dikontrol via DISABLE_EMAIL)."},{"id":"src/lib/server/services/issue-service.ts","label":"issue-service.ts","community":"server_domain_repo","type":"Domain Service","centrality":0.62,"description":"Layanan orkestrasi pelaporan masalah aset, evaluasi kategori/urgensi, dan pengiriman notifikasi."},{"id":"src/lib/server/services/user-service.ts","label":"user-service.ts","community":"server_domain_repo","type":"Domain Service","centrality":0.72,"description":"Layanan manajemen siklus akun pengguna, persetujuan registrasi, dan penegakan kebijakan sandi."},{"id":"src/lib/server/services/utilization-service.ts","label":"utilization-service.ts","community":"server_domain_repo","type":"Domain Service","centrality":0.62,"description":"Layanan bisnis validasi masa berlaku kontrak pemanfaatan aset dan perhitungan nilai PNBP."},{"id":"src/lib/server/session.ts","label":"session.ts","community":"server_security_infra","type":"God Node / Session Guard","centrality":0.91,"description":"Manajemen token sesi JWT terenkripsi (HMAC), cookie HTTP-only aman, dan ekstraksi identitas pengguna di 15+ route API."},{"id":"src/lib/server/validation.ts","label":"validation.ts","community":"server_security_infra","type":"Payload Validator","centrality":0.65,"description":"Validasi struktur payload server, sanitasi teks input, serta verifikasi koordinat dan nilai numerik."},{"id":"src/lib/storage.ts","label":"storage.ts","community":"shared_core","type":"Storage Helper","centrality":0.7,"description":"Abstraksi penyimpanan berkas unggahan (dokumen PDF sertifikat/SK dan bukti foto lapangan)."},{"id":"src/lib/supabase.ts","label":"supabase.ts","community":"shared_core","type":"Legacy/Cloud Adapter","centrality":0.68,"description":"Klien kompatibilitas Supabase untuk skenario ekspor/migrasi data historis."},{"id":"src/lib/types.ts","label":"types.ts","community":"shared_core","type":"God Node / Type Contract","centrality":0.99,"description":"Pusat kontrak tipe domain (diimpor oleh 67 modul): Asset, BMN, Satker, UserProfile, AssetIssue, IssueProgress, Disposal, dan Utilization."},{"id":"src/lib/utilization-crud.ts","label":"utilization-crud.ts","community":"shared_core","type":"CRUD Client Adapter","centrality":0.65,"description":"Abstraksi pemanggilan API pengelolaan data kontrak pemanfaatan aset dan setoran PNBP."},{"id":"db/schema.sql","label":"schema.sql","community":"shared_core","type":"God Node / Database Schema","centrality":0.96,"description":"Sumber kebenaran skema PostgreSQL 16: 12+ tabel relasional, foreign keys, soft-delete, dan struktur multi-tenant Satker."},{"id":"db/indexes.sql","label":"indexes.sql","community":"shared_core","type":"Database Performance","centrality":0.52,"description":"Definisi indeks komposit dan indeks pencarian cepat untuk optimasi query multi-tenant Satker & status aset."},{"id":"db/backup.sql","label":"backup.sql","community":"shared_core","type":"Database Snapshot","centrality":0.65,"description":"Snapshot basis data lengkap mencakup master Satker, inventaris BMN, dan 580 rekaman permasalahan aset terkini."},{"id":".gitlab-ci.yml","label":".gitlab-ci.yml","community":"devops_cicd_data","type":"CI/CD Pipeline (New v2.6)","centrality":0.65,"description":"Konfigurasi GitLab CI dua tahap (build image ke registry-pd.dikti.go.id & deploy SSH otomatis ke server development)."},{"id":"app-compose.yml","label":"app-compose.yml","community":"devops_cicd_data","type":"Container Orchestration (New v2.6)","centrality":0.52,"description":"Definisi layanan Docker Compose aplikasi SMART-DIKTI dengan integrasi env.notes dan jaringan server."},{"id":"Dockerfile","label":"Dockerfile","community":"devops_cicd_data","type":"Container Build","centrality":0.58,"description":"Resep multi-stage build kontainer produksi Next.js standalone yang ringan dan aman."},{"id":"scripts/ci-restore-dev.sh","label":"ci-restore-dev.sh","community":"devops_cicd_data","type":"DB Restore Automation (New v2.6)","centrality":0.58,"description":"Skrip bash otomasi pemulihan (replace/restore) database PostgreSQL server development dari backup.sql saat CI deploy."},{"id":"scripts/export-backup-sql.mjs","label":"export-backup-sql.mjs","community":"devops_cicd_data","type":"DB Backup Script","centrality":0.58,"description":"Utilitas ekspor skema dan seluruh isi tabel PostgreSQL lokal ke berkas snapshot db/backup.sql."},{"id":"scripts/import-database-permasalahan.mjs","label":"import-database-permasalahan.mjs","community":"devops_cicd_data","type":"ETL Issue Importer (New v2.6)","centrality":0.58,"description":"Skrip ETL impor 580+ data permasalahan aset dari spreadsheet Excel ke tabel asset_issues dengan pemetaan 6 tahap."},{"id":"scripts/import-dim-bmn.mjs","label":"import-dim-bmn.mjs","community":"devops_cicd_data","type":"ETL DIM BMN Importer (New v2.6)","centrality":0.52,"description":"Skrip impor Daftar Inventaris Masalah (DIM) BMN dan sinkronisasi kode Satker ke PostgreSQL."},{"id":"scripts/clear-bmn-issues.mjs","label":"clear-bmn-issues.mjs","community":"devops_cicd_data","type":"DB Maintenance Script","centrality":0.52,"description":"Skrip pencadangan otomatis ke JSON sebelum pembersihan terukur data permasalahan BMN."},{"id":"scripts/postbuild.mjs","label":"postbuild.mjs","community":"devops_cicd_data","type":"Build Hook Script","centrality":0.52,"description":"Skrip pasca-kompilasi Next.js (postbuild) untuk menyalin aset statis ke direktori standalone deployment."}],"edges":[{"source":"src/app/api/admin/users/route.ts","target":"src/lib/server/session.ts","relation":"validates_session"},{"source":"src/app/api/admin/users/route.ts","target":"src/lib/auth.ts","relation":"imports"},{"source":"src/app/api/admin/users/route.ts","target":"src/lib/server/services/user-service.ts","relation":"calls_service"},{"source":"src/app/api/admin/users/route.ts","target":"src/lib/server/csrf-guard.ts","relation":"checks_csrf"},{"source":"src/app/api/admin/users/route.ts","target":"src/lib/types.ts","relation":"imports"},{"source":"src/app/api/assets/bulk-upload/route.ts","target":"src/lib/server/session.ts","relation":"validates_session"},{"source":"src/app/api/assets/bulk-upload/route.ts","target":"src/lib/server/local-repository.ts","relation":"delegates_repo"},{"source":"src/app/api/assets/bulk-upload/route.ts","target":"src/lib/server/csrf-guard.ts","relation":"checks_csrf"},{"source":"src/app/api/assets/bulk-upload/route.ts","target":"src/lib/server/logger.ts","relation":"imports"},{"source":"src/app/api/assets/bulk-upload/route.ts","target":"src/lib/server/db.ts","relation":"executes_sql"},{"source":"src/app/api/assets/bulk-upload/route.ts","target":"src/lib/types.ts","relation":"imports"},{"source":"src/app/api/assets/route.ts","target":"src/lib/server/local-repository.ts","relation":"delegates_repo"},{"source":"src/app/api/assets/route.ts","target":"src/lib/server/repositories/asset-repository.ts","relation":"delegates_repo"},{"source":"src/app/api/assets/route.ts","target":"src/lib/server/session.ts","relation":"validates_session"},{"source":"src/app/api/assets/route.ts","target":"src/lib/auth.ts","relation":"imports"},{"source":"src/app/api/assets/route.ts","target":"src/lib/server/validation.ts","relation":"imports"},{"source":"src/app/api/assets/route.ts","target":"src/lib/server/csrf-guard.ts","relation":"checks_csrf"},{"source":"src/app/api/assets/route.ts","target":"src/lib/server/db.ts","relation":"executes_sql"},{"source":"src/app/api/assets/route.ts","target":"src/lib/types.ts","relation":"imports"},{"source":"src/app/api/auth/change-password/route.ts","target":"src/lib/server/local-repository.ts","relation":"delegates_repo"},{"source":"src/app/api/auth/change-password/route.ts","target":"src/lib/server/session.ts","relation":"validates_session"},{"source":"src/app/api/auth/change-password/route.ts","target":"src/lib/server/csrf-guard.ts","relation":"checks_csrf"},{"source":"src/app/api/auth/change-password/route.ts","target":"src/lib/server/password-policy.ts","relation":"imports"},{"source":"src/app/api/auth/login/route.ts","target":"src/lib/server/local-repository.ts","relation":"delegates_repo"},{"source":"src/app/api/auth/login/route.ts","target":"src/lib/server/password.ts","relation":"imports"},{"source":"src/app/api/auth/login/route.ts","target":"src/lib/server/session.ts","relation":"validates_session"},{"source":"src/app/api/auth/login/route.ts","target":"src/lib/server/rate-limiter.ts","relation":"imports"},{"source":"src/app/api/auth/login/route.ts","target":"src/lib/server/validation.ts","relation":"imports"},{"source":"src/app/api/auth/login/route.ts","target":"src/lib/server/logger.ts","relation":"imports"},{"source":"src/app/api/auth/logout/route.ts","target":"src/lib/server/session.ts","relation":"validates_session"},{"source":"src/app/api/auth/logout/route.ts","target":"src/lib/server/csrf-guard.ts","relation":"checks_csrf"},{"source":"src/app/api/auth/register/route.ts","target":"src/lib/server/services/user-service.ts","relation":"calls_service"},{"source":"src/app/api/auth/register/route.ts","target":"src/lib/server/rate-limiter.ts","relation":"imports"},{"source":"src/app/api/auth/session/route.ts","target":"src/lib/server/session.ts","relation":"validates_session"},{"source":"src/app/api/bmn/[category]/route.ts","target":"src/lib/server/local-repository.ts","relation":"delegates_repo"},{"source":"src/app/api/bmn/[category]/route.ts","target":"src/lib/server/session.ts","relation":"validates_session"},{"source":"src/app/api/bmn/[category]/route.ts","target":"src/lib/server/csrf-guard.ts","relation":"checks_csrf"},{"source":"src/app/api/bmn/[category]/route.ts","target":"src/lib/auth.ts","relation":"imports"},{"source":"src/app/api/bmn/[category]/route.ts","target":"src/lib/types.ts","relation":"imports"},{"source":"src/app/api/disposals/route.ts","target":"src/lib/server/local-repository.ts","relation":"delegates_repo"},{"source":"src/app/api/disposals/route.ts","target":"src/lib/server/session.ts","relation":"validates_session"},{"source":"src/app/api/disposals/route.ts","target":"src/lib/server/csrf-guard.ts","relation":"checks_csrf"},{"source":"src/app/api/disposals/route.ts","target":"src/lib/server/logger.ts","relation":"imports"},{"source":"src/app/api/disposals/route.ts","target":"src/lib/types.ts","relation":"imports"},{"source":"src/app/api/issues/progress/route.ts","target":"src/lib/server/local-repository.ts","relation":"delegates_repo"},{"source":"src/app/api/issues/progress/route.ts","target":"src/lib/server/db.ts","relation":"executes_sql"},{"source":"src/app/api/issues/progress/route.ts","target":"src/lib/server/session.ts","relation":"validates_session"},{"source":"src/app/api/issues/progress/route.ts","target":"src/lib/auth.ts","relation":"imports"},{"source":"src/app/api/issues/progress/route.ts","target":"src/lib/server/csrf-guard.ts","relation":"checks_csrf"},{"source":"src/app/api/issues/progress/route.ts","target":"src/lib/satker-utils.ts","relation":"imports"},{"source":"src/app/api/issues/progress/route.ts","target":"src/lib/types.ts","relation":"imports"},{"source":"src/app/api/issues/route.ts","target":"src/lib/server/local-repository.ts","relation":"delegates_repo"},{"source":"src/app/api/issues/route.ts","target":"src/lib/server/db.ts","relation":"executes_sql"},{"source":"src/app/api/issues/route.ts","target":"src/lib/server/session.ts","relation":"validates_session"},{"source":"src/app/api/issues/route.ts","target":"src/lib/auth.ts","relation":"imports"},{"source":"src/app/api/issues/route.ts","target":"src/lib/server/csrf-guard.ts","relation":"checks_csrf"},{"source":"src/app/api/issues/route.ts","target":"src/lib/satker-utils.ts","relation":"imports"},{"source":"src/app/api/issues/route.ts","target":"src/lib/types.ts","relation":"imports"},{"source":"src/app/api/mvp-data/route.ts","target":"src/lib/server/local-repository.ts","relation":"delegates_repo"},{"source":"src/app/api/mvp-data/route.ts","target":"src/lib/server/session.ts","relation":"validates_session"},{"source":"src/app/api/mvp-data/route.ts","target":"src/lib/satker-utils.ts","relation":"imports"},{"source":"src/app/api/mvp-data/route.ts","target":"src/lib/types.ts","relation":"imports"},{"source":"src/app/api/satker/route.ts","target":"src/lib/server/local-repository.ts","relation":"delegates_repo"},{"source":"src/app/api/uploads/route.ts","target":"src/lib/server/session.ts","relation":"validates_session"},{"source":"src/app/api/uploads/route.ts","target":"src/lib/server/validation.ts","relation":"imports"},{"source":"src/app/api/uploads/route.ts","target":"src/lib/server/csrf-guard.ts","relation":"checks_csrf"},{"source":"src/app/api/utilizations/route.ts","target":"src/lib/server/local-repository.ts","relation":"delegates_repo"},{"source":"src/app/api/utilizations/route.ts","target":"src/lib/server/db.ts","relation":"executes_sql"},{"source":"src/app/api/utilizations/route.ts","target":"src/lib/server/session.ts","relation":"validates_session"},{"source":"src/app/api/utilizations/route.ts","target":"src/lib/auth.ts","relation":"imports"},{"source":"src/app/api/utilizations/route.ts","target":"src/lib/server/csrf-guard.ts","relation":"checks_csrf"},{"source":"src/app/api/utilizations/route.ts","target":"src/lib/types.ts","relation":"imports"},{"source":"src/app/map/page.tsx","target":"src/components/full-page-map-shell.tsx","relation":"renders"},{"source":"src/app/map/page.tsx","target":"src/lib/server/local-repository.ts","relation":"delegates_repo"},{"source":"src/app/map/page.tsx","target":"src/lib/server/session.ts","relation":"validates_session"},{"source":"src/app/page.tsx","target":"src/components/app-shell-wrapper.tsx","relation":"renders"},{"source":"src/components/admin-university-charts.tsx","target":"src/lib/types.ts","relation":"imports"},{"source":"src/components/admin-university-charts.tsx","target":"src/lib/geo.ts","relation":"uses_gis"},{"source":"src/components/admin-university-charts.tsx","target":"src/lib/satker-utils.ts","relation":"imports"},{"source":"src/components/admin-university-charts.tsx","target":"src/lib/issue-stages.ts","relation":"evaluates_stage"},{"source":"src/components/app-shell-wrapper.tsx","target":"src/components/app-shell.tsx","relation":"renders"},{"source":"src/components/app-shell.tsx","target":"src/components/bottom-nav.tsx","relation":"renders"},{"source":"src/components/app-shell.tsx","target":"src/components/dashboard.tsx","relation":"renders"},{"source":"src/components/app-shell.tsx","target":"src/components/sidebar.tsx","relation":"renders"},{"source":"src/components/app-shell.tsx","target":"src/components/user-registration-modal.tsx","relation":"renders"},{"source":"src/components/app-shell.tsx","target":"src/lib/api-client.ts","relation":"imports"},{"source":"src/components/app-shell.tsx","target":"src/lib/types.ts","relation":"imports"},{"source":"src/components/asset-autocomplete-input.tsx","target":"src/lib/types.ts","relation":"imports"},{"source":"src/components/asset-autocomplete-input.tsx","target":"src/lib/satker-utils.ts","relation":"imports"},{"source":"src/components/asset-list.tsx","target":"src/lib/auth.ts","relation":"imports"},{"source":"src/components/asset-list.tsx","target":"src/lib/asset-crud.ts","relation":"imports"},{"source":"src/components/asset-list.tsx","target":"src/lib/storage.ts","relation":"imports"},{"source":"src/components/asset-list.tsx","target":"src/lib/types.ts","relation":"imports"},{"source":"src/components/asset-list.tsx","target":"src/lib/satker-utils.ts","relation":"imports"},{"source":"src/components/asset-list.tsx","target":"src/components/assets/asset-detail-modal.tsx","relation":"renders"},{"source":"src/components/asset-list.tsx","target":"src/components/assets/asset-form-drawer.tsx","relation":"renders"},{"source":"src/components/asset-list.tsx","target":"src/components/assets/asset-table.tsx","relation":"renders"},{"source":"src/components/asset-list.tsx","target":"src/components/assets/asset-status-badge.tsx","relation":"renders"},{"source":"src/components/asset-list.tsx","target":"src/components/assets/asset-location-modal.tsx","relation":"renders"},{"source":"src/components/asset-map.tsx","target":"src/lib/types.ts","relation":"imports"},{"source":"src/components/asset-map.tsx","target":"src/lib/geo.ts","relation":"uses_gis"},{"source":"src/components/asset-map.tsx","target":"src/lib/satker-utils.ts","relation":"imports"},{"source":"src/components/asset-map.tsx","target":"src/lib/issue-category.ts","relation":"imports"},{"source":"src/components/assets/asset-detail-modal.tsx","target":"src/lib/storage.ts","relation":"imports"},{"source":"src/components/assets/asset-detail-modal.tsx","target":"src/lib/types.ts","relation":"imports"},{"source":"src/components/assets/asset-detail-modal.tsx","target":"src/lib/satker-utils.ts","relation":"imports"},{"source":"src/components/assets/asset-detail-modal.tsx","target":"src/components/assets/asset-status-badge.tsx","relation":"renders"},{"source":"src/components/assets/asset-detail-modal.tsx","target":"src/components/assets/image-slideshow.tsx","relation":"renders"},{"source":"src/components/assets/asset-detail-modal.tsx","target":"src/components/assets/single-asset-map.tsx","relation":"renders"},{"source":"src/components/assets/asset-form-drawer.tsx","target":"src/lib/types.ts","relation":"imports"},{"source":"src/components/assets/asset-form-drawer.tsx","target":"src/components/assets/image-slideshow.tsx","relation":"renders"},{"source":"src/components/assets/asset-form-drawer.tsx","target":"src/components/satker-autocomplete-input.tsx","relation":"renders"},{"source":"src/components/assets/asset-form-drawer.tsx","target":"src/components/location-picker.tsx","relation":"renders"},{"source":"src/components/assets/asset-location-modal.tsx","target":"src/lib/types.ts","relation":"imports"},{"source":"src/components/assets/asset-location-modal.tsx","target":"src/components/assets/single-asset-map.tsx","relation":"renders"},{"source":"src/components/assets/asset-status-badge.tsx","target":"src/lib/types.ts","relation":"imports"},{"source":"src/components/assets/asset-table.tsx","target":"src/lib/types.ts","relation":"imports"},{"source":"src/components/assets/asset-table.tsx","target":"src/lib/satker-utils.ts","relation":"imports"},{"source":"src/components/assets/asset-table.tsx","target":"src/components/assets/asset-status-badge.tsx","relation":"renders"},{"source":"src/components/assets/single-asset-map.tsx","target":"src/lib/types.ts","relation":"imports"},{"source":"src/components/assets/single-asset-map.tsx","target":"src/lib/geo.ts","relation":"uses_gis"},{"source":"src/components/auth-panel.tsx","target":"src/lib/auth.ts","relation":"imports"},{"source":"src/components/auth-panel.tsx","target":"src/lib/supabase.ts","relation":"imports"},{"source":"src/components/auth-panel.tsx","target":"src/components/user-registration-modal.tsx","relation":"renders"},{"source":"src/components/auth-panel.tsx","target":"src/lib/types.ts","relation":"imports"},{"source":"src/components/bmn/bmn-detail-modal.tsx","target":"src/lib/types.ts","relation":"imports"},{"source":"src/components/bmn/bmn-form-drawer.tsx","target":"src/components/satker-autocomplete-input.tsx","relation":"renders"},{"source":"src/components/bmn/bmn-form-drawer.tsx","target":"src/lib/types.ts","relation":"imports"},{"source":"src/components/bmn/bmn-form-drawer.tsx","target":"src/components/location-picker.tsx","relation":"renders"},{"source":"src/components/bmn/bmn-manager.tsx","target":"src/components/bmn/bmn-detail-modal.tsx","relation":"renders"},{"source":"src/components/bmn/bmn-manager.tsx","target":"src/components/bmn/bmn-form-drawer.tsx","relation":"renders"},{"source":"src/components/bmn/bmn-manager.tsx","target":"src/components/bmn/bmn-map-modal.tsx","relation":"renders"},{"source":"src/components/bmn/bmn-manager.tsx","target":"src/components/bmn/bmn-table.tsx","relation":"renders"},{"source":"src/components/bmn/bmn-manager.tsx","target":"src/lib/types.ts","relation":"imports"},{"source":"src/components/bmn/bmn-map-modal.tsx","target":"src/lib/types.ts","relation":"imports"},{"source":"src/components/bmn/bmn-map-modal.tsx","target":"src/components/bmn/bmn-single-map.tsx","relation":"renders"},{"source":"src/components/bmn/bmn-single-map.tsx","target":"src/lib/types.ts","relation":"imports"},{"source":"src/components/bmn/bmn-table.tsx","target":"src/lib/types.ts","relation":"imports"},{"source":"src/components/bmn-disposal-manager.tsx","target":"src/components/satker-autocomplete-input.tsx","relation":"renders"},{"source":"src/components/bmn-disposal-manager.tsx","target":"src/lib/satker-utils.ts","relation":"imports"},{"source":"src/components/bmn-disposal-manager.tsx","target":"src/lib/types.ts","relation":"imports"},{"source":"src/components/bmn-issue-inventory-dashboard.tsx","target":"src/lib/types.ts","relation":"imports"},{"source":"src/components/bmn-issue-inventory-dashboard.tsx","target":"src/lib/issue-stages.ts","relation":"evaluates_stage"},{"source":"src/components/bulk-asset-uploader.tsx","target":"src/lib/types.ts","relation":"imports"},{"source":"src/components/bulk-asset-uploader.tsx","target":"src/lib/satker-utils.ts","relation":"imports"},{"source":"src/components/change-password-panel.tsx","target":"src/lib/api-client.ts","relation":"imports"},{"source":"src/components/dashboard.tsx","target":"src/lib/auth.ts","relation":"imports"},{"source":"src/components/dashboard.tsx","target":"src/lib/types.ts","relation":"imports"},{"source":"src/components/dashboard.tsx","target":"src/lib/issue-category.ts","relation":"imports"},{"source":"src/components/dashboard.tsx","target":"src/components/asset-list.tsx","relation":"renders"},{"source":"src/components/dashboard.tsx","target":"src/components/change-password-panel.tsx","relation":"renders"},{"source":"src/components/dashboard.tsx","target":"src/components/executive-analytics.tsx","relation":"renders"},{"source":"src/components/dashboard.tsx","target":"src/components/admin-university-charts.tsx","relation":"renders"},{"source":"src/components/dashboard.tsx","target":"src/components/bmn-issue-inventory-dashboard.tsx","relation":"renders"},{"source":"src/components/dashboard.tsx","target":"src/components/issue-manager.tsx","relation":"renders"},{"source":"src/components/dashboard.tsx","target":"src/components/map-card.tsx","relation":"renders"},{"source":"src/components/dashboard.tsx","target":"src/components/user-role-manager.tsx","relation":"renders"},{"source":"src/components/dashboard.tsx","target":"src/components/bmn/bmn-manager.tsx","relation":"renders"},{"source":"src/components/dashboard.tsx","target":"src/lib/satker-utils.ts","relation":"imports"},{"source":"src/components/dashboard.tsx","target":"src/components/verification-center.tsx","relation":"renders"},{"source":"src/components/dashboard.tsx","target":"src/components/bulk-asset-uploader.tsx","relation":"renders"},{"source":"src/components/dashboard.tsx","target":"src/components/reports-manager.tsx","relation":"renders"},{"source":"src/components/executive-analytics.tsx","target":"src/lib/types.ts","relation":"imports"},{"source":"src/components/full-page-map-shell.tsx","target":"src/lib/types.ts","relation":"imports"},{"source":"src/components/full-page-map-shell.tsx","target":"src/components/full-page-map.tsx","relation":"renders"},{"source":"src/components/full-page-map.tsx","target":"src/lib/types.ts","relation":"imports"},{"source":"src/components/full-page-map.tsx","target":"src/lib/geo.ts","relation":"uses_gis"},{"source":"src/components/full-page-map.tsx","target":"src/lib/issue-category.ts","relation":"imports"},{"source":"src/components/issue-manager.tsx","target":"src/lib/issue-crud.ts","relation":"imports"},{"source":"src/components/issue-manager.tsx","target":"src/lib/supabase.ts","relation":"imports"},{"source":"src/components/issue-manager.tsx","target":"src/lib/storage.ts","relation":"imports"},{"source":"src/components/issue-manager.tsx","target":"src/lib/types.ts","relation":"imports"},{"source":"src/components/issue-manager.tsx","target":"src/lib/date-utils.ts","relation":"imports"},{"source":"src/components/issue-manager.tsx","target":"src/lib/issue-stages.ts","relation":"evaluates_stage"},{"source":"src/components/issue-manager.tsx","target":"src/components/asset-autocomplete-input.tsx","relation":"renders"},{"source":"src/components/location-picker.tsx","target":"src/lib/geo.ts","relation":"uses_gis"},{"source":"src/components/map-card.tsx","target":"src/lib/types.ts","relation":"imports"},{"source":"src/components/map-card.tsx","target":"src/components/asset-map.tsx","relation":"renders"},{"source":"src/components/reports-manager.tsx","target":"src/lib/excel-export.ts","relation":"imports"},{"source":"src/components/reports-manager.tsx","target":"src/lib/satker-utils.ts","relation":"imports"},{"source":"src/components/reports-manager.tsx","target":"src/lib/types.ts","relation":"imports"},{"source":"src/components/satker-autocomplete-input.tsx","target":"src/lib/types.ts","relation":"imports"},{"source":"src/components/sidebar.tsx","target":"src/lib/auth.ts","relation":"imports"},{"source":"src/components/sidebar.tsx","target":"src/lib/types.ts","relation":"imports"},{"source":"src/components/user-registration-modal.tsx","target":"src/components/satker-autocomplete-input.tsx","relation":"renders"},{"source":"src/components/user-role-manager.tsx","target":"src/lib/auth.ts","relation":"imports"},{"source":"src/components/user-role-manager.tsx","target":"src/lib/supabase.ts","relation":"imports"},{"source":"src/components/user-role-manager.tsx","target":"src/lib/types.ts","relation":"imports"},{"source":"src/components/utilization-area-map.tsx","target":"src/lib/types.ts","relation":"imports"},{"source":"src/components/utilization-area-map.tsx","target":"src/lib/geo.ts","relation":"uses_gis"},{"source":"src/components/utilization-area-map.tsx","target":"src/lib/satker-utils.ts","relation":"imports"},{"source":"src/components/utilization-manager.tsx","target":"src/lib/supabase.ts","relation":"imports"},{"source":"src/components/utilization-manager.tsx","target":"src/lib/utilization-crud.ts","relation":"imports"},{"source":"src/components/utilization-manager.tsx","target":"src/lib/storage.ts","relation":"imports"},{"source":"src/components/utilization-manager.tsx","target":"src/lib/types.ts","relation":"imports"},{"source":"src/components/utilization-manager.tsx","target":"src/lib/geo.ts","relation":"uses_gis"},{"source":"src/components/utilization-manager.tsx","target":"src/lib/date-utils.ts","relation":"imports"},{"source":"src/components/utilization-manager.tsx","target":"src/lib/satker-utils.ts","relation":"imports"},{"source":"src/components/utilization-manager.tsx","target":"src/components/asset-autocomplete-input.tsx","relation":"renders"},{"source":"src/components/utilization-manager.tsx","target":"src/components/assets/image-slideshow.tsx","relation":"renders"},{"source":"src/components/utilization-manager.tsx","target":"src/components/utilization-area-map.tsx","relation":"renders"},{"source":"src/components/verification-center.tsx","target":"src/lib/types.ts","relation":"imports"},{"source":"src/components/verification-center.tsx","target":"src/components/asset-list.tsx","relation":"renders"},{"source":"src/lib/asset-crud.ts","target":"src/lib/api-client.ts","relation":"imports"},{"source":"src/lib/asset-crud.ts","target":"src/lib/types.ts","relation":"imports"},{"source":"src/lib/assets.ts","target":"src/lib/mock-data.ts","relation":"imports"},{"source":"src/lib/assets.ts","target":"src/lib/storage.ts","relation":"imports"},{"source":"src/lib/assets.ts","target":"src/lib/supabase.ts","relation":"imports"},{"source":"src/lib/assets.ts","target":"src/lib/types.ts","relation":"imports"},{"source":"src/lib/auth.ts","target":"src/lib/role-utils.ts","relation":"imports"},{"source":"src/lib/auth.ts","target":"src/lib/types.ts","relation":"imports"},{"source":"src/lib/excel-export.ts","target":"src/lib/types.ts","relation":"imports"},{"source":"src/lib/issue-category.ts","target":"src/lib/types.ts","relation":"imports"},{"source":"src/lib/issue-crud.ts","target":"src/lib/api-client.ts","relation":"imports"},{"source":"src/lib/issue-crud.ts","target":"src/lib/types.ts","relation":"imports"},{"source":"src/lib/mock-data.ts","target":"src/lib/types.ts","relation":"imports"},{"source":"src/lib/role-utils.ts","target":"src/lib/types.ts","relation":"imports"},{"source":"src/lib/server/bootstrap.ts","target":"src/lib/server/db.ts","relation":"executes_sql"},{"source":"src/lib/server/csrf-guard.ts","target":"src/lib/server/csrf.ts","relation":"imports"},{"source":"src/lib/server/csrf.ts","target":"src/lib/backend-config.ts","relation":"imports"},{"source":"src/lib/server/db.ts","target":"src/lib/backend-config.ts","relation":"imports"},{"source":"src/lib/server/db.ts","target":"src/lib/server/bootstrap.ts","relation":"imports"},{"source":"src/lib/server/local-repository.ts","target":"src/lib/server/repositories/asset-repository.ts","relation":"delegates_repo"},{"source":"src/lib/server/local-repository.ts","target":"src/lib/server/repositories/utilization-repository.ts","relation":"delegates_repo"},{"source":"src/lib/server/local-repository.ts","target":"src/lib/server/repositories/issue-repository.ts","relation":"delegates_repo"},{"source":"src/lib/server/local-repository.ts","target":"src/lib/server/repositories/user-repository.ts","relation":"delegates_repo"},{"source":"src/lib/server/local-repository.ts","target":"src/lib/server/repositories/satker-repository.ts","relation":"delegates_repo"},{"source":"src/lib/server/local-repository.ts","target":"src/lib/server/repositories/bmn-repository.ts","relation":"delegates_repo"},{"source":"src/lib/server/local-repository.ts","target":"src/lib/server/repositories/disposal-repository.ts","relation":"delegates_repo"},{"source":"src/lib/server/local-repository.ts","target":"src/lib/server/services/asset-service.ts","relation":"calls_service"},{"source":"src/lib/server/local-repository.ts","target":"src/lib/server/services/utilization-service.ts","relation":"calls_service"},{"source":"src/lib/server/local-repository.ts","target":"src/lib/server/services/issue-service.ts","relation":"calls_service"},{"source":"src/lib/server/local-repository.ts","target":"src/lib/server/services/user-service.ts","relation":"calls_service"},{"source":"src/lib/server/local-repository.ts","target":"src/lib/server/services/dashboard-service.ts","relation":"calls_service"},{"source":"src/lib/server/rate-limiter.ts","target":"src/lib/server/db.ts","relation":"executes_sql"},{"source":"src/lib/server/repositories/asset-repository.ts","target":"src/lib/server/db.ts","relation":"executes_sql"},{"source":"src/lib/server/repositories/asset-repository.ts","target":"src/lib/types.ts","relation":"imports"},{"source":"src/lib/server/repositories/bmn-repository.ts","target":"src/lib/server/db.ts","relation":"executes_sql"},{"source":"src/lib/server/repositories/bmn-repository.ts","target":"src/lib/server/logger.ts","relation":"imports"},{"source":"src/lib/server/repositories/bmn-repository.ts","target":"src/lib/types.ts","relation":"imports"},{"source":"src/lib/server/repositories/disposal-repository.ts","target":"src/lib/server/db.ts","relation":"executes_sql"},{"source":"src/lib/server/repositories/disposal-repository.ts","target":"src/lib/types.ts","relation":"imports"},{"source":"src/lib/server/repositories/issue-repository.ts","target":"src/lib/server/db.ts","relation":"executes_sql"},{"source":"src/lib/server/repositories/issue-repository.ts","target":"src/lib/types.ts","relation":"imports"},{"source":"src/lib/server/repositories/satker-repository.ts","target":"src/lib/server/db.ts","relation":"executes_sql"},{"source":"src/lib/server/repositories/satker-repository.ts","target":"src/lib/types.ts","relation":"imports"},{"source":"src/lib/server/repositories/satker-repository.ts","target":"src/lib/server/cache.ts","relation":"imports"},{"source":"src/lib/server/repositories/user-repository.ts","target":"src/lib/server/db.ts","relation":"executes_sql"},{"source":"src/lib/server/repositories/user-repository.ts","target":"src/lib/server/password.ts","relation":"imports"},{"source":"src/lib/server/repositories/user-repository.ts","target":"src/lib/role-utils.ts","relation":"imports"},{"source":"src/lib/server/repositories/user-repository.ts","target":"src/lib/server/password-policy.ts","relation":"imports"},{"source":"src/lib/server/repositories/user-repository.ts","target":"src/lib/types.ts","relation":"imports"},{"source":"src/lib/server/repositories/utilization-repository.ts","target":"src/lib/server/db.ts","relation":"executes_sql"},{"source":"src/lib/server/repositories/utilization-repository.ts","target":"src/lib/server/repositories/asset-repository.ts","relation":"delegates_repo"},{"source":"src/lib/server/repositories/utilization-repository.ts","target":"src/lib/types.ts","relation":"imports"},{"source":"src/lib/server/services/asset-service.ts","target":"src/lib/server/repositories/asset-repository.ts","relation":"delegates_repo"},{"source":"src/lib/server/services/asset-service.ts","target":"src/lib/types.ts","relation":"imports"},{"source":"src/lib/server/services/dashboard-service.ts","target":"src/lib/server/db.ts","relation":"executes_sql"},{"source":"src/lib/server/services/dashboard-service.ts","target":"src/lib/server/repositories/asset-repository.ts","relation":"delegates_repo"},{"source":"src/lib/server/services/dashboard-service.ts","target":"src/lib/server/repositories/utilization-repository.ts","relation":"delegates_repo"},{"source":"src/lib/server/services/dashboard-service.ts","target":"src/lib/server/repositories/issue-repository.ts","relation":"delegates_repo"},{"source":"src/lib/server/services/dashboard-service.ts","target":"src/lib/server/cache.ts","relation":"imports"},{"source":"src/lib/server/services/dashboard-service.ts","target":"src/lib/mock-data.ts","relation":"imports"},{"source":"src/lib/server/services/dashboard-service.ts","target":"src/lib/types.ts","relation":"imports"},{"source":"src/lib/server/services/email-service.ts","target":"src/lib/types.ts","relation":"imports"},{"source":"src/lib/server/services/issue-service.ts","target":"src/lib/server/repositories/issue-repository.ts","relation":"delegates_repo"},{"source":"src/lib/server/services/issue-service.ts","target":"src/lib/types.ts","relation":"imports"},{"source":"src/lib/server/services/user-service.ts","target":"src/lib/server/repositories/user-repository.ts","relation":"delegates_repo"},{"source":"src/lib/server/services/user-service.ts","target":"src/lib/server/services/email-service.ts","relation":"calls_service"},{"source":"src/lib/server/services/user-service.ts","target":"src/lib/server/password-policy.ts","relation":"imports"},{"source":"src/lib/server/services/user-service.ts","target":"src/lib/types.ts","relation":"imports"},{"source":"src/lib/server/services/utilization-service.ts","target":"src/lib/server/repositories/utilization-repository.ts","relation":"delegates_repo"},{"source":"src/lib/server/services/utilization-service.ts","target":"src/lib/types.ts","relation":"imports"},{"source":"src/lib/server/session.ts","target":"src/lib/backend-config.ts","relation":"imports"},{"source":"src/lib/server/session.ts","target":"src/lib/server/csrf.ts","relation":"imports"},{"source":"src/lib/server/session.ts","target":"src/lib/server/db.ts","relation":"executes_sql"},{"source":"src/lib/server/session.ts","target":"src/lib/types.ts","relation":"imports"},{"source":"src/lib/server/validation.ts","target":"src/lib/types.ts","relation":"imports"},{"source":"src/lib/utilization-crud.ts","target":"src/lib/api-client.ts","relation":"imports"},{"source":"src/lib/utilization-crud.ts","target":"src/lib/types.ts","relation":"imports"},{"source":"src/components/app-shell.tsx","target":"src/app/api/mvp-data/route.ts","relation":"fetches_api"},{"source":"src/components/app-shell.tsx","target":"src/app/api/auth/session/route.ts","relation":"fetches_api"},{"source":"src/components/app-shell.tsx","target":"src/app/api/auth/login/route.ts","relation":"fetches_api"},{"source":"src/components/app-shell.tsx","target":"src/app/api/auth/logout/route.ts","relation":"fetches_api"},{"source":"src/components/bmn/bmn-manager.tsx","target":"src/app/api/bmn/[category]/route.ts","relation":"fetches_api"},{"source":"src/components/bmn-disposal-manager.tsx","target":"src/app/api/disposals/route.ts","relation":"fetches_api"},{"source":"src/components/bulk-asset-uploader.tsx","target":"src/app/api/assets/bulk-upload/route.ts","relation":"fetches_api"},{"source":"src/components/change-password-panel.tsx","target":"src/app/api/auth/change-password/route.ts","relation":"fetches_api"},{"source":"src/components/dashboard.tsx","target":"src/app/api/disposals/route.ts","relation":"fetches_api"},{"source":"src/components/dashboard.tsx","target":"src/app/api/mvp-data/route.ts","relation":"fetches_api"},{"source":"src/components/executive-analytics.tsx","target":"src/app/api/bmn/[category]/route.ts","relation":"fetches_api"},{"source":"src/components/satker-autocomplete-input.tsx","target":"src/app/api/satker/route.ts","relation":"fetches_api"},{"source":"src/components/user-registration-modal.tsx","target":"src/app/api/auth/register/route.ts","relation":"fetches_api"},{"source":"src/components/user-role-manager.tsx","target":"src/app/api/admin/users/route.ts","relation":"fetches_api"},{"source":"src/lib/asset-crud.ts","target":"src/app/api/assets/route.ts","relation":"fetches_api"},{"source":"src/lib/issue-crud.ts","target":"src/app/api/issues/route.ts","relation":"fetches_api"},{"source":"src/lib/issue-crud.ts","target":"src/app/api/issues/progress/route.ts","relation":"fetches_api"},{"source":"src/lib/storage.ts","target":"src/app/api/uploads/route.ts","relation":"fetches_api"},{"source":"src/lib/utilization-crud.ts","target":"src/app/api/utilizations/route.ts","relation":"fetches_api"},{"source":"src/lib/server/db.ts","target":"db/schema.sql","relation":"targets_schema"},{"source":"db/indexes.sql","target":"db/schema.sql","relation":"indexes_tables"},{"source":"db/backup.sql","target":"db/schema.sql","relation":"snapshots_schema"},{"source":".gitlab-ci.yml","target":"Dockerfile","relation":"builds_image"},{"source":".gitlab-ci.yml","target":"app-compose.yml","relation":"deploys_compose"},{"source":".gitlab-ci.yml","target":"db/backup.sql","relation":"uploads_snapshot"},{"source":".gitlab-ci.yml","target":"scripts/ci-restore-dev.sh","relation":"executes_ssh"},{"source":"Dockerfile","target":"scripts/postbuild.mjs","relation":"runs_postbuild"},{"source":"scripts/ci-restore-dev.sh","target":"db/backup.sql","relation":"restores_sql"},{"source":"scripts/export-backup-sql.mjs","target":"db/backup.sql","relation":"exports_snapshot"},{"source":"scripts/export-backup-sql.mjs","target":"src/lib/server/db.ts","relation":"reads_postgres"},{"source":"scripts/import-database-permasalahan.mjs","target":"db/schema.sql","relation":"populates_issues"},{"source":"scripts/import-database-permasalahan.mjs","target":"src/lib/issue-stages.ts","relation":"maps_6_stages"},{"source":"scripts/import-dim-bmn.mjs","target":"db/schema.sql","relation":"populates_dim"},{"source":"scripts/clear-bmn-issues.mjs","target":"db/schema.sql","relation":"cleans_issues"}]};
     let network = null;
     let rawData = null;
     let isPhysicsActive = true;
-    let activeFilter = null;
     let nodesDataSet = null;
     let edgesDataSet = null;
 
-    async function initGraph() {
+    async function loadGraphData() {
       try {
         const response = await fetch('./graph.json');
-        rawData = await response.json();
-
-        // Populate Summary Stats
-        document.getElementById('stat-nodes').textContent = rawData.summary.total_nodes;
-        document.getElementById('stat-edges').textContent = rawData.summary.total_edges;
-        document.getElementById('stat-communities').textContent = `${rawData.summary.total_communities} Lapisan`;
-        document.getElementById('stat-god-nodes').textContent = `${rawData.summary.god_nodes.length} File`;
-
-        // Render Legend
-        const legendContainer = document.getElementById('legend-container');
-        legendContainer.innerHTML = rawData.communities.map(c => {
-          const count = rawData.nodes.filter(n => n.community === c.id).length;
-          return `
-            <div class="legend-item" id="legend-${c.id}" onclick="filterByCommunity('${c.id}')">
-              <div class="legend-left">
-                <span class="legend-color" style="background: ${c.color}; color: ${c.color};"></span>
-                <span>${c.name}</span>
-              </div>
-              <span class="legend-count">${count}</span>
-            </div>
-          `;
-        }).join('');
-
-        // Prepare Vis Nodes
-        const nodes = rawData.nodes.map(n => {
-          const comm = rawData.communities.find(c => c.id === n.community) || { color: '#64748b' };
-          const isGod = (rawData.summary.god_nodes || []).includes(n.id);
-          return {
-            id: n.id,
-            label: n.label,
-            title: `${n.type}: ${n.label}`,
-            color: {
-              background: comm.color,
-              border: isGod ? '#fbbf24' : '#ffffff',
-              highlight: { background: '#38bdf8', border: '#ffffff' }
-            },
-            shape: isGod ? 'diamond' : (n.community === 'api_controllers' ? 'box' : (n.community === 'server_domain_repo' || n.community === 'server_security_infra' ? 'database' : 'dot')),
-            size: isGod ? 36 : (n.centrality ? Math.max(16, n.centrality * 26) : 20),
-            borderWidth: isGod ? 3.5 : 1.5,
-            font: { color: '#f8fafc', size: isGod ? 14 : 12, face: 'Plus Jakarta Sans', bold: isGod },
-            shadow: isGod ? { enabled: true, color: '#fbbf24', size: 14 } : { enabled: false }
-          };
-        });
-
-        // Prepare Vis Edges
-        const edges = rawData.edges.map(e => ({
-          from: e.source,
-          to: e.target,
-          label: e.relation,
-          color: { color: 'rgba(148, 163, 184, 0.35)', highlight: '#38bdf8' },
-          font: { color: '#94a3b8', size: 9, align: 'middle' },
-          arrows: { to: { enabled: true, scaleFactor: 0.65 } },
-          smooth: { type: 'continuous' }
-        }));
-
-        nodesDataSet = new vis.DataSet(nodes);
-        edgesDataSet = new vis.DataSet(edges);
-
-        const container = document.getElementById('network');
-        const data = { nodes: nodesDataSet, edges: edgesDataSet };
-
-        const options = {
-          nodes: { borderWidth: 2 },
-          edges: { hoverWidth: 2 },
-          interaction: { hover: true, tooltipDelay: 100, selectConnectedEdges: true },
-          physics: {
-            barnesHut: {
-              gravitationalConstant: -4000,
-              centralGravity: 0.22,
-              springLength: 130,
-              springConstant: 0.045
-            },
-            stabilization: { iterations: 180 }
-          }
-        };
-
-        network = new vis.Network(container, data, options);
-
-        network.on('click', function(params) {
-          if (params.nodes.length > 0) {
-            renderNodeDetail(params.nodes[0]);
-          }
-        });
-
-        // Search feature
-        document.getElementById('search-input').addEventListener('input', function(e) {
-          const q = e.target.value.toLowerCase().trim();
-          if (!q) {
-            network.fit({ animation: true });
-            return;
-          }
-          const matched = rawData.nodes.find(n => n.label.toLowerCase().includes(q) || n.id.toLowerCase().includes(q));
-          if (matched) {
-            network.focus(matched.id, { scale: 1.45, animation: true });
-            network.selectNodes([matched.id]);
-            renderNodeDetail(matched.id);
-          }
-        });
-
-      } catch (err) {
-        console.error('Gagal memuat graph.json:', err);
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        return await response.json();
+      } catch (_) {
+        return EMBEDDED_GRAPH;
       }
+    }
+
+    async function initGraph() {
+      rawData = await loadGraphData();
+
+      document.getElementById('stat-nodes').textContent = rawData.summary.total_nodes;
+      document.getElementById('stat-edges').textContent = rawData.summary.total_edges;
+      document.getElementById('stat-communities').textContent = rawData.summary.total_communities + ' Lapisan';
+      document.getElementById('stat-god-nodes').textContent = rawData.summary.god_nodes.length + ' File';
+
+      const legendContainer = document.getElementById('legend-container');
+      legendContainer.innerHTML = rawData.communities.map(c => {
+        const count = rawData.nodes.filter(n => n.community === c.id).length;
+        return `
+          <div class="legend-item" id="legend-${c.id}" onclick="filterByCommunity('${c.id}')">
+            <div class="legend-left">
+              <span class="legend-color" style="background: ${c.color}; color: ${c.color};"></span>
+              <span>${c.name}</span>
+            </div>
+            <span class="legend-count">${count}</span>
+          </div>
+        `;
+      }).join('');
+
+      const nodes = rawData.nodes.map(n => {
+        const comm = rawData.communities.find(c => c.id === n.community) || { color: '#64748b' };
+        const isGod = (rawData.summary.god_nodes || []).includes(n.id);
+        let shape = 'dot';
+        if (isGod) shape = 'diamond';
+        else if (n.community === 'api_controllers') shape = 'box';
+        else if (n.community === 'server_domain_repo' || n.community === 'server_security_infra') shape = 'database';
+        else if (n.community === 'devops_cicd_data') shape = 'triangle';
+
+        return {
+          id: n.id,
+          label: n.label,
+          title: n.type + ': ' + n.label,
+          color: {
+            background: comm.color,
+            border: isGod ? '#fbbf24' : '#ffffff',
+            highlight: { background: '#38bdf8', border: '#ffffff' }
+          },
+          shape,
+          size: isGod ? 36 : (n.centrality ? Math.max(15, n.centrality * 24) : 18),
+          borderWidth: isGod ? 3.5 : 1.5,
+          font: { color: '#f8fafc', size: isGod ? 14 : 11, face: 'Plus Jakarta Sans', bold: isGod },
+          shadow: isGod ? { enabled: true, color: '#fbbf24', size: 14 } : { enabled: false }
+        };
+      });
+
+      const edges = rawData.edges.map(e => ({
+        from: e.source,
+        to: e.target,
+        label: e.relation,
+        color: { color: 'rgba(148, 163, 184, 0.28)', highlight: '#38bdf8' },
+        font: { color: '#94a3b8', size: 8, align: 'middle' },
+        arrows: { to: { enabled: true, scaleFactor: 0.6 } },
+        smooth: { type: 'continuous' }
+      }));
+
+      nodesDataSet = new vis.DataSet(nodes);
+      edgesDataSet = new vis.DataSet(edges);
+
+      const container = document.getElementById('network');
+      const options = {
+        nodes: { borderWidth: 2 },
+        edges: { hoverWidth: 2 },
+        interaction: { hover: true, tooltipDelay: 100, selectConnectedEdges: true },
+        physics: {
+          barnesHut: {
+            gravitationalConstant: -4800,
+            centralGravity: 0.24,
+            springLength: 145,
+            springConstant: 0.04
+          },
+          stabilization: { iterations: 200 }
+        }
+      };
+
+      network = new vis.Network(container, { nodes: nodesDataSet, edges: edgesDataSet }, options);
+
+      network.on('click', function(params) {
+        if (params.nodes.length > 0) renderNodeDetail(params.nodes[0]);
+      });
+
+      document.getElementById('search-input').addEventListener('input', function(e) {
+        const q = e.target.value.toLowerCase().trim();
+        if (!q) {
+          network.fit({ animation: true });
+          return;
+        }
+        const matched = rawData.nodes.find(n => n.label.toLowerCase().includes(q) || n.id.toLowerCase().includes(q));
+        if (matched) {
+          network.focus(matched.id, { scale: 1.45, animation: true });
+          network.selectNodes([matched.id]);
+          renderNodeDetail(matched.id);
+        }
+      });
     }
 
     function renderNodeDetail(nodeId) {
       const node = rawData.nodes.find(n => n.id === nodeId);
       if (!node) return;
-
       const comm = rawData.communities.find(c => c.id === node.community);
       const isGod = (rawData.summary.god_nodes || []).includes(node.id);
-
       const inbound = rawData.edges.filter(e => e.target === nodeId);
       const outbound = rawData.edges.filter(e => e.source === nodeId);
 
-      const nodeDetails = document.getElementById('node-details');
-      nodeDetails.innerHTML = `
+      document.getElementById('node-details').innerHTML = `
         <div class="node-detail-title">${node.label}</div>
         <div class="badge-wrapper">
           <div class="node-tag" style="background: ${comm ? comm.color : '#334155'}; color: #fff;">
@@ -351,14 +320,12 @@
         <div class="stat-row"><span class="stat-label">File Path:</span> <span class="stat-val" style="font-size: 0.72rem; word-break: break-all;">${node.id}</span></div>
         <div class="stat-row"><span class="stat-label">Tipe Modul:</span> <span class="stat-val">${node.type}</span></div>
         <div class="stat-row"><span class="stat-label">Skor Sentralitas:</span> <span class="stat-val">${node.centrality || '0.50'}</span></div>
-        
         <div class="conn-list">
           <div class="conn-title">Dipanggil Oleh (${inbound.length}):</div>
           <div class="conn-chips">
             ${inbound.length > 0 ? inbound.map(i => `<span class="chip" onclick="jumpToNode('${i.source}')">${i.source.split('/').pop()}</span>`).join('') : '<span style="color: #64748b;">Tidak ada (Entry point)</span>'}
           </div>
         </div>
-
         <div class="conn-list">
           <div class="conn-title">Memanggil / Ketergantungan (${outbound.length}):</div>
           <div class="conn-chips">
@@ -394,11 +361,9 @@
 
     function filterByCommunity(commId) {
       if (!rawData || !network) return;
-      
       document.querySelectorAll('.legend-item').forEach(el => el.classList.remove('active'));
-      const activeEl = document.getElementById(`legend-${commId}`);
+      const activeEl = document.getElementById('legend-' + commId);
       if (activeEl) activeEl.classList.add('active');
-
       const targetNodes = rawData.nodes.filter(n => n.community === commId).map(n => n.id);
       if (targetNodes.length > 0) {
         network.fit({ nodes: targetNodes, animation: { duration: 600, easingFunction: 'easeInOutQuad' } });

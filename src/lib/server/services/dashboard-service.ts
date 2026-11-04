@@ -31,10 +31,10 @@ export function getDashboardSummaryQuery(kodeSatker?: string | null): string {
       count(*) filter (where asset_type = 'building')::bigint as total_building,
       count(*) filter (where verification_status = 'terverifikasi')::bigint as verified_assets,
       count(*) filter (where verification_status = 'menunggu_verifikasi')::bigint as pending_verification,
-      (select count(*) filter (where status in ('aktif','akan_berakhir')) from asset_utilizations au join assets a2 on au.asset_id = a2.id where a2.kode_satker = '${escaped}' and coalesce(a2.is_deleted, 0) = 0)::bigint as active_utilizations,
-      (select count(*) filter (where status <> 'selesai') from asset_issues ai join assets a3 on ai.asset_id = a3.id where a3.kode_satker = '${escaped}' and coalesce(a3.is_deleted, 0) = 0)::bigint as active_issues
+      (select count(*) filter (where status in ('aktif','akan_berakhir')) from asset_utilizations au join assets a2 on au.asset_id = a2.id where (a2.kode_satker = '${escaped}' or a2.kode_satker ilike '%${escaped}%') and coalesce(a2.is_deleted, 0) = 0)::bigint as active_utilizations,
+      (select count(*) filter (where status <> 'selesai') from asset_issues ai join assets a3 on ai.asset_id = a3.id where (a3.kode_satker = '${escaped}' or a3.kode_satker ilike '%${escaped}%') and coalesce(a3.is_deleted, 0) = 0)::bigint as active_issues
     from assets
-    where coalesce(is_deleted, 0) = 0 and kode_satker = '${escaped}'
+    where coalesce(is_deleted, 0) = 0 and (kode_satker = '${escaped}' or kode_satker ilike '%${escaped}%')
   `.trim();
   }
   return `
