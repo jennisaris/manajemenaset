@@ -25,6 +25,7 @@ import { deleteAsset, persistAsset } from '@/lib/asset-crud';
 import { createAssetDocumentPreviewUrl, createAssetPhotoPreviewUrl, uploadAssetDocument, uploadAssetPhoto } from '@/lib/storage';
 import type { Asset, UserRole, VerificationStatus } from '@/lib/types';
 import { extract6DigitKodeSatker, getAssetDisplayName } from '@/lib/satker-utils';
+import { getOfficialSatker } from '@/lib/satker-data';
 import { AssetDetailModal, type DocumentPreview } from './assets/asset-detail-modal';
 import { AssetFormDrawer, type AssetFormErrors } from './assets/asset-form-drawer';
 import { AssetTable } from './assets/asset-table';
@@ -85,7 +86,8 @@ export function AssetList({
     for (const item of items) {
       if (item.kode_satker) {
         const displayCode = extract6DigitKodeSatker(item.kode_satker) || item.kode_satker;
-        const nama = item.nama_satker || item.campus_name || item.kode_satker;
+        const official = getOfficialSatker(displayCode);
+        const nama = official ? official.nama_satker : (item.nama_satker || item.campus_name || item.kode_satker);
         if (!map.has(displayCode)) {
           map.set(displayCode, { full_code: item.kode_satker, display_code: displayCode, nama_satker: nama });
         }

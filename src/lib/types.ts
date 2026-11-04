@@ -8,6 +8,7 @@ export type Satker = {
   id?: number;
   kode_satker: string;
   nama_satker: string;
+  unit_utama?: string | null;
 };
 
 export type BmnCategoryType = 'alat_angkutan' | 'khusus_tik' | 'non_tik';

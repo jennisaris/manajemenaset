@@ -41,6 +41,7 @@ import * as XLSX from 'xlsx';
 import type { Asset, AssetIssue } from '@/lib/types';
 import { getIssueStageInfo, ISSUE_STAGE_OPTIONS, type IssueStageConfig } from '@/lib/issue-stages';
 import { extract6DigitKodeSatker } from '@/lib/satker-utils';
+import { getOfficialSatker } from '@/lib/satker-data';
 
 // Format angka lokal Indonesia
 const nf = new Intl.NumberFormat('id-ID');
@@ -171,11 +172,8 @@ export function BmnIssueInventoryDashboard({
     const assetMap = new Map<number, Asset>(assets.map((a) => [Number(a.id), a]));
     return issues.map((iss) => {
       const linkedAsset = iss.asset_id ? assetMap.get(Number(iss.asset_id)) : undefined;
-      const satkerName =
-        iss.source_satker ||
-        linkedAsset?.nama_satker ||
-        linkedAsset?.campus_name ||
-        'Satker Lainnya';
+      const officialSatker = getOfficialSatker(iss.source_kode_satker) || getOfficialSatker(linkedAsset?.kode_satker) || getOfficialSatker(iss.source_satker) || getOfficialSatker(linkedAsset?.nama_satker);
+      const satkerName = officialSatker ? `[${officialSatker.kode_satker}] ${officialSatker.nama_satker}` : (iss.source_satker || linkedAsset?.nama_satker || linkedAsset?.campus_name || 'Satker Lainnya');
       const satkerType = (iss.jenis_satker as SatkerType) || classifySatkerType(satkerName);
       const category = (iss.kategori_kasus as IssueCategoryType) || classifyIssueCategory(iss.issue_title, iss.issue_type);
 
@@ -210,7 +208,7 @@ export function BmnIssueInventoryDashboard({
         status,
         stageInfo,
         nilaiEstimasi: Number((iss as any).nilai_perolehan || linkedAsset?.nilai_perolehan || 0),
-        kodeSatker: linkedAsset?.kode_satker || null,
+        kodeSatker: officialSatker?.kode_satker || extract6DigitKodeSatker(iss.source_kode_satker || linkedAsset?.kode_satker) || null,
         assetId: iss.asset_id ? Number(iss.asset_id) : null,
         assetName: linkedAsset?.nama_barang || linkedAsset?.asset_name || (iss.nama_barang as string) || 'Aset Terkait',
         kodeBarang: linkedAsset?.asset_code || linkedAsset?.kode_barang || null,
@@ -227,7 +225,13 @@ export function BmnIssueInventoryDashboard({
       result = result.filter((item) => item.category === selectedCategory);
     }
     if (selectedSatker !== 'all') {
-      result = result.filter((item) => item.satker.toLowerCase() === selectedSatker.toLowerCase());
+      const selectedCode6 = extract6DigitKodeSatker(selectedSatker);
+      result = result.filter((item) => {
+        if (item.satker.toLowerCase() === selectedSatker.toLowerCase()) return true;
+        if (selectedCode6 && item.kodeSatker === selectedCode6) return true;
+        if (item.satker.toLowerCase().includes(selectedSatker.toLowerCase()) || selectedSatker.toLowerCase().includes(item.satker.toLowerCase())) return true;
+        return false;
+      });
     }
     return result;
   }, [rawItems, selectedCategory, selectedSatker]);

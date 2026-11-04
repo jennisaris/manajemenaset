@@ -39,6 +39,7 @@ import { MapCard } from './map-card';
 import { UserRoleManager } from './user-role-manager';
 import { BmnManager } from './bmn/bmn-manager';
 import { matchesUniversityScope } from '@/lib/satker-utils';
+import { OFFICIAL_SATKER_LIST } from '@/lib/satker-data';
 import { VerificationCenter } from './verification-center';
 import { BulkAssetUploader } from './bulk-asset-uploader';
 import { ReportsManager } from './reports-manager';
@@ -136,15 +137,8 @@ export function Dashboard({
   }, [issues]);
 
   const universityOptions = useMemo(
-    () =>
-      Array.from(
-        new Set(
-          currentAssets
-            .map((asset) => asset.campus_name)
-            .filter((name): name is string => Boolean(name))
-        )
-      ).sort((a, b) => a.localeCompare(b, 'id-ID')),
-    [currentAssets]
+    () => OFFICIAL_SATKER_LIST.map((s) => `[${s.kode_satker}] ${s.nama_satker}`),
+    []
   );
 
   const effectiveUniversity = canViewAll ? selectedUniversity : universityName ?? '';

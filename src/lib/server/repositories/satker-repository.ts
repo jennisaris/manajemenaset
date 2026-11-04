@@ -27,7 +27,7 @@ export async function getSatkerListFromDb(): Promise<Satker[]> {
   return satkerCache.getOrFetch('satker_list_all', async () => {
     try {
       const res = await query<Satker>(
-        `select id, kode_satker, nama_satker from satker order by kode_satker asc`
+        `select id, kode_satker, nama_satker, unit_utama from satker order by kode_satker asc`
       );
       if (res.rows && res.rows.length > 0) {
         return res.rows;

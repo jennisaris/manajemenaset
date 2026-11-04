@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import { Eye, Edit3, Trash2, Search, Plus, MapPin } from 'lucide-react';
 import type { BmnAssetItem } from '@/lib/types';
 import { extract6DigitKodeSatker } from '@/lib/satker-utils';
+import { getOfficialSatker, formatOfficialSatker } from '@/lib/satker-data';
 
 type BmnTableProps = {
   items: BmnAssetItem[];
@@ -100,11 +101,15 @@ export function BmnTable({
             className="rounded-2xl border border-gray-200 bg-gray-50 px-3.5 py-2.5 text-xs font-medium text-foreground outline-none focus:border-primary focus:bg-white focus:ring-2 focus:ring-primary/20 max-w-[200px] truncate transition"
           >
             <option value="ALL">Semua Satker ({satkerOptions.length})</option>
-            {satkerOptions.map((sat) => (
-              <option key={sat} value={sat}>
-                {sat}
-              </option>
-            ))}
+            {satkerOptions.map((sat) => {
+              const official = getOfficialSatker(sat);
+              const label = official ? `[${official.kode_satker}] ${official.nama_satker}` : sat;
+              return (
+                <option key={sat} value={sat}>
+                  {label}
+                </option>
+              );
+            })}
           </select>
 
           {/* Kondisi Filter */}
@@ -172,9 +177,9 @@ export function BmnTable({
                       </td>
                       <td className="py-3.5 px-4 min-w-[220px]">
                         <div className="font-medium text-foreground whitespace-normal break-words leading-snug" title={item.nama_satker || ''}>
-                          {item.nama_satker || '-'}
+                          {formatOfficialSatker(item.nama_satker || item.kode_satker)}
                         </div>
-                        <div className="text-[11px] text-secondary">{item.kode_satker || ''}</div>
+                        <div className="text-[11px] text-secondary font-mono">Kode: {extract6DigitKodeSatker(item.kode_satker) || item.kode_satker || ''}</div>
                       </td>
                       <td className="py-3.5 px-4 text-center">
                         <span
