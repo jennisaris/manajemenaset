@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   Building2,
   AlertTriangle,
@@ -14,6 +14,16 @@ import {
   Layers,
   Database,
   Inbox,
+  FileSpreadsheet,
+  ChevronLeft,
+  ChevronRight,
+  ChevronDown,
+  ChevronUp,
+  FileText,
+  Tag,
+  Coins,
+  MapPin,
+  ExternalLink,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -27,6 +37,7 @@ import {
   Pie,
   LabelList,
 } from 'recharts';
+import * as XLSX from 'xlsx';
 import type { Asset, AssetIssue } from '@/lib/types';
 import { getIssueStageInfo, ISSUE_STAGE_OPTIONS, type IssueStageConfig } from '@/lib/issue-stages';
 import { extract6DigitKodeSatker } from '@/lib/satker-utils';
@@ -34,8 +45,13 @@ import { extract6DigitKodeSatker } from '@/lib/satker-utils';
 // Format angka lokal Indonesia
 const nf = new Intl.NumberFormat('id-ID');
 
+const formatRupiah = (num?: number | null) => {
+  if (!num || isNaN(num)) return 'Rp 0';
+  return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(num);
+};
+
 export type SatkerType = 'BLU' | 'LLDIKTI' | 'PNBP' | 'PTNBH' | 'SATKER PUSAT';
-export type IssueCategoryType = 'Administrasi' | 'Perkara Hukum' | 'Sengketa' | 'Sengketa Non Litigasi';
+export type IssueCategoryType = 'Administrasi' | 'Perkara Hukum' | 'Sengketa';
 export type PeriodeType = 'SMT II' | 'SMT I' | '2025' | 'Proses';
 export type ResolutionStatus = 'Belum Selesai' | 'Proses' | 'Selesai';
 
@@ -50,6 +66,11 @@ export interface BmnInventoryItem {
   stageInfo: IssueStageConfig;
   nilaiEstimasi?: number;
   kodeSatker?: string | null;
+  assetId?: number | null;
+  assetName?: string | null;
+  kodeBarang?: string | null;
+  nup?: string | number | null;
+  deskripsiMasalah?: string | null;
 }
 
 // Klasifikasi otomatis jenis Satker
@@ -92,16 +113,21 @@ export function classifySatkerType(name: string): SatkerType {
   return 'PNBP';
 }
 
-// Klasifikasi kategori kasus dari teks
+// Klasifikasi kategori kasus dari teks (hanya 3 kategori resmi: Administrasi, Perkara Hukum, Sengketa)
 export function classifyIssueCategory(title: string, type?: string): IssueCategoryType {
   const text = `${title} ${type || ''}`.toLowerCase();
   if (text.includes('perkara') || text.includes('gugatan') || text.includes('pengadilan') || text.includes('kasasi') || text.includes('hukum')) {
     return 'Perkara Hukum';
   }
-  if (text.includes('non litigasi') || text.includes('mediasi') || text.includes('musyawarah')) {
-    return 'Sengketa Non Litigasi';
-  }
-  if (text.includes('sengketa') || text.includes('ahli waris') || text.includes('okupasi') || text.includes('klaim')) {
+  if (
+    text.includes('sengketa') ||
+    text.includes('ahli waris') ||
+    text.includes('okupasi') ||
+    text.includes('klaim') ||
+    text.includes('non litigasi') ||
+    text.includes('mediasi') ||
+    text.includes('musyawarah')
+  ) {
     return 'Sengketa';
   }
   return 'Administrasi';
@@ -123,8 +149,14 @@ export function BmnIssueInventoryDashboard({
   const [selectedSatker, setSelectedSatker] = useState<string>(selectedUniversity || 'all');
   const [satkerSearch, setSatkerSearch] = useState<string>('');
 
+  // Table States
+  const [tableSearch, setTableSearch] = useState<string>('');
+  const [tablePage, setTablePage] = useState<number>(1);
+  const [tablePageSize, setTablePageSize] = useState<number>(10);
+  const [expandedRowId, setExpandedRowId] = useState<string | number | null>(null);
+
   // Sinkronisasi dengan external university selector jika berubah
-  React.useEffect(() => {
+  useEffect(() => {
     if (selectedUniversity) {
       setSelectedSatker(selectedUniversity);
     }
@@ -172,12 +204,18 @@ export function BmnIssueInventoryDashboard({
         id: iss.id,
         satker: satkerName,
         satkerType,
-        title: iss.issue_title,
+        title: iss.issue_title || 'Permasalahan BMN',
         category,
         periode,
         status,
         stageInfo,
+        nilaiEstimasi: Number((iss as any).nilai_perolehan || linkedAsset?.nilai_perolehan || 0),
         kodeSatker: linkedAsset?.kode_satker || null,
+        assetId: iss.asset_id ? Number(iss.asset_id) : null,
+        assetName: linkedAsset?.nama_barang || linkedAsset?.asset_name || (iss.nama_barang as string) || 'Aset Terkait',
+        kodeBarang: linkedAsset?.asset_code || linkedAsset?.kode_barang || null,
+        nup: linkedAsset?.nup || iss.nup || null,
+        deskripsiMasalah: iss.description || null,
       };
     });
   }, [issues, assets]);
@@ -196,8 +234,8 @@ export function BmnIssueInventoryDashboard({
 
   // 1. KPI Counts murni database
   const totalSatkerCount = useMemo(() => {
-    const set = new Set(filteredItems.map((item) => item.satker));
-    return set.size;
+    const unique = new Set(filteredItems.map((i) => i.satker));
+    return unique.size;
   }, [filteredItems]);
 
   const totalIssueCount = filteredItems.length;
@@ -246,13 +284,12 @@ export function BmnIssueInventoryDashboard({
     ];
   }, [filteredItems]);
 
-  // 4. Kategori Kasus Data
+  // 4. Kategori Kasus Data (Hanya 3 Kategori Resmi)
   const kategoriKasusData = useMemo(() => {
     const counts: Record<IssueCategoryType, number> = {
       Administrasi: 0,
       'Perkara Hukum': 0,
       Sengketa: 0,
-      'Sengketa Non Litigasi': 0,
     };
     filteredItems.forEach((item) => {
       if (counts[item.category] !== undefined) {
@@ -262,8 +299,7 @@ export function BmnIssueInventoryDashboard({
     return [
       { name: 'Administrasi', count: counts.Administrasi, fill: '#16a34a' },
       { name: 'Perkara Hukum', count: counts['Perkara Hukum'], fill: '#dc2626' },
-      { name: 'Sengketa', count: counts.Sengketa, fill: '#d97706' },
-      { name: 'Sengketa Non Litigasi', count: counts['Sengketa Non Litigasi'], fill: '#0284c7' },
+      { name: 'Sengketa', count: counts.Sengketa, fill: '#ea580c' },
     ];
   }, [filteredItems]);
 
@@ -286,13 +322,12 @@ export function BmnIssueInventoryDashboard({
     ].filter((item) => item.value > 0);
   }, [filteredItems]);
 
-  // Slicer Kategori List Options (dengan count database)
+  // Slicer Kategori List Options (3 Kategori Resmi)
   const categoryOptions = useMemo(() => {
-    const counts: Record<string, number> = {
+    const counts: Record<IssueCategoryType, number> = {
       Administrasi: 0,
       'Perkara Hukum': 0,
       Sengketa: 0,
-      'Sengketa Non Litigasi': 0,
     };
     rawItems.forEach((item) => {
       if (counts[item.category] !== undefined) {
@@ -303,7 +338,6 @@ export function BmnIssueInventoryDashboard({
       { label: 'Administrasi', count: counts.Administrasi },
       { label: 'Perkara Hukum', count: counts['Perkara Hukum'] },
       { label: 'Sengketa', count: counts.Sengketa },
-      { label: 'Sengketa Non Litigasi', count: counts['Sengketa Non Litigasi'] },
     ];
   }, [rawItems]);
 
@@ -358,37 +392,127 @@ export function BmnIssueInventoryDashboard({
 
   const isFilterActive = selectedCategory !== 'all' || selectedSatker !== 'all';
 
+  // --- TABEL DATA & PAGINASI ---
+  // Reset table page jika slicer atau search berubah
+  useEffect(() => {
+    setTablePage(1);
+  }, [selectedCategory, selectedSatker, tableSearch, tablePageSize]);
+
+  const filteredTableItems = useMemo(() => {
+    let result = filteredItems;
+    if (tableSearch.trim()) {
+      const q = tableSearch.toLowerCase().trim();
+      result = result.filter((item) => {
+        const code6 = extract6DigitKodeSatker(item.kodeSatker) || '';
+        return (
+          item.title.toLowerCase().includes(q) ||
+          item.satker.toLowerCase().includes(q) ||
+          (item.kodeSatker && item.kodeSatker.toLowerCase().includes(q)) ||
+          code6.toLowerCase().includes(q) ||
+          (item.assetName && item.assetName.toLowerCase().includes(q)) ||
+          (item.kodeBarang && item.kodeBarang.toLowerCase().includes(q)) ||
+          (item.nup && String(item.nup).toLowerCase().includes(q)) ||
+          item.category.toLowerCase().includes(q) ||
+          item.status.toLowerCase().includes(q) ||
+          (item.stageInfo.shortLabel || item.stageInfo.fullTitle).toLowerCase().includes(q)
+        );
+      });
+    }
+    return result;
+  }, [filteredItems, tableSearch]);
+
+  const totalTableItems = filteredTableItems.length;
+  const totalPages = Math.max(1, Math.ceil(totalTableItems / tablePageSize));
+  const paginatedTableItems = useMemo(() => {
+    const start = (tablePage - 1) * tablePageSize;
+    return filteredTableItems.slice(start, start + tablePageSize);
+  }, [filteredTableItems, tablePage, tablePageSize]);
+
+  // Ekspor Excel
+  const handleExportExcel = () => {
+    const exportData = filteredTableItems.map((item, idx) => ({
+      No: idx + 1,
+      'Satker / Kampus': item.satker,
+      'Kode Satker': extract6DigitKodeSatker(item.kodeSatker) || item.kodeSatker || '-',
+      'Jenis Satker': item.satkerType,
+      'Nama Barang / Aset Terkait': item.assetName || '-',
+      'Kode Barang': item.kodeBarang || '-',
+      NUP: item.nup || '-',
+      'Nilai Perolehan': item.nilaiEstimasi ? formatRupiah(item.nilaiEstimasi) : 'Rp 0',
+      'Uraian Permasalahan BMN': item.title,
+      'Kategori Kasus': item.category,
+      'Target Waktu': item.periode,
+      'Tahapan Penyelesaian': item.stageInfo.displayLabel,
+      'Progres (%)': `${item.stageInfo.cumulativePct}%`,
+      'Status Penyelesaian': item.status,
+      'Keterangan / Uraian Masalah': item.deskripsiMasalah || '-',
+    }));
+
+    const ws = XLSX.utils.json_to_sheet(exportData);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Permasalahan BMN');
+    const filename = `Tabel_Permasalahan_BMN_${new Date().toISOString().slice(0, 10)}.xlsx`;
+    XLSX.writeFile(wb, filename);
+  };
+
+  const getCategoryBadge = (cat: IssueCategoryType) => {
+    switch (cat) {
+      case 'Administrasi':
+        return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+      case 'Perkara Hukum':
+        return 'bg-rose-50 text-rose-700 border-rose-200';
+      case 'Sengketa':
+        return 'bg-amber-50 text-amber-700 border-amber-200';
+      default:
+        return 'bg-slate-50 text-slate-700 border-slate-200';
+    }
+  };
+
+  const getStatusBadge = (status: ResolutionStatus) => {
+    switch (status) {
+      case 'Selesai':
+        return 'bg-emerald-100 text-emerald-800 border-emerald-200';
+      case 'Proses':
+        return 'bg-amber-100 text-amber-800 border-amber-200';
+      default:
+        return 'bg-slate-100 text-slate-700 border-slate-200';
+    }
+  };
+
   return (
-    <section className="mb-8 space-y-4" id="bmn-inventory-dashboard">
-      {/* 1. Header Banner Resmi Kementerian */}
-      <div className="relative overflow-hidden rounded-2xl border border-sky-200 bg-linear-to-r from-sky-50 via-white to-blue-50/50 p-5 shadow-xs">
+    <section className="mt-8 space-y-6" id="bmn-issues-inventory">
+      {/* 1. Header & Title Banner */}
+      <div className="rounded-3xl border border-sky-200 bg-gradient-to-br from-white via-sky-50/40 to-indigo-50/30 p-6 shadow-sm">
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div>
-            <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight uppercase">
-              DAFTAR PERMASALAHAN BMN
-            </h1>
-            <p className="text-xs sm:text-sm text-slate-600 font-medium mt-0.5">
-              Monitoring terpusat status sengketa, perkara hukum, dan administrasi BMN berdasarkan data riil database.
+            <div className="inline-flex items-center gap-2 rounded-full bg-sky-100/80 px-3 py-1 text-xs font-black text-sky-800 border border-sky-200 mb-2">
+              <Database className="h-3.5 w-3.5 text-sky-600" />
+              Sistem Manajemen Inventarisasi BMN
+            </div>
+            <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
+              Dashboard Permasalahan BMN
+            </h2>
+            <p className="mt-1 text-xs sm:text-sm text-slate-600 font-medium">
+              Monitoring komprehensif inventarisasi permasalahan BMN seluruh Satker, LLDIKTI, dan PTN di lingkungan Kemdiktisaintek.
             </p>
           </div>
 
-          {/* Status Badge & Reset Controls */}
+          {/* Quick Filter Reset */}
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-extrabold border shadow-2xs bg-emerald-50 text-emerald-800 border-emerald-200">
-              <Database className="h-3.5 w-3.5 text-emerald-600" />
-              Database Realtime: {rawItems.length} Kasus Terdata
-            </span>
-
             {isFilterActive && (
               <button
                 type="button"
                 onClick={handleResetFilters}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-rose-50 px-3 py-1.5 text-xs font-extrabold text-rose-700 border border-rose-200 hover:bg-rose-100 transition shadow-2xs cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-700 hover:bg-rose-100 transition shadow-2xs cursor-pointer"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
-                Reset Filter
+                Reset Semua Filter
               </button>
             )}
+            <span className="inline-flex items-center gap-1 rounded-xl bg-white px-3 py-1.5 text-xs font-bold text-slate-700 border border-slate-200 shadow-2xs">
+              <Calendar className="h-3.5 w-3.5 text-slate-400" />
+              Update Real-time
+            </span>
           </div>
         </div>
 
@@ -432,7 +556,7 @@ export function BmnIssueInventoryDashboard({
           </div>
           <h3 className="text-base font-extrabold text-slate-900">Belum Ada Data Permasalahan BMN di Database</h3>
           <p className="mt-1 text-xs sm:text-sm text-slate-500 max-w-xl mx-auto">
-            Seluruh data permasalahan lokal sebelumnya telah dibersihkan. Ketika tiket permasalahan baru diinput melalui menu Permasalahan atau diimpor ke database, visualisasi grafik dan slicer di bawah ini akan terisi secara otomatis dan real-time.
+            Ketika tiket permasalahan baru diinput melalui menu Permasalahan atau diimpor ke database, visualisasi grafik, slicer, dan tabel di bawah ini akan terisi secara otomatis dan real-time.
           </p>
         </div>
       )}
@@ -445,7 +569,7 @@ export function BmnIssueInventoryDashboard({
           <div className="flex flex-col justify-between rounded-2xl border border-sky-100 bg-white p-5 shadow-xs hover:border-sky-300 transition">
             <div className="flex items-center justify-between">
               <span className="text-xs font-black uppercase tracking-wider text-slate-500">
-                Total Satker/Instansi
+                Total Satker
               </span>
               <div className="grid h-8 w-8 place-items-center rounded-xl bg-sky-50 text-sky-700 border border-sky-100">
                 <Building2 className="h-4 w-4" />
@@ -457,7 +581,7 @@ export function BmnIssueInventoryDashboard({
               </div>
             </div>
             <p className="text-[11px] font-semibold text-slate-500">
-              Satker dengan kasus aktif di database
+              Satker dengan kasus aktif
             </p>
           </div>
 
@@ -465,53 +589,58 @@ export function BmnIssueInventoryDashboard({
           <div className="flex flex-col justify-between rounded-2xl border border-sky-100 bg-white p-5 shadow-xs hover:border-sky-300 transition">
             <div className="flex items-center justify-between">
               <span className="text-xs font-black uppercase tracking-wider text-slate-500">
-                Total Permasalahan
+                Permasalahan
               </span>
-              <div className="grid h-8 w-8 place-items-center rounded-xl bg-rose-50 text-rose-600 border border-rose-100">
+              <div className="grid h-8 w-8 place-items-center rounded-xl bg-rose-50 text-rose-700 border border-rose-100">
                 <AlertTriangle className="h-4 w-4" />
               </div>
             </div>
             <div className="my-3">
-              <div className="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight">
+              <div className="text-3xl sm:text-4xl font-black text-rose-600 tracking-tight">
                 {nf.format(totalIssueCount)}
               </div>
             </div>
             <p className="text-[11px] font-semibold text-slate-500">
-              Total tiket permasalahan tercatat
+              Total kasus dalam filter
             </p>
           </div>
         </div>
 
-        {/* Middle Column (5 Cols on lg): Bar Chart Jenis Satker/Instansi */}
+        {/* Top Col 2 (5 Cols on lg): Bar Jenis Satker */}
         <div className="rounded-2xl border border-sky-100 bg-white p-5 shadow-xs lg:col-span-5 flex flex-col justify-between">
           <div className="flex items-center justify-between border-b border-slate-100 pb-3 mb-2">
             <div className="flex items-center gap-2">
-              <div className="grid h-7 w-7 place-items-center rounded-lg bg-sky-50 text-sky-700">
-                <Layers className="h-4 w-4" />
+              <div className="grid h-7 w-7 place-items-center rounded-lg bg-sky-50 text-sky-600">
+                <Building2 className="h-4 w-4" />
               </div>
-              <h3 className="text-sm font-extrabold text-slate-900">Jenis Satker/Instansi</h3>
+              <h3 className="text-sm font-extrabold text-slate-900">Jenis Satker / Instansi</h3>
             </div>
             <span className="text-xs font-bold text-slate-400">Total Kasus</span>
           </div>
 
-          <div className="h-56 w-full pt-2">
+          <div className="h-56 w-full pt-1">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={jenisSatkerData} margin={{ top: 20, right: 10, left: -15, bottom: 5 }}>
+              <BarChart
+                layout="vertical"
+                data={jenisSatkerData}
+                margin={{ top: 10, right: 35, left: 25, bottom: 5 }}
+              >
                 <XAxis
-                  dataKey="name"
-                  tick={{ fill: '#334155', fontSize: 11, fontWeight: 700 }}
-                  interval={0}
-                  tickLine={false}
-                  axisLine={{ stroke: '#cbd5e1' }}
-                />
-                <YAxis
+                  type="number"
                   tick={{ fill: '#64748b', fontSize: 10, fontWeight: 600 }}
                   tickLine={false}
-                  axisLine={false}
+                  axisLine={{ stroke: '#cbd5e1' }}
                   allowDecimals={false}
                 />
+                <YAxis
+                  type="category"
+                  dataKey="name"
+                  tick={{ fill: '#334155', fontSize: 11, fontWeight: 700 }}
+                  tickLine={false}
+                  axisLine={false}
+                />
                 <Tooltip
-                  formatter={(val: any) => [`${nf.format(Number(val))} Kasus`, 'Jumlah Masalah']}
+                  formatter={(val: any) => [`${nf.format(Number(val))} Kasus`, 'Jumlah']}
                   contentStyle={{
                     backgroundColor: '#ffffff',
                     borderRadius: '12px',
@@ -521,10 +650,10 @@ export function BmnIssueInventoryDashboard({
                     boxShadow: '0 8px 24px rgba(0,0,0,0.08)',
                   }}
                 />
-                <Bar dataKey="count" radius={[6, 6, 0, 0]} maxBarSize={55}>
-                  <LabelList dataKey="count" position="top" fill="#0f172a" fontSize={11} fontWeight={800} />
+                <Bar dataKey="count" radius={[0, 6, 6, 0]} maxBarSize={28}>
+                  <LabelList dataKey="count" position="right" fill="#0f172a" fontSize={11} fontWeight={800} />
                   {jenisSatkerData.map((entry, index) => (
-                    <Cell key={`jenis-${index}`} fill={entry.fill} />
+                    <Cell key={`js-${index}`} fill={entry.fill} />
                   ))}
                 </Bar>
               </BarChart>
@@ -532,11 +661,11 @@ export function BmnIssueInventoryDashboard({
           </div>
         </div>
 
-        {/* Right Column (5 Cols on lg): Horizontal Bar Chart Periode Penyelesaian */}
+        {/* Top Col 3 (5 Cols on lg): Bar Periode Penyelesaian */}
         <div className="rounded-2xl border border-sky-100 bg-white p-5 shadow-xs lg:col-span-5 flex flex-col justify-between">
           <div className="flex items-center justify-between border-b border-slate-100 pb-3 mb-2">
             <div className="flex items-center gap-2">
-              <div className="grid h-7 w-7 place-items-center rounded-lg bg-amber-50 text-amber-600">
+              <div className="grid h-7 w-7 place-items-center rounded-lg bg-indigo-50 text-indigo-600">
                 <Calendar className="h-4 w-4" />
               </div>
               <h3 className="text-sm font-extrabold text-slate-900">Periode Penyelesaian</h3>
@@ -588,9 +717,9 @@ export function BmnIssueInventoryDashboard({
         </div>
       </div>
 
-      {/* 3. Bottom Row: Kategori Kasus Bar + Status Donut + 2 Slicers */}
+      {/* 3. Middle Row: Kategori Kasus Bar + Status Donut + 2 Slicers */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        {/* Bottom Col 1 (3 Cols on lg): Bar Kategori Kasus */}
+        {/* Bottom Col 1 (3 Cols on lg): Bar Kategori Kasus (3 Kategori Resmi) */}
         <div className="rounded-2xl border border-sky-100 bg-white p-5 shadow-xs lg:col-span-3 flex flex-col justify-between">
           <div className="flex items-center justify-between border-b border-slate-100 pb-3 mb-2">
             <div className="flex items-center gap-2">
@@ -606,10 +735,8 @@ export function BmnIssueInventoryDashboard({
               <BarChart data={kategoriKasusData} margin={{ top: 20, right: 10, left: -25, bottom: 25 }}>
                 <XAxis
                   dataKey="name"
-                  tick={{ fill: '#334155', fontSize: 9, fontWeight: 700 }}
+                  tick={{ fill: '#334155', fontSize: 10, fontWeight: 700 }}
                   interval={0}
-                  angle={-15}
-                  textAnchor="end"
                   tickLine={false}
                   axisLine={{ stroke: '#cbd5e1' }}
                 />
@@ -630,7 +757,7 @@ export function BmnIssueInventoryDashboard({
                   }}
                 />
                 <Bar dataKey="count" radius={[6, 6, 0, 0]} maxBarSize={40}>
-                  <LabelList dataKey="count" position="top" fill="#0f172a" fontSize={10} fontWeight={800} />
+                  <LabelList dataKey="count" position="top" fill="#0f172a" fontSize={11} fontWeight={800} />
                   {kategoriKasusData.map((entry, index) => (
                     <Cell key={`cat-${index}`} fill={entry.fill} />
                   ))}
@@ -707,7 +834,7 @@ export function BmnIssueInventoryDashboard({
           </div>
         </div>
 
-        {/* Bottom Col 3 (3 Cols on lg): Interactive Slicer Kategori Kasus */}
+        {/* Bottom Col 3 (3 Cols on lg): Interactive Slicer Kategori Kasus (3 Kategori) */}
         <div className="rounded-2xl border border-sky-100 bg-white p-5 shadow-xs lg:col-span-3 flex flex-col justify-between">
           <div className="flex items-center justify-between border-b border-slate-100 pb-3 mb-2">
             <div className="flex items-center gap-1.5">
@@ -840,6 +967,294 @@ export function BmnIssueInventoryDashboard({
                 Tidak ada data satker bermasalah
               </div>
             )}
+          </div>
+        </div>
+      </div>
+
+      {/* 4. TABEL ASET DAN PERMASALAHAN BMN (Flowbite Admin Design) */}
+      <div className="rounded-3xl border border-sky-100 bg-white p-6 shadow-sm">
+        {/* Table Controls Header */}
+        <div className="flex flex-col gap-4 border-b border-slate-100 pb-5 md:flex-row md:items-center md:justify-between">
+          <div>
+            <div className="flex items-center gap-2">
+              <div className="grid h-8 w-8 place-items-center rounded-xl bg-sky-50 text-sky-700 border border-sky-200">
+                <FileText className="h-4 w-4" />
+              </div>
+              <h3 className="text-lg font-black text-slate-900 tracking-tight">
+                Tabel Aset dan Permasalahan BMN
+              </h3>
+            </div>
+            <p className="mt-1 text-xs text-slate-500 font-medium">
+              Daftar rincian kasus aktif hasil filter Slicer Satker dan Kategori. Menampilkan {totalTableItems} permasalahan.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            {/* Table Search Input */}
+            <div className="relative w-full sm:w-64">
+              <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-slate-400" />
+              <input
+                type="text"
+                value={tableSearch}
+                onChange={(e) => setTableSearch(e.target.value)}
+                placeholder="Cari aset, NUP, satker, temuan..."
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-3 py-2 text-xs font-semibold text-slate-800 placeholder-slate-400 outline-none transition focus:border-sky-500 focus:bg-white focus:ring-2 focus:ring-sky-100"
+              />
+              {tableSearch && (
+                <button
+                  type="button"
+                  onClick={() => setTableSearch('')}
+                  className="absolute right-2.5 top-2.5 text-xs text-slate-400 hover:text-slate-700 cursor-pointer font-bold"
+                >
+                  ✕
+                </button>
+              )}
+            </div>
+
+            {/* Page Size Selector */}
+            <select
+              value={tablePageSize}
+              onChange={(e) => setTablePageSize(Number(e.target.value))}
+              className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-700 outline-none focus:border-sky-500 cursor-pointer"
+            >
+              <option value={10}>10 Baris</option>
+              <option value={25}>25 Baris</option>
+              <option value={50}>50 Baris</option>
+              <option value={100}>100 Baris</option>
+            </select>
+
+            {/* Export to Excel Button */}
+            <button
+              type="button"
+              onClick={handleExportExcel}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-extrabold text-white shadow-sm hover:bg-emerald-700 transition cursor-pointer"
+            >
+              <FileSpreadsheet className="h-4 w-4" />
+              Unduh Excel
+            </button>
+          </div>
+        </div>
+
+        {/* Responsive Table Container */}
+        <div className="overflow-x-auto mt-4">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="border-b border-slate-200 bg-slate-50/80 text-[11px] font-black uppercase tracking-wider text-slate-500">
+                <th className="py-3 px-3 w-12 text-center">No</th>
+                <th className="py-3 px-3 min-w-[200px]">Satker / Kampus</th>
+                <th className="py-3 px-3 min-w-[220px]">Aset BMN Terkait</th>
+                <th className="py-3 px-3 min-w-[240px]">Uraian Permasalahan</th>
+                <th className="py-3 px-3 min-w-[160px]">Progres 6 Tahap</th>
+                <th className="py-3 px-3 w-32 text-center">Status</th>
+                <th className="py-3 px-3 w-16 text-center">Rincian</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100 text-xs">
+              {paginatedTableItems.length > 0 ? (
+                paginatedTableItems.map((item, idx) => {
+                  const rowNumber = (tablePage - 1) * tablePageSize + idx + 1;
+                  const isExpanded = expandedRowId === item.id;
+                  const code6 = extract6DigitKodeSatker(item.kodeSatker) || item.kodeSatker || '-';
+
+                  return (
+                    <React.Fragment key={item.id}>
+                      <tr className="hover:bg-sky-50/40 transition group">
+                        <td className="py-3.5 px-3 text-center font-bold text-slate-400">
+                          {rowNumber}
+                        </td>
+                        <td className="py-3.5 px-3">
+                          <div className="font-extrabold text-slate-900 group-hover:text-sky-700 transition">
+                            {item.satker}
+                          </div>
+                          <div className="flex items-center gap-2 mt-1">
+                            <span className="inline-flex items-center rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-600">
+                              Kode: {code6}
+                            </span>
+                            <span className="inline-flex items-center rounded-md bg-sky-50 border border-sky-200 px-1.5 py-0.5 text-[10px] font-bold text-sky-700">
+                              {item.satkerType}
+                            </span>
+                          </div>
+                        </td>
+                        <td className="py-3.5 px-3">
+                          <div className="font-bold text-slate-800">
+                            {item.assetName}
+                          </div>
+                          <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500">
+                            {item.kodeBarang && (
+                              <span className="font-mono bg-slate-100 px-1.5 py-0.5 rounded text-[10px] text-slate-700">
+                                {item.kodeBarang}
+                              </span>
+                            )}
+                            {item.nup && (
+                              <span className="bg-slate-100 px-1.5 py-0.5 rounded text-[10px] font-bold text-slate-700">
+                                NUP: {item.nup}
+                              </span>
+                            )}
+                          </div>
+                          {item.nilaiEstimasi && item.nilaiEstimasi > 0 && (
+                            <div className="mt-1 text-[11px] font-extrabold text-emerald-700">
+                              {formatRupiah(item.nilaiEstimasi)}
+                            </div>
+                          )}
+                        </td>
+                        <td className="py-3.5 px-3">
+                          <div className="font-semibold text-slate-800 line-clamp-2" title={item.title}>
+                            {item.title}
+                          </div>
+                          <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                            <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-black ${getCategoryBadge(item.category)}`}>
+                              {item.category}
+                            </span>
+                            <span className="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-600">
+                              Target: {item.periode}
+                            </span>
+                          </div>
+                        </td>
+                        <td className="py-3.5 px-3">
+                          <div className="flex items-center justify-between text-[11px] font-bold mb-1">
+                            <span className="text-slate-600 truncate max-w-[120px]" title={item.stageInfo.fullTitle}>
+                              {item.stageInfo.shortLabel}
+                            </span>
+                            <span className="text-sky-700 font-extrabold">
+                              {item.stageInfo.cumulativePct}%
+                            </span>
+                          </div>
+                          <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
+                            <div
+                              className="bg-gradient-to-r from-sky-500 to-indigo-600 h-2 rounded-full transition-all duration-300"
+                              style={{ width: `${item.stageInfo.cumulativePct}%` }}
+                            />
+                          </div>
+                        </td>
+                        <td className="py-3.5 px-3 text-center">
+                          <span className={`inline-flex items-center rounded-full border px-2.5 py-1 text-[10px] font-extrabold ${getStatusBadge(item.status)}`}>
+                            {item.status}
+                          </span>
+                        </td>
+                        <td className="py-3.5 px-3 text-center">
+                          <button
+                            type="button"
+                            onClick={() => setExpandedRowId(isExpanded ? null : item.id)}
+                            className="inline-flex items-center justify-center h-7 w-7 rounded-lg bg-slate-100 hover:bg-sky-100 text-slate-600 hover:text-sky-700 transition cursor-pointer"
+                            title={isExpanded ? 'Tutup Rincian' : 'Buka Rincian'}
+                          >
+                            {isExpanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+                          </button>
+                        </td>
+                      </tr>
+
+                      {/* Expandable Details Row */}
+                      {isExpanded && (
+                        <tr className="bg-sky-50/50">
+                          <td colSpan={7} className="p-4 border-t border-b border-sky-100">
+                            <div className="rounded-2xl border border-sky-200 bg-white p-4 space-y-3 shadow-2xs">
+                              <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+                                <span className="text-xs font-black text-slate-800 uppercase tracking-wide">
+                                  Rincian Lengkap Permasalahan BMN #{item.id}
+                                </span>
+                                <span className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full border ${getCategoryBadge(item.category)}`}>
+                                  Kategori: {item.category}
+                                </span>
+                              </div>
+
+                              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+                                <div>
+                                  <span className="font-bold text-slate-400 uppercase text-[10px]">Satker & Kode:</span>
+                                  <p className="font-extrabold text-slate-800 mt-0.5">{item.satker}</p>
+                                  <p className="text-slate-500 text-[11px] mt-0.5">Kode Satker: {item.kodeSatker || '-'}</p>
+                                </div>
+                                <div>
+                                  <span className="font-bold text-slate-400 uppercase text-[10px]">Nama Aset Terkait:</span>
+                                  <p className="font-extrabold text-slate-800 mt-0.5">{item.assetName}</p>
+                                  <p className="text-slate-500 text-[11px] mt-0.5">Kode Barang: {item.kodeBarang || '-'} | NUP: {item.nup || '-'}</p>
+                                </div>
+                                <div>
+                                  <span className="font-bold text-slate-400 uppercase text-[10px]">Nilai Perolehan Aset:</span>
+                                  <p className="font-extrabold text-emerald-700 mt-0.5">{formatRupiah(item.nilaiEstimasi)}</p>
+                                  <p className="text-slate-500 text-[11px] mt-0.5">Target: {item.periode}</p>
+                                </div>
+                              </div>
+
+                              <div>
+                                <span className="font-bold text-slate-400 uppercase text-[10px]">Deskripsi Kasus & Catatan Temuan:</span>
+                                <div className="mt-1 p-3 rounded-xl bg-slate-50 border border-slate-100 text-slate-700 text-xs leading-relaxed">
+                                  {item.deskripsiMasalah || item.title || 'Tidak ada uraian catatan tambahan.'}
+                                </div>
+                              </div>
+
+                              <div className="pt-1">
+                                <span className="font-bold text-slate-400 uppercase text-[10px]">Tahapan Penanganan Saat Ini:</span>
+                                <div className="mt-1 flex items-center gap-2">
+                                  <div className="h-6 w-6 rounded-full bg-sky-600 text-white font-black text-xs grid place-items-center">
+                                    {item.stageInfo.stageNumber}
+                                  </div>
+                                  <span className="font-bold text-slate-800 text-xs">
+                                    {item.stageInfo.displayLabel}
+                                  </span>
+                                </div>
+                              </div>
+                            </div>
+                          </td>
+                        </tr>
+                      )}
+                    </React.Fragment>
+                  );
+                })
+              ) : (
+                <tr>
+                  <td colSpan={7} className="py-10 text-center text-slate-400">
+                    <div className="flex flex-col items-center justify-center gap-2">
+                      <Inbox className="h-8 w-8 text-slate-300" />
+                      <span className="font-semibold text-sm">Tidak ada data permasalahan yang cocok dengan filter</span>
+                      <p className="text-xs text-slate-400 max-w-sm">
+                        Coba ubah kata kunci pencarian atau reset Slicer Kategori & Satker.
+                      </p>
+                    </div>
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+
+        {/* Table Footer with Pagination */}
+        <div className="mt-5 flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-slate-100 pt-4 text-xs font-semibold text-slate-600">
+          <div>
+            Menampilkan{' '}
+            <span className="font-extrabold text-slate-900">
+              {totalTableItems === 0 ? 0 : (tablePage - 1) * tablePageSize + 1}
+            </span>{' '}
+            sampai{' '}
+            <span className="font-extrabold text-slate-900">
+              {Math.min(tablePage * tablePageSize, totalTableItems)}
+            </span>{' '}
+            dari{' '}
+            <span className="font-extrabold text-slate-900">{totalTableItems}</span> permasalahan BMN
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              disabled={tablePage <= 1}
+              onClick={() => setTablePage((p) => Math.max(1, p - 1))}
+              className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer shadow-2xs"
+            >
+              <ChevronLeft className="h-3.5 w-3.5" /> Sebelumnya
+            </button>
+
+            <span className="px-3 py-1 text-xs font-bold text-slate-500">
+              Halaman <span className="font-extrabold text-slate-900">{tablePage}</span> dari{' '}
+              <span className="font-extrabold text-slate-900">{totalPages}</span>
+            </span>
+
+            <button
+              type="button"
+              disabled={tablePage >= totalPages}
+              onClick={() => setTablePage((p) => Math.min(totalPages, p + 1))}
+              className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer shadow-2xs"
+            >
+              Berikutnya <ChevronRight className="h-3.5 w-3.5" />
+            </button>
           </div>
         </div>
       </div>
