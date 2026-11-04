@@ -22,10 +22,10 @@ echo "DATABASE_URL terdeteksi. Memulai restore ke PostgreSQL development..."
 
 if [ -f "backup.sql" ]; then
   echo "Menjalankan psql restore dari backup.sql..."
-  docker run --rm --network host -v "$APP_DIR/backup.sql:/backup.sql" postgres:16-alpine sh -c 'psql "$DATABASE_URL" -f /backup.sql || true'
+  docker run --rm --network host -e DATABASE_URL="$DATABASE_URL" -v "$APP_DIR/backup.sql:/backup.sql" postgres:16-alpine psql "$DATABASE_URL" -f /backup.sql
   
   echo "Verifikasi jumlah data hasil restore:"
-  docker run --rm --network host postgres:16-alpine sh -c 'psql "$DATABASE_URL" -c "SELECT count(*) as total_issues FROM asset_issues; SELECT count(*) as total_assets FROM assets;"'
+  docker run --rm --network host -e DATABASE_URL="$DATABASE_URL" postgres:16-alpine psql "$DATABASE_URL" -c "SELECT count(*) as total_issues FROM asset_issues; SELECT count(*) as total_assets FROM assets;"
   
   rm -f "$APP_DIR/backup.sql"
   echo "Backup.sql sementara berhasil dibersihkan."
