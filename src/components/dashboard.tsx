@@ -40,6 +40,7 @@ import { UserRoleManager } from './user-role-manager';
 import { BmnManager } from './bmn/bmn-manager';
 import { matchesUniversityScope } from '@/lib/satker-utils';
 import { OFFICIAL_SATKER_LIST } from '@/lib/satker-data';
+import { DashboardUniversityFilter } from './dashboard-university-filter';
 import { VerificationCenter } from './verification-center';
 import { BulkAssetUploader } from './bulk-asset-uploader';
 import { ReportsManager } from './reports-manager';
@@ -586,18 +587,10 @@ export function Dashboard({
               </p>
             </div>
             {canViewAll ? (
-              <select
+              <DashboardUniversityFilter
                 value={selectedUniversity}
-                onChange={(event) => setSelectedUniversity(event.target.value)}
-                className="min-w-64 rounded-2xl border border-border bg-gray-50 px-4 py-2.5 text-sm font-medium text-foreground outline-none transition-all duration-200 focus:border-primary focus:bg-white cursor-pointer"
-              >
-                <option value="">Semua Universitas / LLDIKTI (Global)</option>
-                {universityOptions.map((name) => (
-                  <option key={name} value={name}>
-                    {name}
-                  </option>
-                ))}
-              </select>
+                onChange={(val) => setSelectedUniversity(val)}
+              />
             ) : (
               <div className="inline-flex items-center gap-2.5 rounded-2xl bg-slate-100/90 border border-slate-200 px-4 py-2.5 text-sm font-extrabold text-slate-800 shadow-2xs select-none">
                 <Building2 className="h-4.5 w-4.5 text-primary shrink-0" />
