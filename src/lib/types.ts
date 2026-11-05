@@ -250,6 +250,7 @@ export type AssetIssue = {
   pic_satker?: string | null;
   pic_biro_bmn?: string | null;
   aktivitas_rapat?: string | null;
+  periode?: string | null;
 };
 
 export type ProgressDocumentItem = {

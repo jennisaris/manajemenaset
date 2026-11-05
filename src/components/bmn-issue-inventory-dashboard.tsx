@@ -24,6 +24,7 @@ import {
   Coins,
   MapPin,
   ExternalLink,
+  TrendingUp,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -177,24 +178,22 @@ export function BmnIssueInventoryDashboard({
       const satkerType = (iss.jenis_satker as SatkerType) || classifySatkerType(satkerName);
       const category = (iss.kategori_kasus as IssueCategoryType) || classifyIssueCategory(iss.issue_title, iss.issue_type);
 
-      // Periode mapping dari data riil issue
+      // Periode mapping dari data riil issue (prioritas kolom periode riil dari database)
       let periode: PeriodeType = 'Proses';
-      if (iss.status === 'selesai') {
+      const rawPeriode = String((iss as any).periode || iss.source_data?.Periode || '').trim().toUpperCase();
+      if (rawPeriode === '2025') {
         periode = '2025';
-      } else if (iss.priority === 'tinggi' || iss.priority === 'mendesak') {
+      } else if (rawPeriode === 'SMT I' || rawPeriode === 'SMT 1') {
         periode = 'SMT I';
-      } else if (iss.priority === 'sedang') {
+      } else if (rawPeriode === 'SMT II' || rawPeriode === 'SMT 2') {
         periode = 'SMT II';
+      } else {
+        periode = 'Proses';
       }
 
-      // Status mapping
-      let status: ResolutionStatus = 'Belum Selesai';
-      const rawStatus = (iss.status || '').toLowerCase().trim();
-      if (rawStatus === 'selesai') {
-        status = 'Selesai';
-      } else if (rawStatus === 'proses' || rawStatus === 'sedang_ditindaklanjuti' || rawStatus === 'identifikasi_masalah') {
-        status = 'Proses';
-      }
+      // Status mapping: Selesai jika target periode ada (2025, SMT I, SMT II); Proses jika blank
+      const isSelesai = (periode === '2025' || periode === 'SMT I' || periode === 'SMT II');
+      const status: ResolutionStatus = isSelesai ? 'Selesai' : 'Proses';
 
       const stageInfo = getIssueStageInfo(iss.status);
 
@@ -244,6 +243,51 @@ export function BmnIssueInventoryDashboard({
 
   const totalIssueCount = filteredItems.length;
 
+  const selesaiCount = useMemo(() => {
+    return filteredItems.filter((i) => i.status === 'Selesai').length;
+  }, [filteredItems]);
+
+  const prosesCount = useMemo(() => {
+    return filteredItems.filter((i) => i.status === 'Proses').length;
+  }, [filteredItems]);
+
+  const rataRataProgres = useMemo(() => {
+    if (totalIssueCount === 0) return '0%';
+    const pct = (selesaiCount / totalIssueCount) * 100;
+    return `${pct.toFixed(2).replace('.', ',')}%`;
+  }, [selesaiCount, totalIssueCount]);
+
+  const penyelesaian2026 = useMemo(() => {
+    const smt1 = filteredItems.filter((i) => i.periode === 'SMT I').length;
+    const smt2 = filteredItems.filter((i) => i.periode === 'SMT II').length;
+    return {
+      total: smt1 + smt2,
+      smt1,
+      smt2,
+    };
+  }, [filteredItems]);
+
+  // Status per Kategori Kasus (Stacked bar: Sengketa, Perkara Hukum, Administrasi)
+  const statusPerKategoriData = useMemo(() => {
+    const cats: IssueCategoryType[] = ['Sengketa', 'Perkara Hukum', 'Administrasi'];
+    return cats.map((cat) => {
+      const items = filteredItems.filter((i) => i.category === cat);
+      const total = items.length;
+      const selesai = items.filter((i) => i.status === 'Selesai').length;
+      const proses = items.filter((i) => i.status === 'Proses').length;
+      const selesaiPct = total > 0 ? Math.round((selesai / total) * 100) : 0;
+      const prosesPct = total > 0 ? Math.round((proses / total) * 100) : 0;
+      return {
+        category: cat,
+        total,
+        selesai,
+        proses,
+        selesaiPct,
+        prosesPct,
+      };
+    });
+  }, [filteredItems]);
+
   // 2. Jenis Satker / Instansi Data
   const jenisSatkerData = useMemo(() => {
     const counts: Record<SatkerType, number> = {
@@ -281,9 +325,9 @@ export function BmnIssueInventoryDashboard({
       }
     });
     return [
-      { name: 'SMT II', count: counts['SMT II'], fill: '#1e40af' },
-      { name: 'SMT I', count: counts['SMT I'], fill: '#2563eb' },
-      { name: '2025', count: counts['2025'], fill: '#3b82f6' },
+      { name: 'SMT II', count: counts['SMT II'], fill: '#38bdf8' },
+      { name: 'SMT I', count: counts['SMT I'], fill: '#0284c7' },
+      { name: '2025', count: counts['2025'], fill: '#0369a1' },
       { name: 'Proses', count: counts.Proses, fill: '#f59e0b' },
     ];
   }, [filteredItems]);
@@ -301,28 +345,28 @@ export function BmnIssueInventoryDashboard({
       }
     });
     return [
-      { name: 'Administrasi', count: counts.Administrasi, fill: '#16a34a' },
-      { name: 'Perkara Hukum', count: counts['Perkara Hukum'], fill: '#dc2626' },
-      { name: 'Sengketa', count: counts.Sengketa, fill: '#ea580c' },
+      { name: 'Administrasi', count: counts.Administrasi, fill: '#84cc16' },
+      { name: 'Perkara Hukum', count: counts['Perkara Hukum'], fill: '#e11d48' },
+      { name: 'Sengketa', count: counts.Sengketa, fill: '#06b6d4' },
     ];
   }, [filteredItems]);
 
-  // 5. Status Penyelesaian Kasus Data (Pie/Donut)
+  // 5. Status Penyelesaian Kasus Data (Pie/Donut: Selesai vs Proses)
   const statusPenyelesaianData = useMemo(() => {
-    const counts: Record<ResolutionStatus, number> = {
-      'Belum Selesai': 0,
+    const counts = {
       Proses: 0,
       Selesai: 0,
     };
     filteredItems.forEach((item) => {
-      if (counts[item.status] !== undefined) {
-        counts[item.status]++;
+      if (item.status === 'Selesai') {
+        counts.Selesai++;
+      } else {
+        counts.Proses++;
       }
     });
     return [
-      { name: 'Belum Selesai', value: counts['Belum Selesai'], fill: '#64748b' },
-      { name: 'Proses', value: counts.Proses, fill: '#f59e0b' },
-      { name: 'Selesai', value: counts.Selesai, fill: '#10b981' },
+      { name: 'Selesai', value: counts.Selesai, fill: '#f59e0b' },
+      { name: 'Proses', value: counts.Proses, fill: '#ea580c' },
     ].filter((item) => item.value > 0);
   }, [filteredItems]);
 
@@ -565,412 +609,414 @@ export function BmnIssueInventoryDashboard({
         </div>
       )}
 
-      {/* 2. Top Row: 2 Scorecards Kiri + Bar Jenis Satker + Bar Periode Penyelesaian */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        {/* Left Column (2 Cols on lg): 2 Stacked KPI Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-4 lg:col-span-2">
-          {/* Card 1: Total Satker/Instansi */}
-          <div className="flex flex-col justify-between rounded-2xl border border-sky-100 bg-white p-5 shadow-xs hover:border-sky-300 transition">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-black uppercase tracking-wider text-slate-500">
-                Total Satker
-              </span>
-              <div className="grid h-8 w-8 place-items-center rounded-xl bg-sky-50 text-sky-700 border border-sky-100">
-                <Building2 className="h-4 w-4" />
-              </div>
+      {/* 2. Top Row: 6 KPI Scorecards (100% Identik dengan Referensi Power BI) */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+        {/* Card 1: Total Satker/Instansi */}
+        <div className="flex flex-col justify-between rounded-2xl border border-sky-100 bg-white p-4 shadow-xs hover:border-sky-300 transition">
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-black uppercase tracking-wider text-slate-500">
+              Total Satker
+            </span>
+            <div className="grid h-7 w-7 place-items-center rounded-lg bg-sky-50 text-sky-700 border border-sky-100">
+              <Building2 className="h-3.5 w-3.5" />
             </div>
-            <div className="my-3">
-              <div className="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight">
-                {nf.format(totalSatkerCount)}
-              </div>
-            </div>
-            <p className="text-[11px] font-semibold text-slate-500">
-              Satker dengan kasus aktif
-            </p>
           </div>
-
-          {/* Card 2: Total Permasalahan */}
-          <div className="flex flex-col justify-between rounded-2xl border border-sky-100 bg-white p-5 shadow-xs hover:border-sky-300 transition">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-black uppercase tracking-wider text-slate-500">
-                Permasalahan
-              </span>
-              <div className="grid h-8 w-8 place-items-center rounded-xl bg-rose-50 text-rose-700 border border-rose-100">
-                <AlertTriangle className="h-4 w-4" />
-              </div>
+          <div className="my-2">
+            <div className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
+              {nf.format(totalSatkerCount)}
             </div>
-            <div className="my-3">
-              <div className="text-3xl sm:text-4xl font-black text-rose-600 tracking-tight">
-                {nf.format(totalIssueCount)}
-              </div>
-            </div>
-            <p className="text-[11px] font-semibold text-slate-500">
-              Total kasus dalam filter
-            </p>
           </div>
+          <p className="text-[10px] font-semibold text-slate-500 truncate">
+            Satker / Instansi
+          </p>
         </div>
 
-        {/* Top Col 2 (5 Cols on lg): Bar Jenis Satker */}
-        <div className="rounded-2xl border border-sky-100 bg-white p-5 shadow-xs lg:col-span-5 flex flex-col justify-between">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-3 mb-2">
-            <div className="flex items-center gap-2">
-              <div className="grid h-7 w-7 place-items-center rounded-lg bg-sky-50 text-sky-600">
-                <Building2 className="h-4 w-4" />
-              </div>
-              <h3 className="text-sm font-extrabold text-slate-900">Jenis Satker / Instansi</h3>
+        {/* Card 2: Total Permasalahan */}
+        <div className="flex flex-col justify-between rounded-2xl border border-sky-100 bg-white p-4 shadow-xs hover:border-sky-300 transition">
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-black uppercase tracking-wider text-slate-500">
+              Permasalahan
+            </span>
+            <div className="grid h-7 w-7 place-items-center rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-100">
+              <AlertTriangle className="h-3.5 w-3.5" />
             </div>
-            <span className="text-xs font-bold text-slate-400">Total Kasus</span>
           </div>
-
-          <div className="h-56 w-full pt-1">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart
-                layout="vertical"
-                data={jenisSatkerData}
-                margin={{ top: 10, right: 35, left: 25, bottom: 5 }}
-              >
-                <XAxis
-                  type="number"
-                  tick={{ fill: '#64748b', fontSize: 10, fontWeight: 600 }}
-                  tickLine={false}
-                  axisLine={{ stroke: '#cbd5e1' }}
-                  allowDecimals={false}
-                />
-                <YAxis
-                  type="category"
-                  dataKey="name"
-                  tick={{ fill: '#334155', fontSize: 11, fontWeight: 700 }}
-                  tickLine={false}
-                  axisLine={false}
-                />
-                <Tooltip
-                  formatter={(val: any) => [`${nf.format(Number(val))} Kasus`, 'Jumlah']}
-                  contentStyle={{
-                    backgroundColor: '#ffffff',
-                    borderRadius: '12px',
-                    borderColor: '#cbd5e1',
-                    fontSize: '12px',
-                    fontWeight: 700,
-                    boxShadow: '0 8px 24px rgba(0,0,0,0.08)',
-                  }}
-                />
-                <Bar dataKey="count" radius={[0, 6, 6, 0]} maxBarSize={28}>
-                  <LabelList dataKey="count" position="right" fill="#0f172a" fontSize={11} fontWeight={800} />
-                  {jenisSatkerData.map((entry, index) => (
-                    <Cell key={`js-${index}`} fill={entry.fill} />
-                  ))}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
+          <div className="my-2">
+            <div className="text-2xl sm:text-3xl font-black text-indigo-700 tracking-tight">
+              {nf.format(totalIssueCount)}
+            </div>
           </div>
+          <p className="text-[10px] font-semibold text-slate-500 truncate">
+            Total kasus terdata
+          </p>
         </div>
 
-        {/* Top Col 3 (5 Cols on lg): Bar Periode Penyelesaian */}
-        <div className="rounded-2xl border border-sky-100 bg-white p-5 shadow-xs lg:col-span-5 flex flex-col justify-between">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-3 mb-2">
-            <div className="flex items-center gap-2">
-              <div className="grid h-7 w-7 place-items-center rounded-lg bg-indigo-50 text-indigo-600">
-                <Calendar className="h-4 w-4" />
-              </div>
-              <h3 className="text-sm font-extrabold text-slate-900">Periode Penyelesaian</h3>
+        {/* Card 3: Selesai */}
+        <div className="flex flex-col justify-between rounded-2xl border border-emerald-100 bg-white p-4 shadow-xs hover:border-emerald-300 transition">
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-black uppercase tracking-wider text-emerald-600">
+              Selesai
+            </span>
+            <div className="grid h-7 w-7 place-items-center rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-100">
+              <CheckCircle2 className="h-3.5 w-3.5" />
             </div>
-            <span className="text-xs font-bold text-slate-400">Target Tindak Lanjut</span>
           </div>
+          <div className="my-2">
+            <div className="text-2xl sm:text-3xl font-black text-emerald-600 tracking-tight">
+              {nf.format(selesaiCount)}
+            </div>
+          </div>
+          <p className="text-[10px] font-semibold text-slate-500 truncate">
+            Tuntas / Target Selesai
+          </p>
+        </div>
 
-          <div className="h-56 w-full pt-1">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart
-                layout="vertical"
-                data={periodeData}
-                margin={{ top: 10, right: 35, left: 15, bottom: 5 }}
-              >
-                <XAxis
-                  type="number"
-                  tick={{ fill: '#64748b', fontSize: 10, fontWeight: 600 }}
-                  tickLine={false}
-                  axisLine={{ stroke: '#cbd5e1' }}
-                  allowDecimals={false}
-                />
-                <YAxis
-                  type="category"
-                  dataKey="name"
-                  tick={{ fill: '#334155', fontSize: 11, fontWeight: 700 }}
-                  tickLine={false}
-                  axisLine={false}
-                />
-                <Tooltip
-                  formatter={(val: any) => [`${nf.format(Number(val))} Kasus`, 'Jumlah']}
-                  contentStyle={{
-                    backgroundColor: '#ffffff',
-                    borderRadius: '12px',
-                    borderColor: '#cbd5e1',
-                    fontSize: '12px',
-                    fontWeight: 700,
-                    boxShadow: '0 8px 24px rgba(0,0,0,0.08)',
-                  }}
-                />
-                <Bar dataKey="count" radius={[0, 6, 6, 0]} maxBarSize={28}>
-                  <LabelList dataKey="count" position="right" fill="#0f172a" fontSize={11} fontWeight={800} />
-                  {periodeData.map((entry, index) => (
-                    <Cell key={`per-${index}`} fill={entry.fill} />
-                  ))}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
+        {/* Card 4: Dalam Proses */}
+        <div className="flex flex-col justify-between rounded-2xl border border-amber-100 bg-white p-4 shadow-xs hover:border-amber-300 transition">
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-black uppercase tracking-wider text-amber-600">
+              Dalam Proses
+            </span>
+            <div className="grid h-7 w-7 place-items-center rounded-lg bg-amber-50 text-amber-700 border border-amber-100">
+              <RotateCcw className="h-3.5 w-3.5" />
+            </div>
           </div>
+          <div className="my-2">
+            <div className="text-2xl sm:text-3xl font-black text-amber-600 tracking-tight">
+              {nf.format(prosesCount)}
+            </div>
+          </div>
+          <p className="text-[10px] font-semibold text-slate-500 truncate">
+            Sedang ditindaklanjuti
+          </p>
+        </div>
+
+        {/* Card 5: Rata-Rata Progres */}
+        <div className="flex flex-col justify-between rounded-2xl border border-sky-100 bg-white p-4 shadow-xs hover:border-sky-300 transition">
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-black uppercase tracking-wider text-sky-700">
+              Rata-Rata Progres
+            </span>
+            <div className="grid h-7 w-7 place-items-center rounded-lg bg-sky-50 text-sky-700 border border-sky-100">
+              <TrendingUp className="h-3.5 w-3.5" />
+            </div>
+          </div>
+          <div className="my-2">
+            <div className="text-2xl sm:text-3xl font-black text-sky-700 tracking-tight">
+              {rataRataProgres}
+            </div>
+          </div>
+          <p className="text-[10px] font-semibold text-slate-500 truncate">
+            Persentase penyelesaian
+          </p>
+        </div>
+
+        {/* Card 6: Penyelesaian Tahun 2026 */}
+        <div className="flex flex-col justify-between rounded-2xl border border-indigo-100 bg-white p-4 shadow-xs hover:border-indigo-300 transition">
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-black uppercase tracking-wider text-indigo-700">
+              Tahun 2026
+            </span>
+            <div className="grid h-7 w-7 place-items-center rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-100">
+              <Calendar className="h-3.5 w-3.5" />
+            </div>
+          </div>
+          <div className="my-2">
+            <div className="text-2xl sm:text-3xl font-black text-indigo-900 tracking-tight">
+              {nf.format(penyelesaian2026.total)} <span className="text-xs font-bold text-slate-400">Kasus</span>
+            </div>
+          </div>
+          <p className="text-[10px] font-extrabold text-indigo-600 truncate">
+            SMT I: {penyelesaian2026.smt1} | SMT II: {penyelesaian2026.smt2}
+          </p>
         </div>
       </div>
 
-      {/* 3. Middle Row: Kategori Kasus Bar + Status Donut + 2 Slicers */}
+      {/* 3. Middle Section: Charts & Slicers (Layout 3 Kolom Responsif) */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        {/* Bottom Col 1 (3 Cols on lg): Bar Kategori Kasus (3 Kategori Resmi) */}
-        <div className="rounded-2xl border border-sky-100 bg-white p-5 shadow-xs lg:col-span-3 flex flex-col justify-between">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-3 mb-2">
-            <div className="flex items-center gap-2">
-              <div className="grid h-7 w-7 place-items-center rounded-lg bg-rose-50 text-rose-600">
-                <ShieldAlert className="h-4 w-4" />
+        {/* Kolom Kiri (4 cols): Kategori Kasus & Status per Kategori Kasus */}
+        <div className="flex flex-col gap-4 lg:col-span-4">
+          {/* Card: Bar Kategori Kasus */}
+          <div className="rounded-2xl border border-sky-100 bg-white p-4 shadow-xs flex flex-col justify-between">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-2 mb-2">
+              <div className="flex items-center gap-2">
+                <div className="grid h-6 w-6 place-items-center rounded-lg bg-rose-50 text-rose-600">
+                  <ShieldAlert className="h-3.5 w-3.5" />
+                </div>
+                <h3 className="text-xs font-extrabold text-slate-900">Kategori Kasus</h3>
               </div>
-              <h3 className="text-sm font-extrabold text-slate-900">Kategori Kasus</h3>
+              <span className="text-[10px] font-bold text-slate-400">Kasus</span>
             </div>
-          </div>
-
-          <div className="h-60 w-full pt-1">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={kategoriKasusData} margin={{ top: 20, right: 10, left: -25, bottom: 25 }}>
-                <XAxis
-                  dataKey="name"
-                  tick={{ fill: '#334155', fontSize: 10, fontWeight: 700 }}
-                  interval={0}
-                  tickLine={false}
-                  axisLine={{ stroke: '#cbd5e1' }}
-                />
-                <YAxis
-                  tick={{ fill: '#64748b', fontSize: 9, fontWeight: 600 }}
-                  tickLine={false}
-                  axisLine={false}
-                  allowDecimals={false}
-                />
-                <Tooltip
-                  formatter={(val: any) => [`${nf.format(Number(val))} Kasus`, 'Jumlah']}
-                  contentStyle={{
-                    backgroundColor: '#ffffff',
-                    borderRadius: '12px',
-                    borderColor: '#cbd5e1',
-                    fontSize: '11px',
-                    fontWeight: 700,
-                  }}
-                />
-                <Bar dataKey="count" radius={[6, 6, 0, 0]} maxBarSize={40}>
-                  <LabelList dataKey="count" position="top" fill="#0f172a" fontSize={11} fontWeight={800} />
-                  {kategoriKasusData.map((entry, index) => (
-                    <Cell key={`cat-${index}`} fill={entry.fill} />
-                  ))}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-
-        {/* Bottom Col 2 (3 Cols on lg): Status Penyelesaian Kasus Donut */}
-        <div className="rounded-2xl border border-sky-100 bg-white p-5 shadow-xs lg:col-span-3 flex flex-col justify-between">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-3 mb-2">
-            <div className="flex items-center gap-2">
-              <div className="grid h-7 w-7 place-items-center rounded-lg bg-emerald-50 text-emerald-600">
-                <CheckCircle2 className="h-4 w-4" />
-              </div>
-              <h3 className="text-sm font-extrabold text-slate-900">Status Penyelesaian</h3>
-            </div>
-            {filteredItems.length > 0 && (
-              <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-[10px] font-black text-emerald-700">
-                Rata-rata: {Math.round(filteredItems.reduce((sum, item) => sum + item.stageInfo.cumulativePct, 0) / filteredItems.length)}%
-              </span>
-            )}
-          </div>
-
-          <div className="h-44 w-full">
-            {statusPenyelesaianData.length > 0 ? (
+            <div className="h-44 w-full">
               <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={statusPenyelesaianData}
-                    cx="50%"
-                    cy="50%"
-                    innerRadius={36}
-                    outerRadius={68}
-                    paddingAngle={3}
-                    dataKey="value"
-                    label={({ value }) => `${nf.format(value)}`}
-                  >
-                    {statusPenyelesaianData.map((entry, index) => (
-                      <Cell key={`pie-${index}`} fill={entry.fill} />
-                    ))}
-                  </Pie>
+                <BarChart data={kategoriKasusData} margin={{ top: 15, right: 10, left: -25, bottom: 5 }}>
+                  <XAxis dataKey="name" tick={{ fill: '#334155', fontSize: 10, fontWeight: 700 }} tickLine={false} axisLine={{ stroke: '#cbd5e1' }} />
+                  <YAxis tick={{ fill: '#64748b', fontSize: 9, fontWeight: 600 }} tickLine={false} axisLine={false} allowDecimals={false} />
                   <Tooltip
-                    formatter={(val: any) => [`${nf.format(Number(val))} Kasus`, 'Status']}
-                    contentStyle={{
-                      backgroundColor: '#ffffff',
-                      borderRadius: '12px',
-                      borderColor: '#cbd5e1',
-                      fontSize: '11px',
-                      fontWeight: 700,
-                    }}
+                    formatter={(val: any) => [`${nf.format(Number(val))} Kasus`, 'Jumlah']}
+                    contentStyle={{ backgroundColor: '#ffffff', borderRadius: '12px', borderColor: '#cbd5e1', fontSize: '11px', fontWeight: 700 }}
                   />
-                </PieChart>
+                  <Bar dataKey="count" radius={[6, 6, 0, 0]} maxBarSize={36}>
+                    <LabelList dataKey="count" position="top" fill="#0f172a" fontSize={11} fontWeight={800} />
+                    {kategoriKasusData.map((entry, index) => (
+                      <Cell key={`cat-${index}`} fill={entry.fill} />
+                    ))}
+                  </Bar>
+                </BarChart>
               </ResponsiveContainer>
-            ) : (
-              <div className="h-full flex flex-col items-center justify-center text-xs text-slate-400 font-semibold">
-                <span>Tidak ada kasus aktif</span>
-              </div>
-            )}
+            </div>
           </div>
 
-          {/* Legend Items */}
-          <div className="mt-2 flex flex-wrap items-center justify-center gap-2 pt-2 border-t border-slate-100 text-[10px] font-bold text-slate-600">
-            <span className="inline-flex items-center gap-1">
-              <span className="h-2 w-2 rounded-full bg-slate-500" /> Belum Selesai (5-15%)
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <span className="h-2 w-2 rounded-full bg-amber-500" /> Proses Penanganan (35-95%)
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <span className="h-2 w-2 rounded-full bg-emerald-500" /> Selesai Tuntas (100%)
-            </span>
+          {/* Card: Stacked Bar Status per Kategori Kasus */}
+          <div className="rounded-2xl border border-sky-100 bg-white p-4 shadow-xs flex flex-col justify-between">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-2 mb-2">
+              <h3 className="text-xs font-extrabold text-slate-900">Status per Kategori Kasus</h3>
+              <div className="flex items-center gap-2 text-[10px] font-bold">
+                <span className="inline-flex items-center gap-1 text-amber-600">
+                  <span className="h-2 w-2 rounded-full bg-amber-500" /> Proses
+                </span>
+                <span className="inline-flex items-center gap-1 text-emerald-600">
+                  <span className="h-2 w-2 rounded-full bg-emerald-500" /> Selesai
+                </span>
+              </div>
+            </div>
+            <div className="space-y-3 pt-1">
+              {statusPerKategoriData.map((item) => (
+                <div key={item.category} className="space-y-1">
+                  <div className="flex items-center justify-between text-[11px] font-extrabold text-slate-700">
+                    <span>{item.category}</span>
+                    <span className="text-[10px] text-slate-400">Total: {item.total}</span>
+                  </div>
+                  <div className="h-6 w-full flex overflow-hidden rounded-lg bg-slate-100 text-[10px] font-black text-white">
+                    {item.proses > 0 && (
+                      <div
+                        style={{ width: `${item.prosesPct}%` }}
+                        className="bg-amber-500 flex items-center justify-center transition-all duration-300"
+                        title={`Proses: ${item.proses} (${item.prosesPct}%)`}
+                      >
+                        {item.proses} ({item.prosesPct}%)
+                      </div>
+                    )}
+                    {item.selesai > 0 && (
+                      <div
+                        style={{ width: `${item.selesaiPct}%` }}
+                        className="bg-emerald-600 flex items-center justify-center transition-all duration-300"
+                        title={`Selesai: ${item.selesai} (${item.selesaiPct}%)`}
+                      >
+                        {item.selesai} ({item.selesaiPct}%)
+                      </div>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
 
-        {/* Bottom Col 3 (3 Cols on lg): Interactive Slicer Kategori Kasus (3 Kategori) */}
-        <div className="rounded-2xl border border-sky-100 bg-white p-5 shadow-xs lg:col-span-3 flex flex-col justify-between">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-3 mb-2">
-            <div className="flex items-center gap-1.5">
-              <Filter className="h-3.5 w-3.5 text-sky-600" />
-              <h3 className="text-sm font-extrabold text-slate-900">Slicer: Kategori</h3>
+        {/* Kolom Tengah (4 cols): Jenis Satker & Periode Penyelesaian */}
+        <div className="flex flex-col gap-4 lg:col-span-4">
+          {/* Card: Jenis Satker / Instansi */}
+          <div className="rounded-2xl border border-sky-100 bg-white p-4 shadow-xs flex flex-col justify-between">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-2 mb-2">
+              <div className="flex items-center gap-2">
+                <div className="grid h-6 w-6 place-items-center rounded-lg bg-sky-50 text-sky-600">
+                  <Building2 className="h-3.5 w-3.5" />
+                </div>
+                <h3 className="text-xs font-extrabold text-slate-900">Jenis Satker / Instansi</h3>
+              </div>
+              <span className="text-[10px] font-bold text-slate-400">Total Kasus</span>
             </div>
-            {selectedCategory !== 'all' && (
-              <button
-                type="button"
-                onClick={() => setSelectedCategory('all')}
-                className="text-[10px] font-bold text-sky-600 hover:text-sky-800 cursor-pointer"
-              >
-                Reset
-              </button>
-            )}
+            <div className="h-44 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart layout="vertical" data={jenisSatkerData} margin={{ top: 5, right: 30, left: 20, bottom: 0 }}>
+                  <XAxis type="number" tick={{ fill: '#64748b', fontSize: 9, fontWeight: 600 }} tickLine={false} axisLine={{ stroke: '#cbd5e1' }} allowDecimals={false} />
+                  <YAxis type="category" dataKey="name" tick={{ fill: '#334155', fontSize: 10, fontWeight: 700 }} tickLine={false} axisLine={false} />
+                  <Tooltip
+                    formatter={(val: any) => [`${nf.format(Number(val))} Kasus`, 'Jumlah']}
+                    contentStyle={{ backgroundColor: '#ffffff', borderRadius: '12px', borderColor: '#cbd5e1', fontSize: '11px', fontWeight: 700 }}
+                  />
+                  <Bar dataKey="count" radius={[0, 6, 6, 0]} maxBarSize={22}>
+                    <LabelList dataKey="count" position="right" fill="#0f172a" fontSize={10} fontWeight={800} />
+                    {jenisSatkerData.map((entry, index) => (
+                      <Cell key={`js-${index}`} fill={entry.fill} />
+                    ))}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
           </div>
 
-          <div className="space-y-1.5 max-h-56 overflow-y-auto pr-1">
-            <button
-              type="button"
-              onClick={() => setSelectedCategory('all')}
-              className={`w-full text-left rounded-xl px-3 py-2 text-xs font-bold transition flex items-center justify-between border ${
-                selectedCategory === 'all'
-                  ? 'bg-sky-50 border-sky-300 text-sky-900 shadow-2xs font-extrabold'
-                  : 'border-slate-100 bg-slate-50/60 text-slate-700 hover:bg-slate-100'
-              }`}
-            >
-              <span>Semua Kategori</span>
-              <span className="text-[10px] font-bold text-slate-400">({rawItems.length})</span>
-            </button>
+          {/* Card: Periode Penyelesaian */}
+          <div className="rounded-2xl border border-sky-100 bg-white p-4 shadow-xs flex flex-col justify-between">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-2 mb-2">
+              <div className="flex items-center gap-2">
+                <div className="grid h-6 w-6 place-items-center rounded-lg bg-indigo-50 text-indigo-600">
+                  <Calendar className="h-3.5 w-3.5" />
+                </div>
+                <h3 className="text-xs font-extrabold text-slate-900">Periode Penyelesaian</h3>
+              </div>
+              <span className="text-[10px] font-bold text-slate-400">Target Waktu</span>
+            </div>
+            <div className="h-44 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart layout="vertical" data={periodeData} margin={{ top: 5, right: 30, left: 15, bottom: 0 }}>
+                  <XAxis type="number" tick={{ fill: '#64748b', fontSize: 9, fontWeight: 600 }} tickLine={false} axisLine={{ stroke: '#cbd5e1' }} allowDecimals={false} />
+                  <YAxis type="category" dataKey="name" tick={{ fill: '#334155', fontSize: 10, fontWeight: 700 }} tickLine={false} axisLine={false} />
+                  <Tooltip
+                    formatter={(val: any) => [`${nf.format(Number(val))} Kasus`, 'Jumlah']}
+                    contentStyle={{ backgroundColor: '#ffffff', borderRadius: '12px', borderColor: '#cbd5e1', fontSize: '11px', fontWeight: 700 }}
+                  />
+                  <Bar dataKey="count" radius={[0, 6, 6, 0]} maxBarSize={22}>
+                    <LabelList dataKey="count" position="right" fill="#0f172a" fontSize={10} fontWeight={800} />
+                    {periodeData.map((entry, index) => (
+                      <Cell key={`per-${index}`} fill={entry.fill} />
+                    ))}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+        </div>
 
-            {categoryOptions.map((cat) => {
-              const isSelected = selectedCategory === cat.label;
-              return (
+        {/* Kolom Kanan (4 cols): Status Permasalahan Donut & Slicers */}
+        <div className="flex flex-col gap-4 lg:col-span-4">
+          {/* Card: Status Permasalahan Donut */}
+          <div className="rounded-2xl border border-sky-100 bg-white p-4 shadow-xs flex flex-col justify-between">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-2 mb-2">
+              <div className="flex items-center gap-2">
+                <div className="grid h-6 w-6 place-items-center rounded-lg bg-emerald-50 text-emerald-600">
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                </div>
+                <h3 className="text-xs font-extrabold text-slate-900">Status Permasalahan</h3>
+              </div>
+              <span className="text-[10px] font-black text-slate-500">
+                Total: {totalIssueCount}
+              </span>
+            </div>
+            <div className="h-36 w-full">
+              {statusPenyelesaianData.length > 0 ? (
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie
+                      data={statusPenyelesaianData}
+                      cx="50%"
+                      cy="50%"
+                      innerRadius={32}
+                      outerRadius={56}
+                      paddingAngle={3}
+                      dataKey="value"
+                      label={({ name, percent }) => `${name} ${((percent || 0) * 100).toFixed(0)}%`}
+                    >
+                      {statusPenyelesaianData.map((entry, index) => (
+                        <Cell key={`pie-${index}`} fill={entry.fill} />
+                      ))}
+                    </Pie>
+                    <Tooltip
+                      formatter={(val: any) => [`${nf.format(Number(val))} Kasus`, 'Status']}
+                      contentStyle={{ backgroundColor: '#ffffff', borderRadius: '12px', borderColor: '#cbd5e1', fontSize: '11px', fontWeight: 700 }}
+                    />
+                  </PieChart>
+                </ResponsiveContainer>
+              ) : (
+                <div className="h-full flex flex-col items-center justify-center text-xs text-slate-400 font-semibold">
+                  <span>Tidak ada data</span>
+                </div>
+              )}
+            </div>
+            <div className="mt-1 flex items-center justify-center gap-4 text-[10px] font-black text-slate-600">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-full bg-amber-500" /> Selesai ({selesaiCount})
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-full bg-orange-600" /> Proses ({prosesCount})
+              </span>
+            </div>
+          </div>
+
+          {/* Slicers Container */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {/* Slicer Kategori Kasus */}
+            <div className="rounded-2xl border border-sky-100 bg-white p-3 shadow-xs flex flex-col justify-between">
+              <div className="flex items-center justify-between border-b border-slate-100 pb-1.5 mb-2">
+                <span className="text-[11px] font-extrabold text-slate-800">Kategori Kasus</span>
+                {selectedCategory !== 'all' && (
+                  <button type="button" onClick={() => setSelectedCategory('all')} className="text-[10px] font-bold text-sky-600 hover:underline cursor-pointer">
+                    Reset
+                  </button>
+                )}
+              </div>
+              <div className="space-y-1 max-h-36 overflow-y-auto pr-1">
                 <button
-                  key={cat.label}
                   type="button"
-                  onClick={() => handleSelectCategory(cat.label)}
-                  className={`w-full text-left rounded-xl px-3 py-2 text-xs transition flex items-center justify-between border ${
-                    isSelected
-                      ? 'bg-sky-500 text-white border-sky-600 shadow-2xs font-extrabold'
-                      : 'border-slate-100 bg-white text-slate-700 hover:bg-slate-50 font-semibold'
+                  onClick={() => setSelectedCategory('all')}
+                  className={`w-full text-left rounded-lg px-2 py-1 text-[11px] transition flex items-center justify-between cursor-pointer ${
+                    selectedCategory === 'all' ? 'bg-sky-500 text-white font-extrabold' : 'hover:bg-slate-50 text-slate-700 font-medium'
                   }`}
                 >
-                  <span className="truncate">{cat.label}</span>
-                  <span
-                    className={`ml-2 text-[10px] font-extrabold px-1.5 py-0.5 rounded-full ${
-                      isSelected ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500'
-                    }`}
-                  >
-                    {cat.count}
-                  </span>
+                  <span>Semua</span>
+                  <span className="text-[9px]">({rawItems.length})</span>
                 </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Bottom Col 4 (3 Cols on lg): Interactive Slicer Satker/Instansi */}
-        <div className="rounded-2xl border border-sky-100 bg-white p-5 shadow-xs lg:col-span-3 flex flex-col justify-between">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-3 mb-2">
-            <div className="flex items-center gap-1.5">
-              <ArrowUpDown className="h-3.5 w-3.5 text-sky-600" />
-              <h3 className="text-sm font-extrabold text-slate-900">Slicer: Satker</h3>
-            </div>
-            {selectedSatker !== 'all' && (
-              <button
-                type="button"
-                onClick={() => handleSelectSatker(selectedSatker)}
-                className="text-[10px] font-bold text-sky-600 hover:text-sky-800 cursor-pointer"
-              >
-                Reset
-              </button>
-            )}
-          </div>
-
-          {/* Quick Search */}
-          <div className="relative mb-2">
-            <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" />
-            <input
-              type="text"
-              value={satkerSearch}
-              onChange={(e) => setSatkerSearch(e.target.value)}
-              placeholder="Cari satker, Kode Satker (6 digit), atau kampus..."
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 py-1.5 pl-8 pr-3 text-xs font-semibold text-slate-800 placeholder-slate-400 outline-none focus:border-sky-500 focus:bg-white transition"
-            />
-          </div>
-
-          {/* Scrollable Satker List */}
-          <div className="space-y-1 max-h-48 overflow-y-auto pr-1">
-            <button
-              type="button"
-              onClick={() => handleSelectSatker('all')}
-              className={`w-full text-left rounded-lg px-2.5 py-1.5 text-xs transition flex items-center justify-between border ${
-                selectedSatker === 'all'
-                  ? 'bg-sky-50 border-sky-300 text-sky-900 font-extrabold'
-                  : 'border-transparent text-slate-600 hover:bg-slate-50 font-medium'
-              }`}
-            >
-              <span className="truncate">Semua Satker ({rawItems.length})</span>
-            </button>
-
-            {satkerOptions.length > 0 ? (
-              satkerOptions.map((s) => {
-                const isSelected = selectedSatker.toLowerCase() === s.name.toLowerCase();
-                return (
+                {categoryOptions.map((cat) => (
                   <button
-                    key={s.name}
+                    key={cat.label}
                     type="button"
-                    onClick={() => handleSelectSatker(s.name)}
-                    className={`w-full text-left rounded-lg px-2.5 py-1.5 text-xs transition flex items-center justify-between border ${
-                      isSelected
-                        ? 'bg-sky-500 text-white border-sky-600 font-extrabold shadow-2xs'
-                        : 'border-transparent text-slate-700 hover:bg-slate-50 font-semibold'
+                    onClick={() => handleSelectCategory(cat.label)}
+                    className={`w-full text-left rounded-lg px-2 py-1 text-[11px] transition flex items-center justify-between cursor-pointer ${
+                      selectedCategory === cat.label ? 'bg-sky-500 text-white font-extrabold' : 'hover:bg-slate-50 text-slate-700 font-medium'
                     }`}
                   >
-                    <span className="truncate">{s.name}</span>
-                    <span
-                      className={`ml-1.5 text-[10px] font-extrabold px-1.5 py-0.2 rounded-full ${
-                        isSelected ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500'
-                      }`}
-                    >
-                      {s.count}
-                    </span>
+                    <span className="truncate">{cat.label}</span>
+                    <span className="text-[9px] font-bold">({cat.count})</span>
                   </button>
-                );
-              })
-            ) : (
-              <div className="py-4 text-center text-xs text-slate-400">
-                Tidak ada data satker bermasalah
+                ))}
               </div>
-            )}
+            </div>
+
+            {/* Slicer Satker/Instansi */}
+            <div className="rounded-2xl border border-sky-100 bg-white p-3 shadow-xs flex flex-col justify-between">
+              <div className="flex items-center justify-between border-b border-slate-100 pb-1.5 mb-2">
+                <span className="text-[11px] font-extrabold text-slate-800">Satker/Instansi</span>
+                {selectedSatker !== 'all' && (
+                  <button type="button" onClick={() => setSelectedSatker('all')} className="text-[10px] font-bold text-sky-600 hover:underline cursor-pointer">
+                    Reset
+                  </button>
+                )}
+              </div>
+              <div className="mb-1.5">
+                <input
+                  type="text"
+                  value={satkerSearch}
+                  onChange={(e) => setSatkerSearch(e.target.value)}
+                  placeholder="Cari satker..."
+                  className="w-full rounded-md border border-slate-200 px-2 py-0.5 text-[10px] outline-none focus:border-sky-500"
+                />
+              </div>
+              <div className="space-y-0.5 max-h-28 overflow-y-auto pr-1">
+                <button
+                  type="button"
+                  onClick={() => handleSelectSatker('all')}
+                  className={`w-full text-left rounded-md px-1.5 py-0.5 text-[10px] transition flex items-center justify-between cursor-pointer ${
+                    selectedSatker === 'all' ? 'bg-sky-500 text-white font-bold' : 'hover:bg-slate-50 text-slate-700 font-medium'
+                  }`}
+                >
+                  <span className="truncate">Semua Satker</span>
+                  <span className="text-[9px]">({satkerOptions.length})</span>
+                </button>
+                {satkerOptions.map((opt) => (
+                  <button
+                    key={opt.name}
+                    type="button"
+                    onClick={() => handleSelectSatker(opt.name)}
+                    className={`w-full text-left rounded-md px-1.5 py-0.5 text-[10px] transition flex items-center justify-between cursor-pointer ${
+                      selectedSatker.toLowerCase() === opt.name.toLowerCase() ? 'bg-sky-500 text-white font-bold' : 'hover:bg-slate-50 text-slate-700'
+                    }`}
+                  >
+                    <span className="truncate max-w-[120px]">{opt.name}</span>
+                    <span className="text-[9px] font-bold">({opt.count})</span>
+                  </button>
+                ))}
+              </div>
+            </div>
           </div>
         </div>
       </div>

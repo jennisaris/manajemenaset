@@ -40,6 +40,7 @@ export function normalizeIssue(row: Record<string, unknown>): AssetIssue {
     pic_satker: (row.pic_satker as string | null) ?? null,
     pic_biro_bmn: (row.pic_biro_bmn as string | null) ?? null,
     aktivitas_rapat: (row.aktivitas_rapat as string | null) ?? null,
+    periode: (row.periode as string | null) ?? ((row.source_data as Record<string, any>)?.Periode as string | null) ?? null,
   };
 }
 
