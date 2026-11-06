@@ -46,7 +46,7 @@ export function normalizeAsset(row: Record<string, unknown>): Asset {
     has_active_issue: Boolean(row.has_active_issue),
     has_active_utilization: Boolean(row.has_active_utilization),
     is_deleted: Number(row.is_deleted ?? 0),
-    bmn_raw: parseJson(row.bmn_raw) as Record<string, unknown> | null,
+    bmn_raw: row.bmn_raw ? (parseJson(row.bmn_raw) as Record<string, unknown> | null) : null,
     nilai_perolehan_pertama: row.nilai_perolehan_pertama !== null && row.nilai_perolehan_pertama !== undefined ? Number(row.nilai_perolehan_pertama) : (row.nilai_perolehan !== null && row.nilai_perolehan !== undefined ? Number(row.nilai_perolehan) : null),
     luas_bangunan: row.luas_bangunan !== null && row.luas_bangunan !== undefined ? Number(row.luas_bangunan) : null,
     no_psp: row.no_psp ? String(row.no_psp) : null,
@@ -179,7 +179,21 @@ export async function getAssetsFromDb(options: AssetListOptions = {}): Promise<A
   const queryParams = [...params, limit, offset];
 
   const { rows } = await query(`
-    select a.*,
+    select 
+      a.id, a.asset_code, a.asset_name, a.asset_type, a.campus_name, a.nama_satker, a.kode_satker,
+      a.faculty_or_unit, a.address, a.alamat, a.ownership_status, a.status_sertifikasi,
+      a.condition_status, a.verification_status, a.latitude, a.longitude, a.geometry_type,
+      a.geometry_geojson, a.nilai_perolehan, a.nilai_perolehan_pertama, a.nilai_buku,
+      a.nilai_mutasi, a.nilai_penyusutan,
+      a.luas_tanah_seluruhnya, a.luas_lahan_kosong, a.luas_bangunan, a.luas_tapak_bangunan,
+      a.luas_tanah_untuk_bangunan, a.luas_tanah_untuk_sarana_lingkungan,
+      a.no_psp, a.tgl_psp, a.nup, a.nama_barang, a.kode_barang, a.merk, a.tipe,
+      a.jenis_bmn, a.status_bmn, a.henti_guna, a.status_kemitraan, a.status_sbsn, a.status_bmn_idle,
+      a.kondisi, a.umur_aset, a.intra_extra, a.sbsk, a.optimalisasi, a.penghuni,
+      a.provinsi, a.kab_kota, a.kecamatan, a.kelurahan_desa, a.kode_pos, a.rt_rw,
+      a.no_sertifikat, a.tgl_perolehan, a.tgl_buku_pertama,
+      a.no_polisi, a.no_bpkp, a.no_stnk, a.pengguna, a.nama_pengguna,
+      a.is_deleted, a.created_at, a.updated_at,
       coalesce(ap.photo_paths, '{}') as photo_paths,
       coalesce(ap.photo_urls, '{}') as photo_urls,
       coalesce(ap.photo_names, '{}') as photo_names,
