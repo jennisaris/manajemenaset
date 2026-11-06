@@ -13,6 +13,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
+import { Building2 } from 'lucide-react';
 import type { IssueCategoryType, PeriodeType, SatkerType } from '../bmn-issue-inventory-dashboard';
 
 export type StatusPerKategoriItem = {
@@ -179,7 +180,7 @@ export function StatusPerKategoriChart({ data }: { data: StatusPerKategoriItem[]
   );
 }
 
-// 3. Chart Jenis Satker/Instansi (Treemap Simetris Presisi) - Row 1 (h-[270px])
+// 3. Chart Jenis Satker/Instansi (Treemap Simetris & Menarik) - Row 1 (h-[270px])
 export function JenisSatkerTreemap({ data }: { data: JenisSatkerItem[] }) {
   const getCount = (type: SatkerType) => data.find((d) => d.type === type)?.count || 0;
   const getPct = (type: SatkerType) => data.find((d) => d.type === type)?.percentage || 0;
@@ -187,60 +188,98 @@ export function JenisSatkerTreemap({ data }: { data: JenisSatkerItem[] }) {
   return (
     <div className="h-[270px] rounded-2xl border border-slate-200 bg-white p-4 shadow-xs flex flex-col justify-between">
       <div className="flex items-center justify-between border-b border-slate-100 pb-2 mb-1">
-        <h3 className="text-xs font-black text-slate-900 uppercase tracking-wider">
-          Jenis Satker/Instansi
-        </h3>
-        <span className="text-[10px] font-bold text-slate-400">Pola Satker</span>
+        <div className="flex items-center gap-1.5">
+          <Building2 className="h-3.5 w-3.5 text-blue-600" />
+          <h3 className="text-xs font-black text-slate-900 uppercase tracking-wider">
+            Jenis Satker/Instansi
+          </h3>
+        </div>
+        <span className="rounded-full bg-blue-50 border border-blue-100 px-2 py-0.5 text-[10px] font-extrabold text-blue-700">
+          5 Pola Satker
+        </span>
       </div>
 
-      {/* Visual Treemap Partition Grid: Simetris 55% Kiri vs 45% Kanan */}
-      <div className="h-44 w-full grid grid-cols-12 gap-1.5 rounded-xl overflow-hidden p-1.5 bg-slate-50 border border-slate-200/80">
+      {/* Visual Treemap Canvas (h-44 Tetap & Presisi) */}
+      <div className="h-44 w-full grid grid-cols-12 gap-1.5 rounded-xl overflow-hidden p-1.5 bg-slate-50 border border-slate-200/90">
         {/* Panel Kiri (7 cols = 58%): BLU Mayoritas Kasus */}
-        <div className="col-span-7 bg-linear-to-br from-blue-600 to-blue-700 rounded-lg p-3 flex flex-col justify-between text-white shadow-2xs hover:brightness-105 transition">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-black uppercase tracking-wider">BLU</span>
-            <span className="rounded-full bg-white/20 px-2 py-0.5 text-[10px] font-extrabold">
-              {getPct('BLU')}%
+        <div className="relative overflow-hidden col-span-7 bg-gradient-to-br from-blue-600 via-blue-700 to-indigo-800 rounded-lg p-3 flex flex-col justify-between text-white shadow-xs group hover:shadow-md transition-all">
+          <Building2 className="pointer-events-none absolute -right-2 -bottom-2 h-20 w-20 text-white/10 transition-transform group-hover:scale-110" />
+          <div className="flex items-center justify-between relative z-10">
+            <span className="text-xs font-black uppercase tracking-wider text-blue-100">BLU</span>
+            <span className="rounded-full bg-white/20 backdrop-blur-xs px-2 py-0.5 text-[10px] font-black text-white shadow-2xs">
+              {getPct('BLU')}% Kasus
             </span>
           </div>
-          <div>
-            <span className="text-3xl font-black block leading-tight">{getCount('BLU')}</span>
-            <span className="text-[10px] text-blue-100 font-bold">Kasus Terdata</span>
+          <div className="relative z-10">
+            <span className="text-3xl font-black block leading-none text-white tracking-tight">
+              {getCount('BLU')}
+            </span>
+            <span className="text-[10px] text-blue-200 font-bold mt-0.5 block">
+              Pola Badan Layanan Umum
+            </span>
           </div>
         </div>
 
         {/* Panel Kanan (5 cols = 42%): Grid Terpadu Simetris */}
         <div className="col-span-5 flex flex-col justify-between gap-1.5 h-full">
           {/* Baris Atas: PNBP */}
-          <div className="h-[48%] bg-slate-600 rounded-lg p-2 flex items-center justify-between text-white shadow-2xs hover:brightness-105 transition">
+          <div className="h-[48%] bg-gradient-to-r from-slate-600 to-slate-700 rounded-lg px-2.5 py-1.5 flex items-center justify-between text-white shadow-2xs hover:brightness-105 transition-all">
             <div>
-              <span className="text-[11px] font-bold block uppercase">PNBP</span>
-              <span className="text-[9px] text-slate-200 font-medium">{getPct('PNBP')}% Kasus</span>
+              <span className="text-[11px] font-black block uppercase tracking-wider">PNBP</span>
+              <span className="text-[9px] text-slate-300 font-medium">{getPct('PNBP')}% Kasus</span>
             </div>
-            <span className="text-lg font-black">{getCount('PNBP')}</span>
+            <span className="text-xl font-black text-white">{getCount('PNBP')}</span>
           </div>
 
           {/* Baris Bawah: 3 Blok Side-by-Side (LLDIKTI, PTNBH, SATKER PUSAT) */}
           <div className="h-[48%] grid grid-cols-3 gap-1">
-            <div className="bg-orange-500 rounded-lg p-1.5 flex flex-col justify-between text-white shadow-2xs hover:brightness-105 transition">
-              <span className="text-[9px] font-extrabold truncate" title="LLDIKTI">LLDIKTI</span>
-              <span className="text-xs font-black">{getCount('LLDIKTI')}</span>
+            <div className="bg-gradient-to-b from-orange-500 to-orange-600 rounded-lg p-1.5 flex flex-col justify-between text-white shadow-2xs hover:brightness-105 transition-all text-center">
+              <span className="text-[9px] font-black uppercase text-orange-100 truncate" title="LLDIKTI">
+                LLDIKTI
+              </span>
+              <span className="text-xs font-black text-white leading-none">{getCount('LLDIKTI')}</span>
+              <span className="text-[8px] text-orange-200 font-bold">{getPct('LLDIKTI')}%</span>
             </div>
-            <div className="bg-amber-500 rounded-lg p-1.5 flex flex-col justify-between text-white shadow-2xs hover:brightness-105 transition">
-              <span className="text-[9px] font-extrabold truncate" title="PTNBH">PTNBH</span>
-              <span className="text-xs font-black">{getCount('PTNBH')}</span>
+            <div className="bg-gradient-to-b from-amber-500 to-amber-600 rounded-lg p-1.5 flex flex-col justify-between text-white shadow-2xs hover:brightness-105 transition-all text-center">
+              <span className="text-[9px] font-black uppercase text-amber-100 truncate" title="PTNBH">
+                PTNBH
+              </span>
+              <span className="text-xs font-black text-white leading-none">{getCount('PTNBH')}</span>
+              <span className="text-[8px] text-amber-200 font-bold">{getPct('PTNBH')}%</span>
             </div>
-            <div className="bg-sky-600 rounded-lg p-1.5 flex flex-col justify-between text-white shadow-2xs hover:brightness-105 transition">
-              <span className="text-[9px] font-extrabold truncate" title="Satker Pusat">PUSAT</span>
-              <span className="text-xs font-black">{getCount('SATKER PUSAT')}</span>
+            <div className="bg-gradient-to-b from-sky-500 to-sky-600 rounded-lg p-1.5 flex flex-col justify-between text-white shadow-2xs hover:brightness-105 transition-all text-center">
+              <span className="text-[9px] font-black uppercase text-sky-100 truncate" title="Satker Pusat">
+                PUSAT
+              </span>
+              <span className="text-xs font-black text-white leading-none">{getCount('SATKER PUSAT')}</span>
+              <span className="text-[8px] text-sky-200 font-bold">{getPct('SATKER PUSAT')}%</span>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Footer Info */}
-      <div className="mt-1 text-center text-[10px] text-slate-400 font-bold">
-        Proporsi Kasus per Pola Pengelolaan Keuangan
+      {/* Footer Info: Mini Badge Summary Terpadu */}
+      <div className="mt-1 flex items-center justify-between border-t border-slate-100 pt-1.5 text-[10px] font-semibold text-slate-500">
+        <div className="flex items-center gap-1">
+          <span className="h-1.5 w-1.5 rounded-full bg-blue-600" />
+          <span>BLU ({getCount('BLU')})</span>
+        </div>
+        <div className="flex items-center gap-1">
+          <span className="h-1.5 w-1.5 rounded-full bg-slate-600" />
+          <span>PNBP ({getCount('PNBP')})</span>
+        </div>
+        <div className="flex items-center gap-1">
+          <span className="h-1.5 w-1.5 rounded-full bg-orange-500" />
+          <span>LLDIKTI ({getCount('LLDIKTI')})</span>
+        </div>
+        <div className="flex items-center gap-1">
+          <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+          <span>PTNBH ({getCount('PTNBH')})</span>
+        </div>
+        <div className="flex items-center gap-1">
+          <span className="h-1.5 w-1.5 rounded-full bg-sky-500" />
+          <span>Pusat ({getCount('SATKER PUSAT')})</span>
+        </div>
       </div>
     </div>
   );
