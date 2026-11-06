@@ -58,7 +58,7 @@ export async function POST(request: Request) {
         const extension = file.name.includes('.') ? `.${file.name.split('.').pop()?.toLowerCase()}` : '';
         const filename = `${Date.now()}-${safePart(nip || 'user')}-${safePart(file.name.replace(/\.[^.]+$/, ''))}${extension}`;
         const relativePath = path.posix.join('assignment_letters', filename);
-        const uploadRoot = path.join(process.cwd(), 'public', 'uploads');
+        const uploadRoot = path.join(process.cwd(), 'storage', 'uploads');
         const fullPath = path.resolve(uploadRoot, ...relativePath.split('/'));
         const relativeRoot = path.relative(uploadRoot, fullPath);
         if (relativeRoot.startsWith('..') || path.isAbsolute(relativeRoot)) {
@@ -110,6 +110,8 @@ export async function POST(request: Request) {
       user,
     });
   } catch (error) {
-    return NextResponse.json({ error: error instanceof Error ? error.message : 'Pendaftaran gagal.' }, { status: 500 });
+    const message = error instanceof Error ? error.message : 'Pendaftaran gagal.';
+    const isConflict = message.includes('sudah terdaftar') || message.includes('sedang dalam proses') || message.includes('dinonaktifkan');
+    return NextResponse.json({ error: message }, { status: isConflict ? 409 : 400 });
   }
 }

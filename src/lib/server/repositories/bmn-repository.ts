@@ -5,12 +5,6 @@ import { query } from '@/lib/server/db';
 import { logger } from '@/lib/server/logger';
 import type { BmnAssetItem, BmnCategoryType } from '@/lib/types';
 
-const categoryTableMap: Record<BmnCategoryType, string> = {
-  alat_angkutan: 'bmn_alat_angkutan',
-  khusus_tik: 'bmn_khusus_tik',
-  non_tik: 'bmn_non_tik',
-};
-
 const categoryJsonMap: Record<BmnCategoryType, string> = {
   alat_angkutan: 'bmn_alat_angkutan.json',
   khusus_tik: 'bmn_khusus_tik.json',
@@ -24,7 +18,9 @@ function getBmnFromJson(category: BmnCategoryType): BmnAssetItem[] {
   try {
     return JSON.parse(readFileSync(jsonPath, 'utf8')) as BmnAssetItem[];
   } catch (err) {
-    logger.warn(`Gagal membaca ${fileName}`, 'bmn', { error: err instanceof Error ? err.message : String(err) });
+    logger.warn(`Gagal membaca ${fileName}`, 'bmn', {
+      error: err instanceof Error ? err.message : String(err),
+    });
     return [];
   }
 }
@@ -34,7 +30,6 @@ export async function getBmnAssetsFromDb(
   kodeSatker?: string | null,
   universityName?: string | null
 ): Promise<BmnAssetItem[]> {
-  const tableName = categoryTableMap[category];
   let items: BmnAssetItem[] = [];
   try {
     if (kodeSatker) {
@@ -42,11 +37,12 @@ export async function getBmnAssetsFromDb(
         `select id, jenis_bmn, kode_satker, nama_satker, kode_barang, nup, nama_barang,
                 status_bmn, merk, tipe, kondisi, umur_aset, intra_extra, henti_guna, status_sbsn,
                 latitude, longitude, alamat_lokasi, created_at, updated_at
-         from ${tableName}
-         where (kode_satker = $1 or ($2::text is not null and lower(nama_satker) = lower($2::text)))
+         from bmn_items
+         where category = $1
+           and (kode_satker = $2 or ($3::text is not null and lower(nama_satker) = lower($3::text)))
            and is_deleted = 0
          order by id desc`,
-        [kodeSatker, universityName || null]
+        [category, kodeSatker, universityName || null]
       );
       if (res.rows && res.rows.length > 0) {
         items = res.rows;
@@ -56,16 +52,20 @@ export async function getBmnAssetsFromDb(
         `select id, jenis_bmn, kode_satker, nama_satker, kode_barang, nup, nama_barang,
                 status_bmn, merk, tipe, kondisi, umur_aset, intra_extra, henti_guna, status_sbsn,
                 latitude, longitude, alamat_lokasi, created_at, updated_at
-         from ${tableName}
-         where is_deleted = 0
-         order by id desc`
+         from bmn_items
+         where category = $1
+           and is_deleted = 0
+         order by id desc`,
+        [category]
       );
       if (res.rows && res.rows.length > 0) {
         items = res.rows;
       }
     }
   } catch (err) {
-    logger.warn(`Gagal mengambil data ${tableName} dari PostgreSQL, menggunakan fallback JSON`, 'bmn', { error: err instanceof Error ? err.message : String(err) });
+    logger.warn(`Gagal mengambil data ${category} dari PostgreSQL bmn_items, menggunakan fallback JSON`, 'bmn', {
+      error: err instanceof Error ? err.message : String(err),
+    });
   }
 
   if (items.length === 0) {
@@ -88,12 +88,11 @@ export async function upsertBmnAssetToDb(
   item: Partial<BmnAssetItem>,
   operatorKodeSatker?: string | null
 ): Promise<BmnAssetItem> {
-  const tableName = categoryTableMap[category];
-  
   if (item.id && item.id > 0) {
     // Update
-    const satkerClause = operatorKodeSatker ? ` and kode_satker = $19` : '';
+    const satkerClause = operatorKodeSatker ? ` and kode_satker = $20` : '';
     const params: unknown[] = [
+      category,
       item.jenis_bmn || null,
       item.kode_satker || null,
       item.nama_satker || null,
@@ -117,14 +116,16 @@ export async function upsertBmnAssetToDb(
       params.push(operatorKodeSatker);
     }
     const res = await query<BmnAssetItem>(
-      `update ${tableName}
-       set jenis_bmn = $1, kode_satker = $2, nama_satker = $3, kode_barang = $4, nup = $5,
-           nama_barang = $6, status_bmn = $7, merk = $8, tipe = $9, kondisi = $10,
-           umur_aset = $11, intra_extra = $12, henti_guna = $13, status_sbsn = $14,
-           latitude = $15, longitude = $16, alamat_lokasi = $17,
+      `update bmn_items
+       set category = $1, jenis_bmn = $2, kode_satker = $3, nama_satker = $4, kode_barang = $5, nup = $6,
+           nama_barang = $7, status_bmn = $8, merk = $9, tipe = $10, kondisi = $11,
+           umur_aset = $12, intra_extra = $13, henti_guna = $14, status_sbsn = $15,
+           latitude = $16, longitude = $17, alamat_lokasi = $18,
            updated_at = now()
-       where id = $18 and is_deleted = 0${satkerClause}
-       returning *`,
+       where id = $19 and is_deleted = 0${satkerClause}
+       returning id, jenis_bmn, kode_satker, nama_satker, kode_barang, nup, nama_barang,
+                 status_bmn, merk, tipe, kondisi, umur_aset, intra_extra, henti_guna, status_sbsn,
+                 latitude, longitude, alamat_lokasi, created_at, updated_at`,
       params
     );
     if (res.rows[0]) return res.rows[0];
@@ -135,14 +136,17 @@ export async function upsertBmnAssetToDb(
 
   // Insert
   const res = await query<BmnAssetItem>(
-    `insert into ${tableName} (
-       jenis_bmn, kode_satker, nama_satker, kode_barang, nup, nama_barang,
+    `insert into bmn_items (
+       category, jenis_bmn, kode_satker, nama_satker, kode_barang, nup, nama_barang,
        status_bmn, merk, tipe, kondisi, umur_aset, intra_extra, henti_guna, status_sbsn,
        latitude, longitude, alamat_lokasi
      )
-     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
-     returning *`,
+     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)
+     returning id, jenis_bmn, kode_satker, nama_satker, kode_barang, nup, nama_barang,
+               status_bmn, merk, tipe, kondisi, umur_aset, intra_extra, henti_guna, status_sbsn,
+               latitude, longitude, alamat_lokasi, created_at, updated_at`,
     [
+      category,
       item.jenis_bmn || null,
       item.kode_satker || null,
       item.nama_satker || null,
@@ -171,13 +175,12 @@ export async function deleteBmnAssetFromDb(
   id: number,
   operatorKodeSatker?: string | null
 ): Promise<boolean> {
-  const tableName = categoryTableMap[category];
-  const satkerClause = operatorKodeSatker ? ` and kode_satker = $2` : '';
-  const params: unknown[] = [id];
+  const satkerClause = operatorKodeSatker ? ` and kode_satker = $3` : '';
+  const params: unknown[] = [id, category];
   if (operatorKodeSatker) params.push(operatorKodeSatker);
 
   const res = await query(
-    `update ${tableName} set is_deleted = 1, updated_at = now() where id = $1 and is_deleted = 0${satkerClause}`,
+    `update bmn_items set is_deleted = 1, updated_at = now() where id = $1 and category = $2 and is_deleted = 0${satkerClause}`,
     params
   );
   return (res.rowCount ?? 0) > 0;

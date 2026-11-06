@@ -1,4 +1,5 @@
 import 'server-only';
+import { logger } from '@/lib/server/logger';
 import { query } from '@/lib/server/db';
 import { getAssetCountFromDb, getAssetsFromDb } from '@/lib/server/repositories/asset-repository';
 import { getUtilizationsFromDb } from '@/lib/server/repositories/utilization-repository';
@@ -50,13 +51,36 @@ export function getDashboardSummaryQuery(kodeSatker?: string | null): string {
   `.trim();
 }
 
+export function getDashboardSummaryParameterized(kodeSatker?: string | null): { text: string; params: unknown[] } {
+  if (kodeSatker && kodeSatker.trim()) {
+    const trimmed = kodeSatker.trim();
+    const text = `
+    select
+      count(*) filter (where asset_type = 'land')::bigint as total_land,
+      count(*) filter (where asset_type = 'building')::bigint as total_building,
+      count(*) filter (where verification_status = 'terverifikasi')::bigint as verified_assets,
+      count(*) filter (where verification_status = 'menunggu_verifikasi')::bigint as pending_verification,
+      (select count(*) filter (where status in ('aktif','akan_berakhir')) from asset_utilizations au join assets a2 on au.asset_id = a2.id where (a2.kode_satker = $1 or a2.kode_satker ilike $2) and coalesce(a2.is_deleted, 0) = 0)::bigint as active_utilizations,
+      (select count(*) filter (where status <> 'selesai') from asset_issues ai join assets a3 on ai.asset_id = a3.id where (a3.kode_satker = $1 or a3.kode_satker ilike $2) and coalesce(a3.is_deleted, 0) = 0)::bigint as active_issues
+    from assets
+    where coalesce(is_deleted, 0) = 0 and (kode_satker = $1 or kode_satker ilike $2)
+  `.trim();
+    return { text, params: [trimmed, `%${trimmed}%`] };
+  }
+  return {
+    text: getDashboardSummaryQuery(),
+    params: [],
+  };
+}
+
 export async function getDashboardSummary(kodeSatker?: string | null): Promise<DashboardSummary> {
   const cacheKey = `summary:${kodeSatker || 'all'}`;
   const cached = summaryCache.get(cacheKey);
   if (cached) return cached;
 
   try {
-    const { rows } = await query(getDashboardSummaryQuery(kodeSatker));
+    const { text, params } = getDashboardSummaryParameterized(kodeSatker);
+    const { rows } = await query(text, params);
     const row = rows[0] ?? {};
     const result: DashboardSummary = {
       total_land: Number(row.total_land ?? 0),
@@ -70,7 +94,8 @@ export async function getDashboardSummary(kodeSatker?: string | null): Promise<D
     };
     summaryCache.set(cacheKey, result);
     return result;
-  } catch {
+  } catch (err) {
+    logger.error('Gagal mengambil ringkasan dashboard', 'dashboard-service', { error: err instanceof Error ? err.message : String(err), kodeSatker });
     return mockSummary;
   }
 }
@@ -91,12 +116,24 @@ export async function getMvpData(options: MvpDataOptions = {}) {
         limit: assetLimit,
         offset: assetOffset,
         kode_satker: kodeSatker || undefined,
-      }).catch(() => []),
+      }).catch((err) => {
+        logger.error('Gagal mengambil daftar aset', 'dashboard-service', { error: err instanceof Error ? err.message : String(err) });
+        return [];
+      }),
       getAssetCountFromDb({
         kode_satker: kodeSatker || undefined,
-      }).catch(() => 0),
-      getUtilizationsFromDb().catch(() => []),
-      getIssuesFromDb().catch(() => []),
+      }).catch((err) => {
+        logger.error('Gagal menghitung total aset', 'dashboard-service', { error: err instanceof Error ? err.message : String(err) });
+        return 0;
+      }),
+      getUtilizationsFromDb().catch((err) => {
+        logger.error('Gagal mengambil data utilisasi aset', 'dashboard-service', { error: err instanceof Error ? err.message : String(err) });
+        return [];
+      }),
+      getIssuesFromDb().catch((err) => {
+        logger.error('Gagal mengambil data permasalahan aset', 'dashboard-service', { error: err instanceof Error ? err.message : String(err) });
+        return [];
+      }),
       getDashboardSummary(kodeSatker),
     ]);
 

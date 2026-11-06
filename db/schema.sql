@@ -289,6 +289,40 @@ create table if not exists bmn_disposals (
   updated_at timestamptz not null default now()
 );
 
+-- Tabel Pemisahan Vertikal Payload Mentah JSON (Fase 4 Optimization)
+create table if not exists asset_raw_payloads (
+  asset_id bigint primary key references assets(id) on delete cascade,
+  raw_payload jsonb not null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+-- Tabel Konsolidasi Terpadu BMN Items (Fase 4 Optimization)
+create table if not exists bmn_items (
+  id bigserial primary key,
+  category varchar(32) not null,
+  jenis_bmn text,
+  kode_satker text,
+  nama_satker text,
+  kode_barang text,
+  nup text,
+  nama_barang text not null,
+  status_bmn text default 'Aktif',
+  merk text,
+  tipe text,
+  kondisi text default 'Baik',
+  umur_aset integer default 0,
+  intra_extra text default 'Intra',
+  henti_guna text default 'Tidak',
+  status_sbsn text,
+  latitude double precision,
+  longitude double precision,
+  alamat_lokasi text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  is_deleted integer not null default 0
+);
+
 -- Indeks Performa Database
 create index if not exists idx_assets_is_deleted_verification on assets(is_deleted, verification_status);
 create index if not exists idx_assets_kode_satker on assets(kode_satker);

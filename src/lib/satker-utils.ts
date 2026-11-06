@@ -21,6 +21,18 @@ export function extract6DigitKodeSatker(rawCode: string | null | undefined): str
   return trimmed;
 }
 
+export function formatKodeSatker(rawCode: string | null | undefined): string | null {
+  return extract6DigitKodeSatker(rawCode);
+}
+
+export function getCanonicalSatkerName(name: string | null | undefined): string {
+  if (!name) return 'Lainnya';
+  const clean = name.replace(/^REKTORAT\s+/i, '').trim();
+  if (/padja[dj]aran/i.test(clean)) return 'UNIVERSITAS PADJADJARAN';
+  if (/hasanud+in/i.test(clean)) return 'UNIVERSITAS HASANUDDIN';
+  return clean.toUpperCase();
+}
+
 export function formatSatkerLabel(kodeSatker: string | null | undefined, namaSatker: string | null | undefined): string {
   const code = extract6DigitKodeSatker(kodeSatker);
   if (code && namaSatker) return `[${code}] ${namaSatker}`;

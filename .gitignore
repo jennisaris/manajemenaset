@@ -46,3 +46,6 @@ next-env.d.ts
 
 # IDE & agent cache
 .freebuff/
+
+/storage/uploads/*
+!/storage/uploads/.gitkeep

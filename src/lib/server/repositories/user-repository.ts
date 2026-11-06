@@ -131,10 +131,36 @@ export async function createPendingUserRegistration(input: UserRegistrationInput
   const roleRes = await query(`select id from roles where name in ('Operator Kampus', 'Operator') order by case when name = 'Operator Kampus' then 1 else 2 end limit 1`);
   const defaultRoleId = roleRes.rows[0]?.id ?? '3';
 
+  // Check if NIP is already registered by another active or pending user
+  if (input.nip?.trim()) {
+    const existingNip = await query<{ id: string; status: string }>(
+      `select id, status from profiles where nip = $1 and lower(email) <> lower($2) and status in ('aktif', 'menunggu_persetujuan') limit 1`,
+      [input.nip.trim(), input.email]
+    );
+    if (existingNip.rows.length > 0) {
+      throw new Error('NIP ini sudah terdaftar pada akun lain. Mohon periksa kembali NIP Anda atau hubungi Administrator.');
+    }
+  }
+
   // Check if existing profile with this email exists (e.g. previously rejected or draft)
-  const existingRes = await query(`select id from profiles where lower(email) = lower($1)`, [input.email]);
+  const existingRes = await query<{ id: string; status: string }>(
+    `select id, status from profiles where lower(email) = lower($1)`,
+    [input.email]
+  );
   if (existingRes.rows.length > 0) {
-    const existingId = existingRes.rows[0].id;
+    const existingUser = existingRes.rows[0];
+    if (existingUser.status === 'aktif') {
+      throw new Error('Email sudah terdaftar sebagai pengguna aktif. Silakan masuk menggunakan kata sandi Anda atau hubungi Administrator jika lupa kata sandi.');
+    }
+    if (existingUser.status === 'menunggu_persetujuan') {
+      throw new Error('Pendaftaran dengan email ini sedang dalam proses verifikasi oleh Administrator. Mohon menunggu persetujuan.');
+    }
+    if (existingUser.status === 'nonaktif') {
+      throw new Error('Akun dengan email ini telah dinonaktifkan. Silakan hubungi Administrator untuk pengaktifan kembali.');
+    }
+
+    // Hanya jika berstatus 'ditolak', perbolehkan pengajuan ulang pendaftaran
+    const existingId = existingUser.id;
     const { rows } = await query(`
       update profiles
       set full_name = $1,

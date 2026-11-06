@@ -16625,9 +16625,11 @@ efa70e52-1b08-4253-a0fe-1eec57e66df2	Admin Aset	admin@aset.id	pbkdf2$210000$Y-eT
 --
 
 COPY public.rate_limits (key, count, reset_time) FROM stdin;
-login:account:::1:superadmin@aset.id	1	1793693345321
-login:ip:::1	1	1793693433133
-login:ip:::ffff:127.0.0.1	1	1793874482421
+login:ip:::ffff:127.0.0.1	1	1793955477299
+login:account:::1:superadmin@aset.id	1	1793956125582
+login:account:::1:operator@aset.id	1	1793956259380
+login:ip:::1	1	1793957480036
+register:ip:::1	1	1793965578994
 \.
 
 

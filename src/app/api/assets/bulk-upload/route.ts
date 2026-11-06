@@ -43,15 +43,20 @@ export async function POST(request: Request) {
       }
     }
 
-    const preparedAssets: Asset[] = items.map((item: Partial<Asset>) => ({
-      ...item,
-      id: item.id || `AST-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
-      verification_status: isOperator ? 'menunggu_verifikasi' : (item.verification_status || 'terverifikasi'),
-      campus_name: item.campus_name || user.university_name || 'Portofolio Kemdiktisaintek',
-      kode_satker: isOperator ? user.kode_satker : item.kode_satker,
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-    } as Asset));
+    const preparedAssets: Asset[] = items.map((item: Partial<Asset>) => {
+      const numericId = typeof item.id === 'number' && Number.isInteger(item.id) && item.id > 0
+        ? item.id
+        : (typeof item.id === 'string' && /^\d+$/.test(item.id) ? Number(item.id) : undefined);
+      return {
+        ...item,
+        id: numericId,
+        verification_status: isOperator ? 'menunggu_verifikasi' : (item.verification_status || 'terverifikasi'),
+        campus_name: item.campus_name || user.university_name || 'Portofolio Kemdiktisaintek',
+        kode_satker: isOperator ? user.kode_satker : item.kode_satker,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      } as Asset;
+    });
 
     const insertedAssets = await bulkUpsertAssetsToDb(preparedAssets);
     invalidateMvpCache();

@@ -24,7 +24,7 @@ async function saveUploadedFile(file: File, folder: string, prefix: string) {
   }
   const filename = `${Date.now()}-${safePart(prefix)}-${safePart(file.name.replace(/\.[^.]+$/, ''))}${extension}`;
   const relativePath = path.posix.join('disposals', folder, filename);
-  const uploadRoot = path.join(process.cwd(), 'public', 'uploads');
+  const uploadRoot = path.join(process.cwd(), 'storage', 'uploads');
   const fullPath = path.resolve(uploadRoot, ...relativePath.split('/'));
   const relativeRoot = path.relative(uploadRoot, fullPath);
   if (relativeRoot.startsWith('..') || path.isAbsolute(relativeRoot)) throw new Error('Path upload tidak valid.');
