@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import { ShieldAlert } from 'lucide-react';
 import type { Asset, AssetIssue } from '@/lib/types';
 import { getIssueStageInfo, type IssueStageConfig } from '@/lib/issue-stages';
 import { extract6DigitKodeSatker } from '@/lib/satker-utils';
@@ -356,7 +357,36 @@ export function BmnIssueInventoryDashboard({
   }, [rawItems]);
 
   return (
-    <div className="space-y-6" id="bmn-inventory-dashboard">
+    <section className="space-y-6 pt-8 border-t border-slate-200/80" id="bmn-inventory-dashboard">
+      {/* Sub-Header Permasalahan BMN */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <div className="grid h-10 w-10 place-items-center rounded-2xl bg-rose-50 text-rose-700 border border-rose-200 shadow-xs">
+            <ShieldAlert className="h-5 w-5" />
+          </div>
+          <div>
+            <div className="flex items-center gap-2">
+              <h3 className="text-lg font-black text-slate-900">
+                Permasalahan BMN
+              </h3>
+              <span className="hidden sm:inline-flex items-center rounded-full bg-rose-50 border border-rose-200 px-3 py-0.5 text-xs font-extrabold text-rose-700">
+                Monitoring Sengketa & Legalitas
+              </span>
+            </div>
+            <p className="text-xs text-slate-500 font-medium">
+              Inventarisasi komprehensif permasalahan BMN, status penyelesaian perkara hukum, dan progres tahapan warkah seluruh Satker.
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-50 border border-slate-200 px-3 py-1 text-xs font-bold text-slate-700 shadow-2xs">
+            <span className="h-2 w-2 rounded-full bg-rose-500 animate-pulse" />
+            {rawItems.length} Kasus Terdata
+          </span>
+        </div>
+      </div>
+
       {/* 1. KPI Counts */}
       <BmnInventoryStats
         totalSatkerCount={totalSatkerCount}
@@ -401,6 +431,6 @@ export function BmnIssueInventoryDashboard({
           setExpandedRowId((curr) => (curr === id ? null : id))
         }
       />
-    </div>
+    </section>
   );
 }
