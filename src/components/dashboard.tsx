@@ -32,7 +32,6 @@ import { getIssueCategory, issueCategoryColors, issueCategoryLabels } from '@/li
 import { AssetList } from './asset-list';
 import { ChangePasswordPanel } from './change-password-panel';
 import { ExecutiveAnalytics } from './executive-analytics';
-import { AdminUniversityCharts } from './admin-university-charts';
 import { BmnIssueInventoryDashboard } from './bmn-issue-inventory-dashboard';
 import { IssueManager } from './issue-manager';
 import { MapCard } from './map-card';
@@ -814,13 +813,6 @@ export function Dashboard({
               issues={scopedIssues}
               selectedUniversity={effectiveUniversity}
               onSelectUniversity={(uni) => setSelectedUniversity(uni)}
-            />
-
-            {/* Admin University Charts */}
-            <AdminUniversityCharts
-              assets={displayedAssets}
-              utilizations={scopedUtilizations}
-              issues={scopedIssues}
             />
           </>
         )}
