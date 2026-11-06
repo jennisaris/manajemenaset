@@ -202,7 +202,6 @@ export function ExecutiveAnalytics({
             title="Komposisi Fisik Aset"
             subtitle="Rasio unit tanah vs bangunan utama."
             icon={Building2}
-            badge={`${totalPhysical} Unit`}
           >
             <div className="relative flex flex-col items-center">
               <div className="relative h-44 w-full">
@@ -256,7 +255,6 @@ export function ExecutiveAnalytics({
             title="Kondisi Fisik BMN"
             subtitle="Kategori kelayakan teknis standar Kemenkeu."
             icon={Activity}
-            badge={`${conditionStats.baikPct}% Baik`}
           >
             <div className="relative flex flex-col items-center">
               <div className="relative h-44 w-full">
@@ -310,7 +308,6 @@ export function ExecutiveAnalytics({
             title="Kelompok Sub-Kategori BMN"
             subtitle="Distribusi unit aset fisik dan peralatan."
             icon={Landmark}
-            badge="4 Kategori"
           >
             <div className="flex h-full flex-col justify-between">
               <div className="h-44 w-full">
@@ -350,7 +347,6 @@ export function ExecutiveAnalytics({
             title="Akumulasi Luas Area (m²)"
             subtitle="Perbandingan luas tanah vs bangunan."
             icon={Layers}
-            badge="m² Fisik"
           >
             <div className="flex h-full flex-col justify-between">
               <div className="h-44 w-full">
