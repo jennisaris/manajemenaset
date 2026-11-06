@@ -233,26 +233,38 @@ export function JenisSatkerTreemap({ data }: { data: JenisSatkerItem[] }) {
 
           {/* Baris Bawah: 3 Blok Side-by-Side (LLDIKTI, PTNBH, SATKER PUSAT) */}
           <div className="h-[48%] grid grid-cols-3 gap-1">
-            <div className="bg-gradient-to-b from-orange-500 to-orange-600 rounded-lg p-1.5 flex flex-col justify-between text-white shadow-2xs hover:brightness-105 transition-all text-center">
-              <span className="text-[9px] font-black uppercase text-orange-100 truncate" title="LLDIKTI">
+            <div className="bg-gradient-to-b from-orange-500 to-orange-600 rounded-lg p-1.5 flex flex-col items-center justify-between text-white shadow-2xs hover:brightness-105 transition-all text-center">
+              <span className="text-[10px] font-black uppercase text-orange-100 tracking-wider truncate w-full" title="LLDIKTI">
                 LLDIKTI
               </span>
-              <span className="text-xs font-black text-white leading-none">{getCount('LLDIKTI')}</span>
-              <span className="text-[8px] text-orange-200 font-bold">{getPct('LLDIKTI')}%</span>
+              <span className="text-lg sm:text-xl font-black text-white leading-none my-0.5 tracking-tight">
+                {getCount('LLDIKTI')}
+              </span>
+              <span className="text-[9px] font-black text-orange-100 bg-black/20 px-1.5 py-0.5 rounded-full leading-none">
+                {getPct('LLDIKTI')}%
+              </span>
             </div>
-            <div className="bg-gradient-to-b from-amber-500 to-amber-600 rounded-lg p-1.5 flex flex-col justify-between text-white shadow-2xs hover:brightness-105 transition-all text-center">
-              <span className="text-[9px] font-black uppercase text-amber-100 truncate" title="PTNBH">
+            <div className="bg-gradient-to-b from-amber-500 to-amber-600 rounded-lg p-1.5 flex flex-col items-center justify-between text-white shadow-2xs hover:brightness-105 transition-all text-center">
+              <span className="text-[10px] font-black uppercase text-amber-100 tracking-wider truncate w-full" title="PTNBH">
                 PTNBH
               </span>
-              <span className="text-xs font-black text-white leading-none">{getCount('PTNBH')}</span>
-              <span className="text-[8px] text-amber-200 font-bold">{getPct('PTNBH')}%</span>
+              <span className="text-lg sm:text-xl font-black text-white leading-none my-0.5 tracking-tight">
+                {getCount('PTNBH')}
+              </span>
+              <span className="text-[9px] font-black text-amber-100 bg-black/20 px-1.5 py-0.5 rounded-full leading-none">
+                {getPct('PTNBH')}%
+              </span>
             </div>
-            <div className="bg-gradient-to-b from-sky-500 to-sky-600 rounded-lg p-1.5 flex flex-col justify-between text-white shadow-2xs hover:brightness-105 transition-all text-center">
-              <span className="text-[9px] font-black uppercase text-sky-100 truncate" title="Satker Pusat">
+            <div className="bg-gradient-to-b from-sky-500 to-sky-600 rounded-lg p-1.5 flex flex-col items-center justify-between text-white shadow-2xs hover:brightness-105 transition-all text-center">
+              <span className="text-[10px] font-black uppercase text-sky-100 tracking-wider truncate w-full" title="Satker Pusat">
                 PUSAT
               </span>
-              <span className="text-xs font-black text-white leading-none">{getCount('SATKER PUSAT')}</span>
-              <span className="text-[8px] text-sky-200 font-bold">{getPct('SATKER PUSAT')}%</span>
+              <span className="text-lg sm:text-xl font-black text-white leading-none my-0.5 tracking-tight">
+                {getCount('SATKER PUSAT')}
+              </span>
+              <span className="text-[9px] font-black text-sky-100 bg-black/20 px-1.5 py-0.5 rounded-full leading-none">
+                {getPct('SATKER PUSAT')}%
+              </span>
             </div>
           </div>
         </div>
