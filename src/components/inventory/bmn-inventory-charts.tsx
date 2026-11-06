@@ -53,11 +53,11 @@ export type StatusDonutItem = {
 
 const nf = new Intl.NumberFormat('id-ID');
 
-// 1. Chart Kategori Kasus (Bar Vertikal dengan Count di Atas Bar)
+// 1. Chart Kategori Kasus (Bar Vertikal dengan Count di Atas Bar) - Row 1 (h-[270px])
 export function KategoriKasusChart({ data }: { data: KategoriKasusItem[] }) {
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs flex flex-col justify-between">
-      <div className="flex items-center justify-between border-b border-slate-100 pb-2 mb-2">
+    <div className="h-[270px] rounded-2xl border border-slate-200 bg-white p-4 shadow-xs flex flex-col justify-between">
+      <div className="flex items-center justify-between border-b border-slate-100 pb-2 mb-1">
         <h3 className="text-xs font-black text-slate-900 uppercase tracking-wider">
           Kategori Kasus
         </h3>
@@ -65,7 +65,7 @@ export function KategoriKasusChart({ data }: { data: KategoriKasusItem[] }) {
       </div>
       <div className="h-44 w-full">
         <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={data} margin={{ top: 20, right: 10, left: -25, bottom: 5 }}>
+          <BarChart data={data} margin={{ top: 18, right: 10, left: -25, bottom: 5 }}>
             <XAxis
               dataKey="name"
               tick={{ fill: '#334155', fontSize: 10, fontWeight: 700 }}
@@ -106,7 +106,7 @@ export function KategoriKasusChart({ data }: { data: KategoriKasusItem[] }) {
       </div>
 
       {/* Legend */}
-      <div className="mt-2 flex items-center justify-center gap-3 border-t border-slate-100 pt-2 text-[10px] font-bold">
+      <div className="mt-1 flex items-center justify-center gap-3 border-t border-slate-100 pt-2 text-[10px] font-bold">
         {data.map((item) => (
           <span key={item.name} className="inline-flex items-center gap-1.5 text-slate-600">
             <span className="h-2 w-2 rounded-full" style={{ backgroundColor: item.color }} />
@@ -118,11 +118,11 @@ export function KategoriKasusChart({ data }: { data: KategoriKasusItem[] }) {
   );
 }
 
-// 2. Chart Status per Kategori (Horizontal Stacked Bar)
+// 2. Chart Status per Kategori (Horizontal Stacked Bar) - Row 2 (h-[285px])
 export function StatusPerKategoriChart({ data }: { data: StatusPerKategoriItem[] }) {
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs flex flex-col justify-between">
-      <div className="flex items-center justify-between border-b border-slate-100 pb-2 mb-2">
+    <div className="h-[285px] rounded-2xl border border-slate-200 bg-white p-4 shadow-xs flex flex-col justify-between">
+      <div className="flex items-center justify-between border-b border-slate-100 pb-2 mb-1">
         <h3 className="text-xs font-black text-slate-900 uppercase tracking-wider">
           Status per Kategori
         </h3>
@@ -167,7 +167,7 @@ export function StatusPerKategoriChart({ data }: { data: StatusPerKategoriItem[]
         ))}
       </div>
 
-      <div className="mt-3 flex items-center justify-center gap-4 border-t border-slate-100 pt-2 text-[10px] font-bold text-slate-500">
+      <div className="mt-2 flex items-center justify-center gap-4 border-t border-slate-100 pt-2 text-[10px] font-bold text-slate-500">
         <span className="flex items-center gap-1">
           <span className="h-2.5 w-2.5 rounded-sm bg-amber-500" /> Proses
         </span>
@@ -179,67 +179,78 @@ export function StatusPerKategoriChart({ data }: { data: StatusPerKategoriItem[]
   );
 }
 
-// 3. Chart Jenis Satker/Instansi (Partition / Treemap View)
+// 3. Chart Jenis Satker/Instansi (Treemap Simetris Presisi) - Row 1 (h-[270px])
 export function JenisSatkerTreemap({ data }: { data: JenisSatkerItem[] }) {
   const getCount = (type: SatkerType) => data.find((d) => d.type === type)?.count || 0;
   const getPct = (type: SatkerType) => data.find((d) => d.type === type)?.percentage || 0;
 
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs flex flex-col justify-between">
-      <div className="flex items-center justify-between border-b border-slate-100 pb-2 mb-2">
+    <div className="h-[270px] rounded-2xl border border-slate-200 bg-white p-4 shadow-xs flex flex-col justify-between">
+      <div className="flex items-center justify-between border-b border-slate-100 pb-2 mb-1">
         <h3 className="text-xs font-black text-slate-900 uppercase tracking-wider">
           Jenis Satker/Instansi
         </h3>
         <span className="text-[10px] font-bold text-slate-400">Pola Satker</span>
       </div>
 
-      {/* Visual Treemap Partition Grid */}
+      {/* Visual Treemap Partition Grid: Simetris 55% Kiri vs 45% Kanan */}
       <div className="h-44 w-full grid grid-cols-12 gap-1.5 rounded-xl overflow-hidden p-1.5 bg-slate-50 border border-slate-200/80">
-        {/* BLU: Mayoritas (7 cols) */}
-        <div className="col-span-7 bg-blue-600 rounded-lg p-2.5 flex flex-col justify-between text-white shadow-2xs hover:opacity-95 transition">
-          <span className="text-xs font-black uppercase tracking-wider">BLU</span>
+        {/* Panel Kiri (7 cols = 58%): BLU Mayoritas Kasus */}
+        <div className="col-span-7 bg-linear-to-br from-blue-600 to-blue-700 rounded-lg p-3 flex flex-col justify-between text-white shadow-2xs hover:brightness-105 transition">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-black uppercase tracking-wider">BLU</span>
+            <span className="rounded-full bg-white/20 px-2 py-0.5 text-[10px] font-extrabold">
+              {getPct('BLU')}%
+            </span>
+          </div>
           <div>
-            <span className="text-2xl font-black block leading-none">{getCount('BLU')}</span>
-            <span className="text-[10px] opacity-80 font-bold">{getPct('BLU')}% Kasus</span>
+            <span className="text-3xl font-black block leading-tight">{getCount('BLU')}</span>
+            <span className="text-[10px] text-blue-100 font-bold">Kasus Terdata</span>
           </div>
         </div>
 
-        {/* Kolom Kanan (5 cols): PNBP, LLDIKTI, PTNBH, PUSAT */}
-        <div className="col-span-5 grid grid-cols-2 gap-1.5">
-          <div className="col-span-2 bg-slate-500 rounded-lg p-2 flex justify-between items-center text-white shadow-2xs">
-            <span className="text-xs font-bold">PNBP</span>
-            <span className="text-xs font-black">
-              {getCount('PNBP')} ({getPct('PNBP')}%)
-            </span>
+        {/* Panel Kanan (5 cols = 42%): Grid Terpadu Simetris */}
+        <div className="col-span-5 flex flex-col justify-between gap-1.5 h-full">
+          {/* Baris Atas: PNBP */}
+          <div className="h-[48%] bg-slate-600 rounded-lg p-2 flex items-center justify-between text-white shadow-2xs hover:brightness-105 transition">
+            <div>
+              <span className="text-[11px] font-bold block uppercase">PNBP</span>
+              <span className="text-[9px] text-slate-200 font-medium">{getPct('PNBP')}% Kasus</span>
+            </div>
+            <span className="text-lg font-black">{getCount('PNBP')}</span>
           </div>
-          <div className="bg-orange-500 rounded-lg p-1.5 flex flex-col justify-between text-white shadow-2xs">
-            <span className="text-[10px] font-bold">LLDIKTI</span>
-            <span className="text-xs font-black">{getCount('LLDIKTI')}</span>
-          </div>
-          <div className="bg-amber-500 rounded-lg p-1.5 flex flex-col justify-between text-white shadow-2xs">
-            <span className="text-[10px] font-bold">PTNBH</span>
-            <span className="text-xs font-black">{getCount('PTNBH')}</span>
-          </div>
-          <div className="col-span-2 bg-sky-600 rounded-lg p-1 flex justify-between items-center text-white text-[10px] px-2 shadow-2xs">
-            <span className="font-bold">SATKER PUSAT</span>
-            <span className="font-black">{getCount('SATKER PUSAT')}</span>
+
+          {/* Baris Bawah: 3 Blok Side-by-Side (LLDIKTI, PTNBH, SATKER PUSAT) */}
+          <div className="h-[48%] grid grid-cols-3 gap-1">
+            <div className="bg-orange-500 rounded-lg p-1.5 flex flex-col justify-between text-white shadow-2xs hover:brightness-105 transition">
+              <span className="text-[9px] font-extrabold truncate" title="LLDIKTI">LLDIKTI</span>
+              <span className="text-xs font-black">{getCount('LLDIKTI')}</span>
+            </div>
+            <div className="bg-amber-500 rounded-lg p-1.5 flex flex-col justify-between text-white shadow-2xs hover:brightness-105 transition">
+              <span className="text-[9px] font-extrabold truncate" title="PTNBH">PTNBH</span>
+              <span className="text-xs font-black">{getCount('PTNBH')}</span>
+            </div>
+            <div className="bg-sky-600 rounded-lg p-1.5 flex flex-col justify-between text-white shadow-2xs hover:brightness-105 transition">
+              <span className="text-[9px] font-extrabold truncate" title="Satker Pusat">PUSAT</span>
+              <span className="text-xs font-black">{getCount('SATKER PUSAT')}</span>
+            </div>
           </div>
         </div>
       </div>
 
       {/* Footer Info */}
-      <div className="mt-2 text-center text-[10px] text-slate-400 font-bold">
+      <div className="mt-1 text-center text-[10px] text-slate-400 font-bold">
         Proporsi Kasus per Pola Pengelolaan Keuangan
       </div>
     </div>
   );
 }
 
-// 4. Chart Periode Penyelesaian (Horizontal Bar Chart)
+// 4. Chart Periode Penyelesaian (Horizontal Bar Chart) - Row 2 (h-[285px])
 export function PeriodePenyelesaianChart({ data }: { data: PeriodePenyelesaianItem[] }) {
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs flex flex-col justify-between">
-      <div className="flex items-center justify-between border-b border-slate-100 pb-2 mb-2">
+    <div className="h-[285px] rounded-2xl border border-slate-200 bg-white p-4 shadow-xs flex flex-col justify-between">
+      <div className="flex items-center justify-between border-b border-slate-100 pb-2 mb-1">
         <h3 className="text-xs font-black text-slate-900 uppercase tracking-wider">
           Periode Penyelesaian
         </h3>
@@ -307,11 +318,11 @@ export function PeriodePenyelesaianChart({ data }: { data: PeriodePenyelesaianIt
   );
 }
 
-// 5. Chart Status Permasalahan (Donut Chart)
+// 5. Chart Status Permasalahan (Donut Chart) - Row 1 (h-[270px])
 export function StatusPermasalahanDonut({ data }: { data: StatusDonutItem[] }) {
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs flex flex-col justify-between">
-      <div className="flex items-center justify-between border-b border-slate-100 pb-2 mb-2">
+    <div className="h-[270px] rounded-2xl border border-slate-200 bg-white p-4 shadow-xs flex flex-col justify-between">
+      <div className="flex items-center justify-between border-b border-slate-100 pb-2 mb-1">
         <h3 className="text-xs font-black text-slate-900 uppercase tracking-wider">
           Status Permasalahan
         </h3>
@@ -328,7 +339,9 @@ export function StatusPermasalahanDonut({ data }: { data: StatusDonutItem[] }) {
               innerRadius={36}
               outerRadius={56}
               paddingAngle={3}
-              label={(entry: any) => `${entry.payload?.percentage ?? Math.round((entry.percent || 0) * 100)}%`}
+              label={(entry: any) =>
+                `${entry.payload?.percentage ?? Math.round((entry.percent || 0) * 100)}%`
+              }
               labelLine={false}
             >
               {data.map((entry, index) => (
@@ -349,7 +362,7 @@ export function StatusPermasalahanDonut({ data }: { data: StatusDonutItem[] }) {
         </ResponsiveContainer>
       </div>
 
-      <div className="mt-2 flex items-center justify-center gap-4 border-t border-slate-100 pt-2 text-[10px] font-bold">
+      <div className="mt-1 flex items-center justify-center gap-4 border-t border-slate-100 pt-2 text-[10px] font-bold">
         {data.map((item) => (
           <span key={item.name} className="inline-flex items-center gap-1.5 text-slate-600">
             <span className="h-2 w-2 rounded-full" style={{ backgroundColor: item.color }} />
