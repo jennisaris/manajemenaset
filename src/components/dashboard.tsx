@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import {
-  BadgeCheck,
   Bell,
   Building2,
   CheckCircle2,
@@ -581,9 +580,31 @@ export function Dashboard({
         {/* Dashboard Cards & Map */}
         {isDashboardPage && (
           <>
-            {/* Executive Summary Top Cards (Aset, Pemanfaatan, Permasalahan, Penghapusan) */}
-            <section className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 md:gap-6 md:mb-8">
-              {/* Card 1: Summary Aset */}
+            {/* Executive Summary Top Cards (3 Kolom: Satker, Total Aset BMN, Total Permasalahan BMN) */}
+            <section className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3 md:gap-6 md:mb-8">
+              {/* Card 1: Satker (Paling Kiri) */}
+              <div className="relative overflow-hidden rounded-3xl border border-indigo-100 bg-white p-5 shadow-xs transition-all hover:shadow-md hover:border-indigo-200">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-extrabold text-slate-500 uppercase tracking-wider">Satker</span>
+                  <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600 border border-indigo-100">
+                    <Building2 className="h-5 w-5" />
+                  </div>
+                </div>
+                <div className="mt-3">
+                  <div className="text-2xl font-black text-[#080C1A]">
+                    {nf.format(effectiveUniversity ? 1 : OFFICIAL_SATKER_LIST.length)} <span className="text-xs font-bold text-slate-400">Satker</span>
+                  </div>
+                  <p className="mt-0.5 text-xs font-extrabold text-indigo-700">
+                    {effectiveUniversity ? 'Satker Terpilih' : 'Satuan Kerja'}
+                  </p>
+                  <div className="mt-2.5 flex items-center justify-between border-t border-slate-100 pt-2 text-[11px] font-medium text-slate-500">
+                    <span>🏛️ {effectiveUniversity ? 'Filter Aktif' : `${new Set(displayedAssets.map((a) => a.campus_name || a.nama_satker).filter(Boolean)).size} Terdata Fisik`}</span>
+                    <span className="text-indigo-700 font-bold">{effectiveUniversity ? 'Terpilih' : `${OFFICIAL_SATKER_LIST.length} Resmi`}</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Card 2: Total Aset BMN (Tengah) */}
               <div className="relative overflow-hidden rounded-3xl border border-emerald-100 bg-white p-5 shadow-xs transition-all hover:shadow-md hover:border-emerald-200">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-extrabold text-slate-500 uppercase tracking-wider">Total Aset BMN</span>
@@ -605,68 +626,24 @@ export function Dashboard({
                 </div>
               </div>
 
-              {/* Card 2: Summary Permasalahan & Sengketa */}
+              {/* Card 3: Total Permasalahan BMN (Kanan) */}
               <div className="relative overflow-hidden rounded-3xl border border-rose-100 bg-white p-5 shadow-xs transition-all hover:shadow-md hover:border-rose-200">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-extrabold text-slate-500 uppercase tracking-wider">Permasalahan & Sengketa</span>
+                  <span className="text-xs font-extrabold text-slate-500 uppercase tracking-wider">Total Permasalahan BMN</span>
                   <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-rose-50 text-rose-600 border border-rose-100">
                     <CircleAlert className="h-5 w-5" />
                   </div>
                 </div>
                 <div className="mt-3">
                   <div className="text-2xl font-black text-[#080C1A]">
-                    {nf.format(executiveSummaryData.activeIssueCount)} <span className="text-xs font-bold text-slate-400">Kasus Aktif</span>
+                    {nf.format(scopedIssues.length)} <span className="text-xs font-bold text-slate-400">Kasus</span>
                   </div>
                   <p className="mt-0.5 text-xs font-extrabold text-rose-600">
-                    {executiveSummaryData.sengketaCount} Sengketa Legal
+                    {nf.format(executiveSummaryData.activeIssueCount)} Kasus Dalam Proses
                   </p>
                   <div className="mt-2.5 flex items-center justify-between border-t border-slate-100 pt-2 text-[11px] font-medium text-slate-500">
-                    <span>⚠️ Open / In Progress</span>
-                    <span className="text-rose-700 font-bold">Tindak Lanjut</span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Card 3: Summary Aset Terverifikasi */}
-              <div className="relative overflow-hidden rounded-3xl border border-sky-100 bg-white p-5 shadow-xs transition-all hover:shadow-md hover:border-sky-200">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-extrabold text-slate-500 uppercase tracking-wider">Aset Terverifikasi</span>
-                  <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-sky-50 text-[#165DFF] border border-sky-100">
-                    <BadgeCheck className="h-5 w-5" />
-                  </div>
-                </div>
-                <div className="mt-3">
-                  <div className="text-2xl font-black text-[#080C1A]">
-                    {nf.format(displayedAssets.filter((a) => a.verification_status === 'terverifikasi').length)} <span className="text-xs font-bold text-slate-400">Unit</span>
-                  </div>
-                  <p className="mt-0.5 text-xs font-extrabold text-[#165DFF]">
-                    Status Disetujui & Sah
-                  </p>
-                  <div className="mt-2.5 flex items-center justify-between border-t border-slate-100 pt-2 text-[11px] font-medium text-slate-500">
-                    <span>✅ Data Resmi Dikti</span>
-                    <span className="text-sky-700 font-bold">Terverifikasi</span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Card 4: Satker Terdaftar (Opsi A: 153 Satker Resmi) */}
-              <div className="relative overflow-hidden rounded-3xl border border-indigo-100 bg-white p-5 shadow-xs transition-all hover:shadow-md hover:border-indigo-200">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-extrabold text-slate-500 uppercase tracking-wider">Satker Terdata</span>
-                  <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600 border border-indigo-100">
-                    <Building2 className="h-5 w-5" />
-                  </div>
-                </div>
-                <div className="mt-3">
-                  <div className="text-2xl font-black text-[#080C1A]">
-                    {nf.format(effectiveUniversity ? 1 : OFFICIAL_SATKER_LIST.length)} <span className="text-xs font-bold text-slate-400">Satker</span>
-                  </div>
-                  <p className="mt-0.5 text-xs font-extrabold text-indigo-700">
-                    {effectiveUniversity ? 'Satker Terpilih' : 'Satuan Kerja'}
-                  </p>
-                  <div className="mt-2.5 flex items-center justify-between border-t border-slate-100 pt-2 text-[11px] font-medium text-slate-500">
-                    <span>🏛️ {effectiveUniversity ? 'Filter Aktif' : `${new Set(displayedAssets.map((a) => a.campus_name || a.nama_satker).filter(Boolean)).size} Terdata Fisik`}</span>
-                    <span className="text-indigo-700 font-bold">{effectiveUniversity ? 'Terpilih' : `${OFFICIAL_SATKER_LIST.length} Resmi`}</span>
+                    <span>✅ {nf.format(scopedIssues.length - executiveSummaryData.activeIssueCount)} Selesai</span>
+                    <span className="text-rose-700 font-bold">⚠️ {nf.format(executiveSummaryData.activeIssueCount)} Proses</span>
                   </div>
                 </div>
               </div>
