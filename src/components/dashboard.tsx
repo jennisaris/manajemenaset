@@ -686,7 +686,7 @@ export function Dashboard({
                     {nf.format(effectiveUniversity ? 1 : OFFICIAL_SATKER_LIST.length)} <span className="text-xs font-bold text-slate-400">Satker</span>
                   </div>
                   <p className="mt-0.5 text-xs font-extrabold text-indigo-700">
-                    {effectiveUniversity ? 'Satker Terpilih' : 'Kampus & Lembaga Layanan Resmi'}
+                    {effectiveUniversity ? 'Satker Terpilih' : 'Satuan Kerja'}
                   </p>
                   <div className="mt-2.5 flex items-center justify-between border-t border-slate-100 pt-2 text-[11px] font-medium text-slate-500">
                     <span>🏛️ {effectiveUniversity ? 'Filter Aktif' : `${new Set(displayedAssets.map((a) => a.campus_name || a.nama_satker).filter(Boolean)).size} Terdata Fisik`}</span>
