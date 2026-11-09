@@ -673,7 +673,7 @@ export function Dashboard({
                 </div>
               </div>
 
-              {/* Card 4: Satker Terdaftar */}
+              {/* Card 4: Satker Terdaftar (Opsi A: 153 Satker Resmi) */}
               <div className="relative overflow-hidden rounded-3xl border border-indigo-100 bg-white p-5 shadow-xs transition-all hover:shadow-md hover:border-indigo-200">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-extrabold text-slate-500 uppercase tracking-wider">Satker Terdata</span>
@@ -683,14 +683,14 @@ export function Dashboard({
                 </div>
                 <div className="mt-3">
                   <div className="text-2xl font-black text-[#080C1A]">
-                    {nf.format(new Set(displayedAssets.map((a) => a.campus_name || a.nama_satker).filter(Boolean)).size || universityOptions.length)} <span className="text-xs font-bold text-slate-400">Satker</span>
+                    {nf.format(effectiveUniversity ? 1 : OFFICIAL_SATKER_LIST.length)} <span className="text-xs font-bold text-slate-400">Satker</span>
                   </div>
                   <p className="mt-0.5 text-xs font-extrabold text-indigo-700">
-                    Kampus & Lembaga Layanan
+                    {effectiveUniversity ? 'Satker Terpilih' : 'Kampus & Lembaga Layanan Resmi'}
                   </p>
                   <div className="mt-2.5 flex items-center justify-between border-t border-slate-100 pt-2 text-[11px] font-medium text-slate-500">
-                    <span>🏛️ PTN & LLDIKTI</span>
-                    <span className="text-indigo-700 font-bold">Terintegrasi</span>
+                    <span>🏛️ {effectiveUniversity ? 'Filter Aktif' : `${new Set(displayedAssets.map((a) => a.campus_name || a.nama_satker).filter(Boolean)).size} Terdata Fisik`}</span>
+                    <span className="text-indigo-700 font-bold">{effectiveUniversity ? 'Terpilih' : `${OFFICIAL_SATKER_LIST.length} Resmi`}</span>
                   </div>
                 </div>
               </div>
