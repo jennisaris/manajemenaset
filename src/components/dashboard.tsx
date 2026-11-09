@@ -183,19 +183,31 @@ export function Dashboard({
   );
 
   const liveSummary = useMemo<DashboardSummary>(
-    () => ({
-      ...summary,
-      total_land: displayedAssets.filter((asset) => asset.asset_type === 'land').length,
-      total_building: displayedAssets.filter((asset) => asset.asset_type === 'building').length,
-      verified_assets: displayedAssets.filter((asset) => asset.verification_status === 'terverifikasi').length,
-      pending_verification: displayedAssets.filter(
-        (asset) => asset.verification_status === 'menunggu_verifikasi'
-      ).length,
-      active_issues: scopedIssues.filter((issue) => issue.status !== 'selesai').length,
-      active_utilizations: scopedUtilizations.filter((item) =>
-        ['aktif', 'akan_berakhir'].includes(item.status)
-      ).length,
-    }),
+    () => {
+      const landArea = displayedAssets.reduce(
+        (sum, a) => sum + (Number(a.luas_tanah_seluruhnya) || Number((a as any).luas) || 0),
+        0
+      );
+      const buildingArea = displayedAssets.reduce(
+        (sum, a) => sum + (Number(a.luas_bangunan) || Number(a.luas_tapak_bangunan) || 0),
+        0
+      );
+      return {
+        ...summary,
+        total_land: displayedAssets.filter((asset) => asset.asset_type === 'land').length,
+        total_building: displayedAssets.filter((asset) => asset.asset_type === 'building').length,
+        total_land_area_m2: landArea,
+        total_building_area_m2: buildingArea,
+        verified_assets: displayedAssets.filter((asset) => asset.verification_status === 'terverifikasi').length,
+        pending_verification: displayedAssets.filter(
+          (asset) => asset.verification_status === 'menunggu_verifikasi'
+        ).length,
+        active_issues: scopedIssues.filter((issue) => issue.status !== 'selesai').length,
+        active_utilizations: scopedUtilizations.filter((item) =>
+          ['aktif', 'akan_berakhir'].includes(item.status)
+        ).length,
+      };
+    },
     [displayedAssets, scopedIssues, scopedUtilizations, summary]
   );
 
@@ -582,10 +594,10 @@ export function Dashboard({
           <>
             {/* Executive Summary Top Cards (3 Kolom: Satker, Total Aset BMN, Total Permasalahan BMN) */}
             <section className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3 md:gap-6 md:mb-8">
-              {/* Card 1: Satker (Paling Kiri) */}
+              {/* Card 1: Total Satker (Paling Kiri) */}
               <div className="relative overflow-hidden rounded-3xl border border-indigo-100 bg-white p-5 shadow-xs transition-all hover:shadow-md hover:border-indigo-200">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-extrabold text-slate-500 uppercase tracking-wider">Satker</span>
+                  <span className="text-xs font-extrabold text-slate-500 uppercase tracking-wider">Total Satker</span>
                   <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600 border border-indigo-100">
                     <Building2 className="h-5 w-5" />
                   </div>
@@ -597,10 +609,6 @@ export function Dashboard({
                   <p className="mt-0.5 text-xs font-extrabold text-indigo-700">
                     {effectiveUniversity ? 'Satker Terpilih' : 'Satuan Kerja'}
                   </p>
-                  <div className="mt-2.5 flex items-center justify-between border-t border-slate-100 pt-2 text-[11px] font-medium text-slate-500">
-                    <span>🏛️ {effectiveUniversity ? 'Filter Aktif' : `${new Set(displayedAssets.map((a) => a.campus_name || a.nama_satker).filter(Boolean)).size} Terdata Fisik`}</span>
-                    <span className="text-indigo-700 font-bold">{effectiveUniversity ? 'Terpilih' : `${OFFICIAL_SATKER_LIST.length} Resmi`}</span>
-                  </div>
                 </div>
               </div>
 
@@ -620,8 +628,8 @@ export function Dashboard({
                     Rp {nf.format(executiveSummaryData.totalNilaiPerolehan)}
                   </p>
                   <div className="mt-2.5 flex items-center justify-between border-t border-slate-100 pt-2 text-[11px] font-medium text-slate-500">
-                    <span>🗺️ {nf.format(executiveSummaryData.totalLandArea)} m² Tanah</span>
-                    <span>🏢 {nf.format(executiveSummaryData.totalBuildingArea)} m² Bangunan</span>
+                    <span>🗺️ {nf.format(Math.round(executiveSummaryData.totalLandArea))} m² Tanah</span>
+                    <span>🏢 {nf.format(Math.round(executiveSummaryData.totalBuildingArea))} m² Bangunan</span>
                   </div>
                 </div>
               </div>
