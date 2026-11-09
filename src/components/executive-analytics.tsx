@@ -219,9 +219,9 @@ export function ExecutiveAnalytics({
 
         {/* 3 Main Portfolio Visualization Cards */}
         <div className="grid gap-5 md:grid-cols-3">
-          {/* Card 1: Kondisi Fisik BMN Per Kategori */}
+          {/* Card 1: Kondisi BMN Per Kategori */}
           <ChartCard
-            title="Kondisi Fisik BMN"
+            title="Kondisi BMN"
             subtitle="Kategori kelayakan teknis per sub-kategori peralatan."
             icon={Activity}
           >
@@ -297,7 +297,7 @@ export function ExecutiveAnalytics({
 
           {/* Card 2: Sebaran Sub-Kategori BMN */}
           <ChartCard
-            title="Kelompok Sub-Kategori BMN"
+            title="Kategori BMN"
             subtitle="Distribusi NUP aset fisik dan peralatan."
             icon={Landmark}
           >
@@ -334,9 +334,9 @@ export function ExecutiveAnalytics({
             </div>
           </ChartCard>
 
-          {/* Card 3: Akumulasi Luas Area (m²) */}
+          {/* Card 3: Luas Tanah/Bangunan (m²) */}
           <ChartCard
-            title="Akumulasi Luas Area (m²)"
+            title="Luas Tanah/Bangunan (m²)"
             subtitle="Perbandingan luas tanah vs bangunan."
             icon={Layers}
           >
