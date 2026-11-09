@@ -8,20 +8,17 @@ import {
   Building2,
   CheckCircle2,
   CircleAlert,
-  Download,
   FileSpreadsheet,
   FileText,
   Landmark,
   LogOut,
   MapPinned,
   Menu,
-  RefreshCw,
   Sparkles,
   UserCheck,
   X,
 } from 'lucide-react';
 import {
-  canExportReports,
   canManageAssets,
   canManageUsers,
   canViewAllUniversities,
@@ -263,7 +260,6 @@ export function Dashboard({
 
   const canManage = canManageAssets(role);
   const showExecutiveAnalytics = canViewExecutiveAnalytics(role);
-  const canExport = canExportReports(role);
   const canManageUserRole = canManageUsers(role);
 
   useEffect(() => {
@@ -551,26 +547,6 @@ export function Dashboard({
                 {effectiveUniversity || universityName || 'Seluruh Perguruan Tinggi'}
               </strong>
             </p>
-          </div>
-
-          <div className="flex items-center gap-3 ml-auto md:ml-0">
-            <button
-              type="button"
-              onClick={() => window.location.reload()}
-              className="flex cursor-pointer items-center gap-2 rounded-button border border-border bg-white px-4 py-2.5 text-sm font-medium text-foreground transition-all duration-200 hover:border-primary"
-            >
-              <RefreshCw className="h-4 w-4" />
-              <span>Refresh</span>
-            </button>
-            {canExport && (
-              <a
-                href="#reports"
-                className="flex cursor-pointer items-center gap-2 rounded-button bg-primary px-4 py-2.5 text-sm font-semibold text-white transition-all duration-200 hover:bg-primary-hover shadow-md shadow-primary/20"
-              >
-                <Download className="h-4 w-4" />
-                <span>Export Report</span>
-              </a>
-            )}
           </div>
         </div>
 
