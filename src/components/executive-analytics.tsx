@@ -207,7 +207,7 @@ export function ExecutiveAnalytics({
                   Data Portofolio Aset BMN
                 </h3>
                 <span className="hidden sm:inline-flex items-center rounded-full bg-emerald-50 border border-emerald-200 px-3 py-0.5 text-xs font-extrabold text-emerald-700">
-                  Standar SIMAN & SAP DJKN
+                  Data SIMAN
                 </span>
               </div>
               <p className="text-xs text-slate-500 font-medium">

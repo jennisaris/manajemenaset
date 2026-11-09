@@ -446,14 +446,9 @@ export function BmnIssueInventoryDashboard({
             <ShieldAlert className="h-5 w-5" />
           </div>
           <div>
-            <div className="flex items-center gap-2">
-              <h3 className="text-lg font-black text-slate-900">
-                Permasalahan BMN
-              </h3>
-              <span className="hidden sm:inline-flex items-center rounded-full bg-rose-50 border border-rose-200 px-3 py-0.5 text-xs font-extrabold text-rose-700">
-                Monitoring Sengketa & Legalitas
-              </span>
-            </div>
+            <h3 className="text-lg font-black text-slate-900">
+              Permasalahan BMN
+            </h3>
             <p className="text-xs text-slate-500 font-medium">
               Inventarisasi komprehensif permasalahan BMN, status penyelesaian perkara hukum, dan progres tahapan warkah seluruh Satker.
             </p>
