@@ -720,31 +720,19 @@ export function Dashboard({
                   </div>
                 </div>
                 <div className="mt-3">
-                  <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
-                    <div>
-                      <div className="text-2xl font-black text-[#080C1A]">
-                        {nf.format(executiveSummaryData.totalAssetCount)} <span className="text-xs font-bold text-slate-400">NUP</span>
-                      </div>
-                      <p className="mt-0.5 text-xs font-extrabold text-emerald-700">
-                        Rp {nf.format(executiveSummaryData.totalNilaiPerolehan)}
-                      </p>
-                    </div>
-                    <div className="text-left sm:text-right text-[11px] leading-tight space-y-1">
-                      <div className="text-slate-600">
-                        <span>Jumlah Tanah: </span>
-                        <strong className="font-extrabold text-[#080C1A]">{nf.format(liveSummary.total_land)} NUP</strong>
-                        <span className="text-slate-300"> • </span>
-                        <strong className="font-extrabold text-emerald-700">{nf.format(Math.round(executiveSummaryData.totalLandArea))} m² Tanah</strong>
-                      </div>
-                      <div className="text-slate-600">
-                        <span>Jumlah Bangunan: </span>
-                        <strong className="font-extrabold text-[#080C1A]">{nf.format(liveSummary.total_building)} NUP</strong>
-                        <span className="text-slate-300"> • </span>
-                        <strong className="font-extrabold text-sky-700">{nf.format(Math.round(executiveSummaryData.totalBuildingArea))} m² Bangunan</strong>
-                      </div>
-                    </div>
+                  <div className="text-2xl font-black text-[#080C1A]">
+                    {nf.format(executiveSummaryData.totalAssetCount)} <span className="text-xs font-bold text-slate-400">NUP</span>
                   </div>
+                  <p className="mt-0.5 text-xs font-extrabold text-emerald-700">
+                    Rp {nf.format(executiveSummaryData.totalNilaiPerolehan)}
+                  </p>
                   <div className="mt-2.5 flex flex-wrap items-center justify-between gap-1 border-t border-slate-100 pt-2 text-[11px] font-bold">
+                    <span className="inline-flex items-center gap-1 text-emerald-700">
+                      🗺️ Tanah: {nf.format(liveSummary.total_land)} NUP
+                    </span>
+                    <span className="inline-flex items-center gap-1 text-sky-700" title={`${nf.format(Math.round(executiveSummaryData.totalBuildingArea))} m²`}>
+                      🏢 Bangunan: {nf.format(liveSummary.total_building)} NUP
+                    </span>
                     <span className="inline-flex items-center gap-1 text-blue-600">
                       🚗 Angkutan: {nf.format(scopedBmnCounts.alat_angkutan)} NUP
                     </span>
