@@ -11,9 +11,7 @@ import {
   FileText,
   Landmark,
   LogOut,
-  MapPinned,
   Menu,
-  Sparkles,
   UserCheck,
   X,
 } from 'lucide-react';
@@ -24,11 +22,11 @@ import {
   canViewExecutiveAnalytics,
 } from '@/lib/auth';
 import type { Asset, AssetIssue, BmnDisposalProposal, DashboardSummary, UserProfile, UserRole, Utilization } from '@/lib/types';
-import { getIssueCategory, issueCategoryColors, issueCategoryLabels } from '@/lib/issue-category';
+import { getIssueCategory } from '@/lib/issue-category';
 import { AssetList } from './asset-list';
 import { ChangePasswordPanel } from './change-password-panel';
 import { ExecutiveAnalytics } from './executive-analytics';
-import { BmnIssueInventoryDashboard } from './bmn-issue-inventory-dashboard';
+import { BmnIssueInventoryDashboard, classifyIssueCategory } from './bmn-issue-inventory-dashboard';
 import { IssueManager } from './issue-manager';
 import { MapCard } from './map-card';
 import { UserRoleManager } from './user-role-manager';
@@ -211,34 +209,27 @@ export function Dashboard({
     [displayedAssets, scopedIssues, scopedUtilizations, summary]
   );
 
-  const executiveMetrics = useMemo(() => {
-    const totalAssets = displayedAssets.length;
-    const mappedCount = displayedAssets.filter(
-      (a) => (a.latitude !== null && a.longitude !== null) || Boolean(a.geometry_geojson)
-    ).length;
-    const mappedPct = totalAssets > 0 ? Math.round((mappedCount / totalAssets) * 100) : 0;
+  const issueCategoriesCounts = useMemo(() => {
+    let perkaraHukum = 0;
+    let sengketa = 0;
+    let administrasi = 0;
 
-    const certifiedCount = displayedAssets.filter((a) => {
-      const statusStr = typeof a.status_sertifikasi === 'string' ? a.status_sertifikasi.toLowerCase() : typeof (a as any).certification_status === 'string' ? (a as any).certification_status.toLowerCase() : '';
-      return ['sertifikat', 'sudah sertifikat', 'hak pakai', 'hak milik', 'bpkb'].some((keyword) =>
-        statusStr.includes(keyword)
-      );
-    }).length;
-    const certifiedPct = totalAssets > 0 ? Math.round((certifiedCount / totalAssets) * 100) : 0;
+    for (const issue of scopedIssues) {
+      const category =
+        (issue.kategori_kasus as 'Administrasi' | 'Perkara Hukum' | 'Sengketa') ||
+        classifyIssueCategory(issue.issue_title, issue.issue_type);
 
-    const activeUtilCount = scopedUtilizations.filter((u) => typeof u.status === 'string' && ['aktif', 'akan_berakhir'].includes(u.status.toLowerCase())).length;
-    const activeIssueCount = scopedIssues.filter((i) => typeof i.status === 'string' && ['open', 'in_progress'].includes(i.status.toLowerCase())).length;
+      if (category === 'Perkara Hukum') {
+        perkaraHukum += 1;
+      } else if (category === 'Sengketa') {
+        sengketa += 1;
+      } else {
+        administrasi += 1;
+      }
+    }
 
-    return {
-      totalAssets,
-      mappedCount,
-      mappedPct,
-      certifiedCount,
-      certifiedPct,
-      activeUtilCount,
-      activeIssueCount,
-    };
-  }, [displayedAssets, scopedUtilizations, scopedIssues]);
+    return { perkaraHukum, sengketa, administrasi };
+  }, [scopedIssues]);
 
   const executiveSummaryData = useMemo(() => {
     const totalAssetCount = displayedAssets.length;
@@ -649,115 +640,27 @@ export function Dashboard({
                   <p className="mt-0.5 text-xs font-extrabold text-rose-600">
                     {nf.format(executiveSummaryData.activeIssueCount)} Kasus Dalam Proses
                   </p>
-                  <div className="mt-2.5 flex items-center justify-between border-t border-slate-100 pt-2 text-[11px] font-medium text-slate-500">
-                    <span>✅ {nf.format(scopedIssues.length - executiveSummaryData.activeIssueCount)} Selesai</span>
-                    <span className="text-rose-700 font-bold">⚠️ {nf.format(executiveSummaryData.activeIssueCount)} Proses</span>
+                  <div className="mt-2.5 flex flex-wrap items-center justify-between gap-1 border-t border-slate-100 pt-2 text-[11px] font-bold">
+                    <span className="inline-flex items-center gap-1 text-rose-600">
+                      <span className="h-1.5 w-1.5 rounded-full bg-rose-500 shrink-0" />
+                      Perkara Hukum: {nf.format(issueCategoriesCounts.perkaraHukum)}
+                    </span>
+                    <span className="inline-flex items-center gap-1 text-amber-500">
+                      <span className="h-1.5 w-1.5 rounded-full bg-amber-400 shrink-0" />
+                      Sengketa: {nf.format(issueCategoriesCounts.sengketa)}
+                    </span>
+                    <span className="inline-flex items-center gap-1 text-emerald-600">
+                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 shrink-0" />
+                      Administrasi: {nf.format(issueCategoriesCounts.administrasi)}
+                    </span>
                   </div>
                 </div>
               </div>
             </section>
 
-            <section className="grid gap-6 xl:grid-cols-[1.45fr_.75fr]" id="map-section">
+            <div className="mb-6">
               <MapCard assets={displayedAssets} utilizations={scopedUtilizations} onSelectAsset={handleSelectAssetFromMap} />
-              <aside className="grid gap-6">
-                <div className="rounded-card border border-border bg-white p-6 shadow-sm">
-                  <div className="mb-4 flex items-center gap-3">
-                    <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                      <MapPinned className="h-6 w-6" />
-                    </div>
-                    <h3 className="text-base font-bold text-foreground">Kategori Kasus</h3>
-                  </div>
-                  <div className="space-y-3 text-xs text-secondary">
-                    {(Object.keys(issueCategoryLabels) as Array<keyof typeof issueCategoryLabels>).map((category) => (
-                      <div className="flex items-center gap-2" key={category}>
-                        <span className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-2.5 py-1 font-bold text-slate-700">
-                          <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: issueCategoryColors[category] }} />
-                          {category === 'perkara_hukum' ? 'Merah' : category === 'sengketa' ? 'Kuning' : 'Hijau'}
-                        </span>
-                        <span>{issueCategoryLabels[category]}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Dynamic Executive Summary Card */}
-                <div className="rounded-card border border-border bg-white p-6 shadow-sm space-y-4">
-                  <div className="flex items-center justify-between border-b border-border pb-3">
-                    <div className="flex items-center gap-2">
-                      <div className="grid h-8 w-8 place-items-center rounded-xl bg-sky-50 text-[#165DFF]">
-                        <Landmark className="h-4 w-4" />
-                      </div>
-                      <div>
-                        <h3 className="text-base font-extrabold text-foreground">Portofolio Kemdiktisaintek</h3>
-                        <p className="text-[11px] text-secondary font-medium">Ringkasan Kesehatan Aset PTN & Satker</p>
-                      </div>
-                    </div>
-                    <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-[10px] font-extrabold text-emerald-700">
-                      Live 2026
-                    </span>
-                  </div>
-
-                  {/* 2x2 Metric Grid */}
-                  <div className="grid grid-cols-2 gap-3">
-                    {/* Metric 1: Mapped GIS */}
-                    <div className="rounded-2xl border border-sky-100 bg-sky-50/50 p-3 space-y-1">
-                      <span className="text-[10px] font-bold text-sky-800 uppercase tracking-wider block">📍 Terpetakan GIS</span>
-                      <div className="flex items-baseline gap-1">
-                        <span className="text-xl font-black text-[#165DFF]">{executiveMetrics.mappedPct}%</span>
-                        <span className="text-[10px] text-secondary font-semibold">({executiveMetrics.mappedCount}/{executiveMetrics.totalAssets})</span>
-                      </div>
-                      <div className="h-1.5 w-full rounded-full bg-sky-200/60 overflow-hidden mt-1">
-                        <div className="h-full bg-[#165DFF] rounded-full transition-all duration-500" style={{ width: `${executiveMetrics.mappedPct}%` }} />
-                      </div>
-                    </div>
-
-                    {/* Metric 2: Legal Certification */}
-                    <div className="rounded-2xl border border-emerald-100 bg-emerald-50/50 p-3 space-y-1">
-                      <span className="text-[10px] font-bold text-emerald-800 uppercase tracking-wider block">📜 Sertifikasi Legal</span>
-                      <div className="flex items-baseline gap-1">
-                        <span className="text-xl font-black text-emerald-600">{executiveMetrics.certifiedPct}%</span>
-                        <span className="text-[10px] text-secondary font-semibold">({executiveMetrics.certifiedCount} Unit)</span>
-                      </div>
-                      <div className="h-1.5 w-full rounded-full bg-emerald-200/60 overflow-hidden mt-1">
-                        <div className="h-full bg-emerald-500 rounded-full transition-all duration-500" style={{ width: `${executiveMetrics.certifiedPct}%` }} />
-                      </div>
-                    </div>
-
-                    {/* Metric 3: Verified Assets */}
-                    <div className="rounded-2xl border border-indigo-100 bg-indigo-50/50 p-3 space-y-1">
-                      <span className="text-[10px] font-bold text-indigo-800 uppercase tracking-wider block">🛡️ Terverifikasi</span>
-                      <div className="flex items-baseline gap-1">
-                        <span className="text-xl font-black text-indigo-600">
-                          {executiveMetrics.totalAssets > 0 ? Math.round((displayedAssets.filter((a) => a.verification_status === 'terverifikasi').length / executiveMetrics.totalAssets) * 100) : 0}%
-                        </span>
-                        <span className="text-[10px] text-secondary font-semibold">({displayedAssets.filter((a) => a.verification_status === 'terverifikasi').length} Unit)</span>
-                      </div>
-                      <p className="text-[10px] text-indigo-700 font-medium truncate">Validasi Sah Dikti</p>
-                    </div>
-
-                    {/* Metric 4: Risk / Active Issues */}
-                    <div className="rounded-2xl border border-rose-100 bg-rose-50/50 p-3 space-y-1">
-                      <span className="text-[10px] font-bold text-rose-800 uppercase tracking-wider block">⚠️ Isu & Risiko</span>
-                      <div className="flex items-baseline gap-1">
-                        <span className="text-xl font-black text-rose-600">{executiveMetrics.activeIssueCount}</span>
-                        <span className="text-[10px] text-secondary font-semibold">Perlu Tindakan</span>
-                      </div>
-                      <p className="text-[10px] text-rose-700 font-medium truncate">Sengketa / Kerusakan</p>
-                    </div>
-                  </div>
-
-                  {/* Insight Callout */}
-                  <div className="rounded-2xl bg-slate-50 border border-slate-200/80 p-3 flex items-center gap-2 text-xs font-medium text-slate-700">
-                    <Sparkles className="h-4 w-4 text-[#165DFF] shrink-0" />
-                    <span>
-                      {executiveMetrics.mappedPct >= 80
-                        ? 'Mayoritas aset telah terintegrasi peta GIS dengan tingkat legalitas baik.'
-                        : 'Perlu peningkatan pemetaan koordinat GIS untuk aset perguruan tinggi.'}
-                    </span>
-                  </div>
-                </div>
-              </aside>
-            </section>
+            </div>
 
             {/* Executive Analytics (Ringkasan Analitik & Portofolio BMN) */}
             <ExecutiveAnalytics
