@@ -5,7 +5,6 @@ import {
   Activity,
   BadgeCheck,
   BarChart3,
-  Building2,
   Landmark,
   Layers,
 } from 'lucide-react';
@@ -21,7 +20,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import type { Asset, AssetIssue, DashboardSummary } from '@/lib/types';
+import type { Asset, AssetIssue, BmnAssetItem, DashboardSummary } from '@/lib/types';
 
 const nf = new Intl.NumberFormat('id-ID');
 
@@ -75,47 +74,74 @@ function ChartCard({
 export function ExecutiveAnalytics({
   assets,
   summary,
+  bmnItems: externalBmnItems,
 }: {
   assets: Asset[];
   summary: DashboardSummary;
   utilizations?: any;
   issues?: AssetIssue[];
   disposals?: any;
+  bmnItems?: {
+    alat_angkutan: BmnAssetItem[];
+    khusus_tik: BmnAssetItem[];
+    non_tik: BmnAssetItem[];
+  };
 }) {
-  const [bmnCounts, setBmnCounts] = useState({ alat_angkutan: 0, khusus_tik: 0, non_tik: 0 });
+  type BmnConditionCategory = 'alat_angkutan' | 'khusus_tik' | 'non_tik';
+  const [activeBmnCategory, setActiveBmnCategory] = useState<BmnConditionCategory>('alat_angkutan');
+  const [bmnData, setBmnData] = useState<{
+    alat_angkutan: BmnAssetItem[];
+    khusus_tik: BmnAssetItem[];
+    non_tik: BmnAssetItem[];
+  }>({
+    alat_angkutan: [],
+    khusus_tik: [],
+    non_tik: [],
+  });
 
   useEffect(() => {
+    if (externalBmnItems) return;
     let isActive = true;
 
     Promise.all(
       (['alat_angkutan', 'khusus_tik', 'non_tik'] as const).map(async (category) => {
-        const response = await fetch(`/api/bmn/${category}`);
-        if (!response.ok) throw new Error(`Gagal memuat data ${category}`);
-        const payload = (await response.json()) as { data?: unknown[] };
-        return [category, Array.isArray(payload.data) ? payload.data.length : 0] as const;
-      }),
-    )
-      .then((entries) => {
-        if (!isActive) return;
-        setBmnCounts(Object.fromEntries(entries) as typeof bmnCounts);
+        try {
+          const response = await fetch(`/api/bmn/${category}`);
+          if (!response.ok) return [category, []] as const;
+          const payload = (await response.json()) as { data?: BmnAssetItem[] };
+          return [category, Array.isArray(payload.data) ? payload.data : []] as const;
+        } catch {
+          return [category, []] as const;
+        }
       })
-      .catch(() => {
-        // Safe fallback
-      });
+    ).then((entries) => {
+      if (!isActive) return;
+      setBmnData(Object.fromEntries(entries) as typeof bmnData);
+    });
 
     return () => {
       isActive = false;
     };
-  }, []);
+  }, [externalBmnItems]);
 
-  // 1. Kondisi Fisik Portofolio (Standar DJKN: Baik, Rusak Ringan, Rusak Berat)
-  const conditionStats = useMemo(() => {
+  const activeBmnData = externalBmnItems || bmnData;
+  const bmnCounts = useMemo(
+    () => ({
+      alat_angkutan: activeBmnData.alat_angkutan.length,
+      khusus_tik: activeBmnData.khusus_tik.length,
+      non_tik: activeBmnData.non_tik.length,
+    }),
+    [activeBmnData]
+  );
+
+  const currentCategoryItems = activeBmnData[activeBmnCategory] || [];
+  const currentCategoryStats = useMemo(() => {
     let baik = 0;
     let rusakRingan = 0;
     let rusakBerat = 0;
 
-    assets.forEach((a) => {
-      const raw = (a.condition_status || a.kondisi || 'Baik').toLowerCase().trim();
+    currentCategoryItems.forEach((item) => {
+      const raw = (item.kondisi || 'Baik').toLowerCase().trim();
       if (raw.includes('berat') || raw === 'rb') {
         rusakBerat++;
       } else if (raw.includes('ringan') || raw === 'rr') {
@@ -125,7 +151,7 @@ export function ExecutiveAnalytics({
       }
     });
 
-    const total = assets.length || 1;
+    const total = currentCategoryItems.length || 1;
     return {
       baik,
       rusakRingan,
@@ -133,29 +159,25 @@ export function ExecutiveAnalytics({
       baikPct: Math.round((baik / total) * 100),
       rrPct: Math.round((rusakRingan / total) * 100),
       rbPct: Math.round((rusakBerat / total) * 100),
-      total: assets.length,
+      total: currentCategoryItems.length,
     };
-  }, [assets]);
+  }, [currentCategoryItems]);
 
-  const conditionData = [
-    { label: 'Baik', value: conditionStats.baik, pct: conditionStats.baikPct, color: colors.emerald },
-    { label: 'Rusak Ringan', value: conditionStats.rusakRingan, pct: conditionStats.rrPct, color: colors.amber },
-    { label: 'Rusak Berat', value: conditionStats.rusakBerat, pct: conditionStats.rbPct, color: colors.rose },
+  const categoryConditionData = [
+    { label: 'Baik', value: currentCategoryStats.baik, pct: currentCategoryStats.baikPct, color: colors.emerald },
+    { label: 'Rusak Ringan', value: currentCategoryStats.rusakRingan, pct: currentCategoryStats.rrPct, color: colors.amber },
+    { label: 'Rusak Berat', value: currentCategoryStats.rusakBerat, pct: currentCategoryStats.rbPct, color: colors.rose },
   ];
 
-  // 2. Komposisi Fisik Aset (Tanah vs Bangunan)
+  const categoryTabs: { key: BmnConditionCategory; label: string; icon: string; count: number }[] = [
+    { key: 'alat_angkutan', label: 'Alat Angkut Bermotor', icon: '🚗', count: bmnCounts.alat_angkutan },
+    { key: 'khusus_tik', label: 'Mesin Khusus TIK', icon: '💻', count: bmnCounts.khusus_tik },
+    { key: 'non_tik', label: 'Mesin Peralatan Non TIK', icon: '⚙️', count: bmnCounts.non_tik },
+  ];
+
+  // Sub-Kategori BMN
   const landCount = assets.filter((asset) => asset.asset_type === 'land').length;
   const buildingCount = assets.filter((asset) => asset.asset_type === 'building').length;
-  const totalPhysical = (landCount + buildingCount) || 1;
-  const landPct = Math.round((landCount / totalPhysical) * 100);
-  const buildingPct = Math.round((buildingCount / totalPhysical) * 100);
-
-  const assetComposition = [
-    { label: 'Tanah', value: landCount, pct: landPct, color: colors.emerald },
-    { label: 'Bangunan', value: buildingCount, pct: buildingPct, color: colors.sky },
-  ];
-
-  // 3. Sub-Kategori BMN
   const assetCategoryData = [
     { label: 'Tanah/Bangunan', value: landCount + buildingCount, color: colors.emerald },
     { label: 'Alat Angkut', value: bmnCounts.alat_angkutan, color: colors.blue },
@@ -163,7 +185,7 @@ export function ExecutiveAnalytics({
     { label: 'Non TIK', value: bmnCounts.non_tik, color: colors.amber },
   ];
 
-  // 4. Akumulasi Luas
+  // Akumulasi Luas
   const areaData = [
     { label: 'Luas Tanah', value: summary.total_land_area_m2, color: colors.emerald },
     { label: 'Luas Bangunan', value: summary.total_building_area_m2, color: colors.sky },
@@ -189,124 +211,94 @@ export function ExecutiveAnalytics({
                 </span>
               </div>
               <p className="text-xs text-slate-500 font-medium">
-                Komposisi fisik tanah vs bangunan, kondisi kelayakan teknis, sebaran sub-kategori, dan luas area.
+                Kondisi kelayakan teknis per kategori, sebaran sub-kategori, dan luas area.
               </p>
             </div>
           </div>
         </div>
 
-        {/* 4 Main Portfolio Visualization Cards (Langsung Fokus pada Analisis Grafis) */}
-        <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-4">
-          {/* Card 1: Komposisi Fisik Aset */}
-          <ChartCard
-            title="Komposisi Fisik Aset"
-            subtitle="Rasio unit tanah vs bangunan utama."
-            icon={Building2}
-          >
-            <div className="relative flex flex-col items-center">
-              <div className="relative h-44 w-full">
-                <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-                  <PieChart>
-                    <Pie
-                      data={assetComposition}
-                      dataKey="value"
-                      nameKey="label"
-                      innerRadius={50}
-                      outerRadius={74}
-                      paddingAngle={4}
-                    >
-                      {assetComposition.map((item) => (
-                        <Cell key={item.label} fill={item.color} style={{ fill: item.color }} />
-                      ))}
-                    </Pie>
-                    <Tooltip formatter={(value) => `${nf.format(Number(value))} Unit`} />
-                  </PieChart>
-                </ResponsiveContainer>
-                {/* Center Metric Display */}
-                <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
-                  <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">Total</span>
-                  <span className="text-xl font-black text-slate-900">{totalPhysical}</span>
-                  <span className="text-[10px] font-bold text-slate-500">Unit</span>
-                </div>
-              </div>
-
-              {/* Permanent Legend List with % */}
-              <div className="mt-2 w-full space-y-1.5 border-t border-slate-100 pt-3">
-                {assetComposition.map((item) => (
-                  <div key={item.label} className="flex items-center justify-between text-xs">
-                    <div className="flex items-center gap-2">
-                      <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: item.color }} />
-                      <span className="font-bold text-slate-700">{item.label}</span>
-                    </div>
-                    <div className="flex items-center gap-1.5 font-black text-slate-900">
-                      <span>{nf.format(item.value)} Unit</span>
-                      <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-extrabold text-slate-700">
-                        {item.pct}%
-                      </span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </ChartCard>
-
-          {/* Card 2: Kondisi Fisik Portofolio (Standar DJKN) */}
+        {/* 3 Main Portfolio Visualization Cards */}
+        <div className="grid gap-5 md:grid-cols-3">
+          {/* Card 1: Kondisi Fisik BMN Per Kategori */}
           <ChartCard
             title="Kondisi Fisik BMN"
-            subtitle="Kategori kelayakan teknis standar Kemenkeu."
+            subtitle="Kategori kelayakan teknis per sub-kategori peralatan."
             icon={Activity}
           >
-            <div className="relative flex flex-col items-center">
-              <div className="relative h-44 w-full">
-                <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-                  <PieChart>
-                    <Pie
-                      data={conditionData}
-                      dataKey="value"
-                      nameKey="label"
-                      innerRadius={50}
-                      outerRadius={74}
-                      paddingAngle={4}
-                    >
-                      {conditionData.map((item) => (
-                        <Cell key={item.label} fill={item.color} style={{ fill: item.color }} />
-                      ))}
-                    </Pie>
-                    <Tooltip formatter={(value) => `${nf.format(Number(value))} Unit`} />
-                  </PieChart>
-                </ResponsiveContainer>
-                {/* Center Metric Display */}
-                <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
-                  <span className="text-[10px] font-extrabold text-emerald-600">Prima</span>
-                  <span className="text-xl font-black text-slate-900">{conditionStats.baikPct}%</span>
-                  <span className="text-[10px] font-bold text-slate-500">Baik (B)</span>
-                </div>
+            <div className="flex flex-col h-full justify-between">
+              {/* Category Tab Selector */}
+              <div className="flex rounded-2xl bg-slate-100 p-1 mb-2">
+                {categoryTabs.map((tab) => (
+                  <button
+                    key={tab.key}
+                    type="button"
+                    onClick={() => setActiveBmnCategory(tab.key)}
+                    className={`flex-1 py-1.5 px-2 text-center text-[11px] font-bold rounded-xl transition-all cursor-pointer ${
+                      activeBmnCategory === tab.key
+                        ? 'bg-white text-primary shadow-xs font-black'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    <span>{tab.icon} </span>
+                    <span className="hidden sm:inline">{tab.label.replace('Mesin ', '')}</span>
+                    <span className="sm:hidden">{tab.key === 'alat_angkutan' ? 'Angkut' : tab.key === 'khusus_tik' ? 'TIK' : 'Non-TIK'}</span>
+                    <span className="ml-1 text-[10px] text-slate-400">({tab.count})</span>
+                  </button>
+                ))}
               </div>
 
-              {/* Permanent Legend List with % */}
-              <div className="mt-2 w-full space-y-1.5 border-t border-slate-100 pt-3">
-                {conditionData.map((item) => (
-                  <div key={item.label} className="flex items-center justify-between text-xs">
-                    <div className="flex items-center gap-2">
-                      <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: item.color }} />
-                      <span className="font-bold text-slate-700">{item.label}</span>
-                    </div>
-                    <div className="flex items-center gap-1.5 font-black text-slate-900">
-                      <span>{nf.format(item.value)} Unit</span>
-                      <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-extrabold text-slate-700">
-                        {item.pct}%
-                      </span>
-                    </div>
+              <div className="relative flex flex-col items-center">
+                <div className="relative h-40 w-full">
+                  <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+                    <PieChart>
+                      <Pie
+                        data={categoryConditionData}
+                        dataKey="value"
+                        nameKey="label"
+                        innerRadius={46}
+                        outerRadius={68}
+                        paddingAngle={4}
+                      >
+                        {categoryConditionData.map((item) => (
+                          <Cell key={item.label} fill={item.color} style={{ fill: item.color }} />
+                        ))}
+                      </Pie>
+                      <Tooltip formatter={(value) => `${nf.format(Number(value))} NUP`} />
+                    </PieChart>
+                  </ResponsiveContainer>
+                  {/* Center Metric Display */}
+                  <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
+                    <span className="text-[10px] font-extrabold text-emerald-600">Prima</span>
+                    <span className="text-xl font-black text-slate-900">{currentCategoryStats.baikPct}%</span>
+                    <span className="text-[10px] font-bold text-slate-500">{currentCategoryStats.total} NUP</span>
                   </div>
-                ))}
+                </div>
+
+                {/* Permanent Legend List with % */}
+                <div className="mt-2 w-full space-y-1.5 border-t border-slate-100 pt-2.5">
+                  {categoryConditionData.map((item) => (
+                    <div key={item.label} className="flex items-center justify-between text-xs">
+                      <div className="flex items-center gap-2">
+                        <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: item.color }} />
+                        <span className="font-bold text-slate-700">{item.label}</span>
+                      </div>
+                      <div className="flex items-center gap-1.5 font-black text-slate-900">
+                        <span>{nf.format(item.value)} NUP</span>
+                        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-extrabold text-slate-700">
+                          {item.pct}%
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
               </div>
             </div>
           </ChartCard>
 
-          {/* Card 3: Sebaran Sub-Kategori BMN */}
+          {/* Card 2: Sebaran Sub-Kategori BMN */}
           <ChartCard
             title="Kelompok Sub-Kategori BMN"
-            subtitle="Distribusi unit aset fisik dan peralatan."
+            subtitle="Distribusi NUP aset fisik dan peralatan."
             icon={Landmark}
           >
             <div className="flex h-full flex-col justify-between">
@@ -316,7 +308,7 @@ export function ExecutiveAnalytics({
                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e0f2fe" />
                     <XAxis dataKey="label" tick={{ fontSize: 9, fill: '#64748b' }} interval={0} />
                     <YAxis allowDecimals={false} tick={{ fontSize: 10, fill: '#64748b' }} />
-                    <Tooltip formatter={(value) => `${nf.format(Number(value))} Unit`} />
+                    <Tooltip formatter={(value) => `${nf.format(Number(value))} NUP`} />
                     <Bar dataKey="value" radius={[6, 6, 0, 0]}>
                       {assetCategoryData.map((item) => (
                         <Cell key={item.label} fill={item.color} stroke={item.color} style={{ fill: item.color }} />
@@ -331,18 +323,18 @@ export function ExecutiveAnalytics({
                 <div className="grid grid-cols-2 gap-2 text-[11px]">
                   <div className="flex items-center justify-between rounded-xl bg-slate-50 border border-slate-100 px-2.5 py-1">
                     <span className="text-slate-500 font-semibold">Angkutan:</span>
-                    <span className="font-black text-blue-600">{bmnCounts.alat_angkutan}</span>
+                    <span className="font-black text-blue-600">{bmnCounts.alat_angkutan} NUP</span>
                   </div>
                   <div className="flex items-center justify-between rounded-xl bg-slate-50 border border-slate-100 px-2.5 py-1">
                     <span className="text-slate-500 font-semibold">TIK:</span>
-                    <span className="font-black text-violet-600">{bmnCounts.khusus_tik}</span>
+                    <span className="font-black text-violet-600">{bmnCounts.khusus_tik} NUP</span>
                   </div>
                 </div>
               </div>
             </div>
           </ChartCard>
 
-          {/* Card 4: Akumulasi Luas Area (m²) */}
+          {/* Card 3: Akumulasi Luas Area (m²) */}
           <ChartCard
             title="Akumulasi Luas Area (m²)"
             subtitle="Perbandingan luas tanah vs bangunan."
@@ -394,3 +386,5 @@ export function ExecutiveAnalytics({
     </section>
   );
 }
+
+

@@ -21,12 +21,12 @@ import {
   canViewAllUniversities,
   canViewExecutiveAnalytics,
 } from '@/lib/auth';
-import type { Asset, AssetIssue, BmnDisposalProposal, DashboardSummary, UserProfile, UserRole, Utilization } from '@/lib/types';
+import type { Asset, AssetIssue, BmnAssetItem, BmnDisposalProposal, DashboardSummary, UserProfile, UserRole, Utilization } from '@/lib/types';
 import { getIssueCategory } from '@/lib/issue-category';
 import { AssetList } from './asset-list';
 import { ChangePasswordPanel } from './change-password-panel';
 import { ExecutiveAnalytics } from './executive-analytics';
-import { BmnIssueInventoryDashboard, classifyIssueCategory } from './bmn-issue-inventory-dashboard';
+import { BmnIssueInventoryDashboard, classifyIssueCategory, classifySatkerType } from './bmn-issue-inventory-dashboard';
 import { IssueManager } from './issue-manager';
 import { MapCard } from './map-card';
 import { UserRoleManager } from './user-role-manager';
@@ -143,6 +143,37 @@ export function Dashboard({
   const [pendingDisposals, setPendingDisposals] = useState<BmnDisposalProposal[]>([]);
   const [allDisposals, setAllDisposals] = useState<BmnDisposalProposal[]>([]);
   const [isNotifOpen, setIsNotifOpen] = useState(false);
+  const [bmnItems, setBmnItems] = useState<{
+    alat_angkutan: BmnAssetItem[];
+    khusus_tik: BmnAssetItem[];
+    non_tik: BmnAssetItem[];
+  }>({
+    alat_angkutan: [],
+    khusus_tik: [],
+    non_tik: [],
+  });
+
+  useEffect(() => {
+    let isActive = true;
+    Promise.all(
+      (['alat_angkutan', 'khusus_tik', 'non_tik'] as const).map(async (category) => {
+        try {
+          const res = await fetch(`/api/bmn/${category}`);
+          if (!res.ok) return [category, []] as const;
+          const json = await res.json();
+          return [category, Array.isArray(json.data) ? (json.data as BmnAssetItem[]) : []] as const;
+        } catch {
+          return [category, []] as const;
+        }
+      })
+    ).then((entries) => {
+      if (!isActive) return;
+      setBmnItems(Object.fromEntries(entries) as typeof bmnItems);
+    });
+    return () => {
+      isActive = false;
+    };
+  }, []);
 
   const scopedAssets = useMemo(
     () =>
@@ -230,6 +261,67 @@ export function Dashboard({
 
     return { perkaraHukum, sengketa, administrasi };
   }, [scopedIssues]);
+
+  const scopedBmnCounts = useMemo(() => {
+    if (!effectiveUniversity) {
+      return {
+        alat_angkutan: bmnItems.alat_angkutan.length,
+        khusus_tik: bmnItems.khusus_tik.length,
+        non_tik: bmnItems.non_tik.length,
+      };
+    }
+    const filterFn = (item: BmnAssetItem) =>
+      matchesUniversityScope(
+        { campus_name: item.nama_satker, kode_satker: item.kode_satker, nama_satker: item.nama_satker } as any,
+        effectiveUniversity
+      );
+    return {
+      alat_angkutan: bmnItems.alat_angkutan.filter(filterFn).length,
+      khusus_tik: bmnItems.khusus_tik.filter(filterFn).length,
+      non_tik: bmnItems.non_tik.filter(filterFn).length,
+    };
+  }, [bmnItems, effectiveUniversity]);
+
+  const satkerTypeCounts = useMemo(() => {
+    if (effectiveUniversity) {
+      const matched = OFFICIAL_SATKER_LIST.find(
+        (s) =>
+          `[${s.kode_satker}] ${s.nama_satker}` === effectiveUniversity ||
+          s.nama_satker === effectiveUniversity ||
+          s.kode_satker === effectiveUniversity
+      );
+      const rawType = matched ? classifySatkerType(matched.nama_satker) : 'PNBP';
+      const typeLabel = rawType === 'SATKER PUSAT' || rawType === 'LLDIKTI' ? 'Pusat' : rawType;
+      return {
+        pusat: typeLabel === 'Pusat' ? 1 : 0,
+        ptnbh: typeLabel === 'PTNBH' ? 1 : 0,
+        blu: typeLabel === 'BLU' ? 1 : 0,
+        pnbp: typeLabel === 'PNBP' ? 1 : 0,
+        isFiltered: true,
+        singleLabel: typeLabel,
+      };
+    }
+
+    let pusat = 0;
+    let ptnbh = 0;
+    let blu = 0;
+    let pnbp = 0;
+
+    OFFICIAL_SATKER_LIST.forEach((s) => {
+      const t = classifySatkerType(s.nama_satker);
+      if (t === 'SATKER PUSAT' || t === 'LLDIKTI') {
+        pusat += 1;
+      } else if (t === 'PTNBH') {
+        ptnbh += 1;
+      } else if (t === 'BLU') {
+        blu += 1;
+      } else {
+        pnbp += 1;
+      }
+    });
+
+    return { pusat, ptnbh, blu, pnbp, isFiltered: false };
+  }, [effectiveUniversity]);
 
   const executiveSummaryData = useMemo(() => {
     const totalAssetCount = displayedAssets.length;
@@ -600,6 +692,18 @@ export function Dashboard({
                   <p className="mt-0.5 text-xs font-extrabold text-indigo-700">
                     {effectiveUniversity ? 'Satker Terpilih' : 'Satuan Kerja'}
                   </p>
+                  <div className="mt-2.5 flex flex-wrap items-center justify-between gap-1 border-t border-slate-100 pt-2 text-[11px] font-bold">
+                    {satkerTypeCounts.isFiltered ? (
+                      <span className="text-indigo-700">Pola Satker: {satkerTypeCounts.singleLabel}</span>
+                    ) : (
+                      <>
+                        <span className="text-slate-600">Pusat: {satkerTypeCounts.pusat}</span>
+                        <span className="text-amber-600">PTNBH: {satkerTypeCounts.ptnbh}</span>
+                        <span className="text-blue-600">BLU: {satkerTypeCounts.blu}</span>
+                        <span className="text-slate-700">PNBP: {satkerTypeCounts.pnbp}</span>
+                      </>
+                    )}
+                  </div>
                 </div>
               </div>
 
@@ -613,14 +717,25 @@ export function Dashboard({
                 </div>
                 <div className="mt-3">
                   <div className="text-2xl font-black text-[#080C1A]">
-                    {nf.format(executiveSummaryData.totalAssetCount)} <span className="text-xs font-bold text-slate-400">Unit</span>
+                    {nf.format(executiveSummaryData.totalAssetCount)} <span className="text-xs font-bold text-slate-400">NUP</span>
                   </div>
-                  <p className="mt-0.5 text-xs font-extrabold text-emerald-700">
-                    Rp {nf.format(executiveSummaryData.totalNilaiPerolehan)}
-                  </p>
-                  <div className="mt-2.5 flex items-center justify-between border-t border-slate-100 pt-2 text-[11px] font-medium text-slate-500">
-                    <span>🗺️ {nf.format(Math.round(executiveSummaryData.totalLandArea))} m² Tanah</span>
-                    <span>🏢 {nf.format(Math.round(executiveSummaryData.totalBuildingArea))} m² Bangunan</span>
+                  <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs font-extrabold text-emerald-700">
+                    <span>Rp {nf.format(executiveSummaryData.totalNilaiPerolehan)}</span>
+                    <span className="text-slate-300">•</span>
+                    <span className="text-slate-500 font-medium text-[11px]">
+                      {nf.format(Math.round(executiveSummaryData.totalLandArea))} m² Tanah, {nf.format(Math.round(executiveSummaryData.totalBuildingArea))} m² Bangunan
+                    </span>
+                  </div>
+                  <div className="mt-2.5 flex flex-wrap items-center justify-between gap-1 border-t border-slate-100 pt-2 text-[11px] font-bold">
+                    <span className="inline-flex items-center gap-1 text-blue-600">
+                      🚗 Angkutan: {nf.format(scopedBmnCounts.alat_angkutan)} NUP
+                    </span>
+                    <span className="inline-flex items-center gap-1 text-violet-600">
+                      💻 TIK: {nf.format(scopedBmnCounts.khusus_tik)} NUP
+                    </span>
+                    <span className="inline-flex items-center gap-1 text-amber-600">
+                      ⚙️ Non-TIK: {nf.format(scopedBmnCounts.non_tik)} NUP
+                    </span>
                   </div>
                 </div>
               </div>
@@ -637,9 +752,15 @@ export function Dashboard({
                   <div className="text-2xl font-black text-[#080C1A]">
                     {nf.format(scopedIssues.length)} <span className="text-xs font-bold text-slate-400">Kasus</span>
                   </div>
-                  <p className="mt-0.5 text-xs font-extrabold text-rose-600">
-                    {nf.format(executiveSummaryData.activeIssueCount)} Kasus Dalam Proses
-                  </p>
+                  <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs font-extrabold">
+                    <span className="text-rose-600">
+                      {nf.format(executiveSummaryData.activeIssueCount)} Kasus Dalam Proses
+                    </span>
+                    <span className="text-slate-300">•</span>
+                    <span className="text-emerald-600">
+                      {nf.format(scopedIssues.length - executiveSummaryData.activeIssueCount)} Kasus Selesai
+                    </span>
+                  </div>
                   <div className="mt-2.5 flex flex-wrap items-center justify-between gap-1 border-t border-slate-100 pt-2 text-[11px] font-bold">
                     <span className="inline-flex items-center gap-1 text-rose-600">
                       <span className="h-1.5 w-1.5 rounded-full bg-rose-500 shrink-0" />
@@ -669,6 +790,7 @@ export function Dashboard({
               utilizations={scopedUtilizations}
               issues={scopedIssues}
               disposals={allDisposals}
+              bmnItems={bmnItems}
             />
 
             {/* Executive Dashboard Inventarisasi Masalah BMN (Sesuai Referensi Resmi Kemdiktisaintek) */}
