@@ -218,7 +218,11 @@ export function Dashboard({
         0
       );
       const buildingArea = displayedAssets.reduce(
-        (sum, a) => sum + (Number(a.luas_bangunan) || Number(a.luas_tapak_bangunan) || 0),
+        (sum, a) => {
+          const lb = Number(a.luas_bangunan) || 0;
+          const ltb = Number(a.luas_tapak_bangunan) || 0;
+          return sum + (lb > 0 ? lb : ltb);
+        },
         0
       );
       return {
@@ -716,15 +720,29 @@ export function Dashboard({
                   </div>
                 </div>
                 <div className="mt-3">
-                  <div className="text-2xl font-black text-[#080C1A]">
-                    {nf.format(executiveSummaryData.totalAssetCount)} <span className="text-xs font-bold text-slate-400">NUP</span>
-                  </div>
-                  <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs font-extrabold text-emerald-700">
-                    <span>Rp {nf.format(executiveSummaryData.totalNilaiPerolehan)}</span>
-                    <span className="text-slate-300">•</span>
-                    <span className="text-slate-500 font-medium text-[11px]">
-                      {nf.format(Math.round(executiveSummaryData.totalLandArea))} m² Tanah, {nf.format(Math.round(executiveSummaryData.totalBuildingArea))} m² Bangunan
-                    </span>
+                  <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
+                    <div>
+                      <div className="text-2xl font-black text-[#080C1A]">
+                        {nf.format(executiveSummaryData.totalAssetCount)} <span className="text-xs font-bold text-slate-400">NUP</span>
+                      </div>
+                      <p className="mt-0.5 text-xs font-extrabold text-emerald-700">
+                        Rp {nf.format(executiveSummaryData.totalNilaiPerolehan)}
+                      </p>
+                    </div>
+                    <div className="text-left sm:text-right text-[11px] leading-tight space-y-1">
+                      <div className="text-slate-600">
+                        <span>Jumlah Tanah: </span>
+                        <strong className="font-extrabold text-[#080C1A]">{nf.format(liveSummary.total_land)} NUP</strong>
+                        <span className="text-slate-300"> • </span>
+                        <strong className="font-extrabold text-emerald-700">{nf.format(Math.round(executiveSummaryData.totalLandArea))} m² Tanah</strong>
+                      </div>
+                      <div className="text-slate-600">
+                        <span>Jumlah Bangunan: </span>
+                        <strong className="font-extrabold text-[#080C1A]">{nf.format(liveSummary.total_building)} NUP</strong>
+                        <span className="text-slate-300"> • </span>
+                        <strong className="font-extrabold text-sky-700">{nf.format(Math.round(executiveSummaryData.totalBuildingArea))} m² Bangunan</strong>
+                      </div>
+                    </div>
                   </div>
                   <div className="mt-2.5 flex flex-wrap items-center justify-between gap-1 border-t border-slate-100 pt-2 text-[11px] font-bold">
                     <span className="inline-flex items-center gap-1 text-blue-600">
