@@ -139,8 +139,24 @@ async function runSync() {
       const tinjutSebelumnya = str(r['Tindak Lanjut Sebelumnya']);
       const tinjutKemdiktisaintek = str(r['Tindak Lanjut Kemdiktisaintek']);
       const rencanaTinjut = str(r['Rencana tindak lanjut']);
-      let kategoriKasus = str(r['Kategori Kasus']) || 'Administrasi';
       const jenisPengelolaan = str(r['Jenis Pengelolaan']);
+      let kategoriKasus = 'Administrasi';
+      const jpLower = jenisPengelolaan.toLowerCase();
+      if (jpLower.includes('pengamanan hukum')) {
+        kategoriKasus = 'Perkara Hukum';
+      } else if (
+        jpLower.includes('pengamanan fisik') ||
+        (jpLower.includes('pengawasan') && jpLower.includes('pengendalian'))
+      ) {
+        kategoriKasus = 'Sengketa';
+      } else if (!jenisPengelolaan) {
+        const rawKat = str(r['Kategori Kasus']);
+        if (rawKat === 'Perkara Hukum' || rawKat === 'Sengketa') {
+          kategoriKasus = rawKat;
+        } else {
+          kategoriKasus = 'Administrasi';
+        }
+      }
       const kategori1 = str(r['Kategori 1']);
       const kategori2 = str(r['Kategori 2']);
       const unitPj = str(r['Unit penanggung jawab']);
