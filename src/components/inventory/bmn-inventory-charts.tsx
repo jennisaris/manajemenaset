@@ -55,18 +55,42 @@ export type StatusDonutItem = {
 const nf = new Intl.NumberFormat('id-ID');
 
 // 1. Chart Kategori Kasus (Bar Vertikal dengan Count di Atas Bar) - Row 1 (h-[270px])
-export function KategoriKasusChart({ data }: { data: KategoriKasusItem[] }) {
+export function KategoriKasusChart({
+  data,
+  onCategoryClick,
+}: {
+  data: KategoriKasusItem[];
+  onCategoryClick?: (category?: string) => void;
+}) {
   return (
     <div className="h-[270px] rounded-2xl border border-slate-200 bg-white p-4 shadow-xs flex flex-col justify-between">
       <div className="flex items-center justify-between border-b border-slate-100 pb-2 mb-1">
         <h3 className="text-xs font-black text-slate-900 uppercase tracking-wider">
           Kategori Kasus
         </h3>
-        <span className="text-[10px] font-bold text-slate-400">Total Unit</span>
+        <button
+          type="button"
+          onClick={() => onCategoryClick?.()}
+          className="group inline-flex items-center gap-1 rounded-lg bg-sky-50 border border-sky-200 px-2 py-0.5 text-[10px] font-bold text-sky-700 hover:bg-sky-100 hover:border-sky-300 transition cursor-pointer shadow-2xs"
+          title="Klik untuk membuka pop-up 15 Jenis Pengelolaan BMN"
+        >
+          <span>15 Jenis Pengelolaan</span>
+          <span className="text-sky-500 group-hover:translate-x-0.5 transition-transform">↗</span>
+        </button>
       </div>
-      <div className="h-44 w-full">
+      <div className="h-44 w-full cursor-pointer">
         <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={data} margin={{ top: 18, right: 10, left: -25, bottom: 5 }}>
+          <BarChart
+            data={data}
+            margin={{ top: 18, right: 10, left: -25, bottom: 5 }}
+            onClick={(state: any) => {
+              if (state && state.activePayload && state.activePayload.length > 0) {
+                onCategoryClick?.(state.activePayload[0].payload.name);
+              } else {
+                onCategoryClick?.();
+              }
+            }}
+          >
             <XAxis
               dataKey="name"
               tick={{ fill: '#334155', fontSize: 10, fontWeight: 700 }}
@@ -80,7 +104,7 @@ export function KategoriKasusChart({ data }: { data: KategoriKasusItem[] }) {
               allowDecimals={false}
             />
             <Tooltip
-              formatter={(val: any) => [`${nf.format(Number(val))} Kasus`, 'Jumlah']}
+              formatter={(val: any) => [`${nf.format(Number(val))} Kasus (Klik untuk rincian)`, 'Jumlah']}
               contentStyle={{
                 backgroundColor: '#ffffff',
                 borderRadius: '12px',
@@ -99,21 +123,30 @@ export function KategoriKasusChart({ data }: { data: KategoriKasusItem[] }) {
                 fontWeight={800}
               />
               {data.map((entry, index) => (
-                <Cell key={`cat-${index}`} fill={entry.color} />
+                <Cell key={`cat-${index}`} fill={entry.color} cursor="pointer" />
               ))}
             </Bar>
           </BarChart>
         </ResponsiveContainer>
       </div>
 
-      {/* Legend */}
-      <div className="mt-1 flex items-center justify-center gap-3 border-t border-slate-100 pt-2 text-[10px] font-bold">
-        {data.map((item) => (
-          <span key={item.name} className="inline-flex items-center gap-1.5 text-slate-600">
-            <span className="h-2 w-2 rounded-full" style={{ backgroundColor: item.color }} />
-            {item.name}
-          </span>
-        ))}
+      {/* Legend & Interactive Click Hint */}
+      <div
+        onClick={() => onCategoryClick?.()}
+        className="mt-1 flex items-center justify-between border-t border-slate-100 pt-2 text-[10px] font-bold cursor-pointer hover:bg-slate-50/80 rounded-lg px-1 transition"
+        title="Klik untuk membuka pop-up 15 Jenis Pengelolaan BMN"
+      >
+        <div className="flex items-center gap-2.5">
+          {data.map((item) => (
+            <span key={item.name} className="inline-flex items-center gap-1 text-slate-600">
+              <span className="h-2 w-2 rounded-full" style={{ backgroundColor: item.color }} />
+              {item.name}
+            </span>
+          ))}
+        </div>
+        <span className="text-[10px] font-extrabold text-sky-600 hover:underline">
+          🔍 Pop-up Rincian
+        </span>
       </div>
     </div>
   );

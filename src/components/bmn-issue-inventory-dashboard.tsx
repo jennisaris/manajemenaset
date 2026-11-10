@@ -17,6 +17,7 @@ import {
   StatusPermasalahanDonut,
 } from '@/components/inventory/bmn-inventory-charts';
 import { BmnInventoryTable } from '@/components/inventory/bmn-inventory-table';
+import { JenisPengelolaanModal } from '@/components/inventory/jenis-pengelolaan-modal';
 
 export type SatkerType = 'BLU' | 'LLDIKTI' | 'PNBP' | 'PTNBH' | 'SATKER PUSAT';
 export type IssueCategoryType = 'Administrasi' | 'Perkara Hukum' | 'Sengketa';
@@ -39,6 +40,7 @@ export interface BmnInventoryItem {
   kodeBarang?: string | null;
   nup?: string | number | null;
   deskripsiMasalah?: string | null;
+  jenisPengelolaan?: string | null;
 }
 
 // Klasifikasi otomatis jenis Satker
@@ -179,6 +181,10 @@ export function BmnIssueInventoryDashboard({
   const [tablePageSize, setTablePageSize] = useState<number>(10);
   const [expandedRowId, setExpandedRowId] = useState<string | number | null>(null);
 
+  // Modal 15 Jenis Pengelolaan State
+  const [isJenisPengelolaanModalOpen, setIsJenisPengelolaanModalOpen] = useState<boolean>(false);
+  const [jenisPengelolaanInitialCategory, setJenisPengelolaanInitialCategory] = useState<string>('all');
+
   // Sync dengan filter universitas luar
   useEffect(() => {
     if (selectedUniversity) {
@@ -253,6 +259,10 @@ export function BmnIssueInventoryDashboard({
         kodeBarang: linkedAsset?.asset_code || linkedAsset?.kode_barang || null,
         nup: linkedAsset?.nup || iss.nup || null,
         deskripsiMasalah: iss.description || null,
+        jenisPengelolaan:
+          iss.jenis_pengelolaan ||
+          (iss.source_data as any)?.['Jenis Pengelolaan'] ||
+          null,
       };
     });
   }, [issues, assets]);
@@ -477,7 +487,13 @@ export function BmnIssueInventoryDashboard({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         {/* Kolom 1 (Kiri - 4 cols): Kategori Kasus & Status per Kategori */}
         <div className="flex flex-col gap-4 lg:col-span-4">
-          <KategoriKasusChart data={kategoriKasusData} />
+          <KategoriKasusChart
+            data={kategoriKasusData}
+            onCategoryClick={(cat) => {
+              setJenisPengelolaanInitialCategory(cat || 'all');
+              setIsJenisPengelolaanModalOpen(true);
+            }}
+          />
           <StatusPerKategoriChart data={statusPerKategoriData} />
         </div>
 
@@ -518,6 +534,15 @@ export function BmnIssueInventoryDashboard({
         onToggleExpandRow={(id) =>
           setExpandedRowId((curr) => (curr === id ? null : id))
         }
+      />
+
+      {/* 4. Modal Pop-up 15 Jenis Pengelolaan BMN */}
+      <JenisPengelolaanModal
+        isOpen={isJenisPengelolaanModalOpen}
+        onClose={() => setIsJenisPengelolaanModalOpen(false)}
+        items={filteredItems}
+        initialCategory={jenisPengelolaanInitialCategory}
+        activeSatkerFilter={selectedSatker !== 'all' ? selectedSatker : undefined}
       />
     </section>
   );

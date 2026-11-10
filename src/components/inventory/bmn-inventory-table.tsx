@@ -75,6 +75,7 @@ export function BmnInventoryTable({
       'Jenis Satker': item.satkerType,
       'Judul Permasalahan': item.title,
       Kategori: item.category,
+      'Jenis Pengelolaan': item.jenisPengelolaan || '-',
       Periode: item.periode,
       Status: item.status,
       'Tahap SIMAN': item.stageInfo.displayLabel,
@@ -223,7 +224,7 @@ export function BmnInventoryTable({
                       <tr className="bg-slate-100/60">
                         <td colSpan={7} className="px-5 py-3">
                           <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm space-y-3 text-xs">
-                            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-slate-50 p-3 rounded-xl">
+                            <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 bg-slate-50 p-3 rounded-xl">
                               <div>
                                 <span className="text-[10px] font-bold uppercase text-slate-400 block">
                                   Aset Terkait
@@ -246,6 +247,14 @@ export function BmnInventoryTable({
                                 </span>
                                 <strong className="text-sky-700 text-[11px]">
                                   {item.satkerType}
+                                </strong>
+                              </div>
+                              <div>
+                                <span className="text-[10px] font-bold uppercase text-slate-400 block">
+                                  Jenis Pengelolaan
+                                </span>
+                                <strong className="text-emerald-700 text-[11px] truncate block" title={item.jenisPengelolaan || '-'}>
+                                  {item.jenisPengelolaan || '-'}
                                 </strong>
                               </div>
                               <div>
