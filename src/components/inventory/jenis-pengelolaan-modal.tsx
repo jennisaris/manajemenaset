@@ -74,10 +74,14 @@ const nf = new Intl.NumberFormat('id-ID');
 function normalizeJenisPengelolaanName(raw?: string | null): string {
   if (!raw || !raw.trim()) return 'Lainnya / Belum Terpetakan';
   const val = raw.trim();
-  if (val.toLowerCase().includes('pemusnahan')) {
+  const lower = val.toLowerCase();
+  if (lower.includes('pemusnahan')) {
     return 'Pemusnahan / Disposal';
   }
-  return val;
+  const canonical = KNOWN_15_JENIS_PENGELOLAAN.find(
+    (item) => item.toLowerCase() === lower
+  );
+  return canonical ?? val;
 }
 
 export function JenisPengelolaanModal({
@@ -150,7 +154,7 @@ export function JenisPengelolaanModal({
     const dataWithPct = list.map((item) => ({
       ...item,
       percentage: total15Count > 0 ? Math.round((item.count / total15Count) * 100) : 0,
-      displayName: item.name.length > 25 ? `${item.name.slice(0, 23)}...` : item.name,
+      displayName: item.name,
       fullName: item.name,
     }));
 
@@ -351,7 +355,7 @@ export function JenisPengelolaanModal({
                   <BarChart
                     layout="vertical"
                     data={chartData}
-                    margin={{ top: 8, right: 65, left: 15, bottom: 5 }}
+                    margin={{ top: 8, right: 75, left: 10, bottom: 5 }}
                   >
                     <XAxis
                       type="number"
@@ -363,7 +367,8 @@ export function JenisPengelolaanModal({
                     <YAxis
                       type="category"
                       dataKey="displayName"
-                      width={185}
+                      width={220}
+                      interval={0}
                       tick={{ fontSize: 11, fontWeight: 700, fill: '#1e293b' }}
                       axisLine={false}
                       tickLine={false}

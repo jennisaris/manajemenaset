@@ -42,6 +42,31 @@ function isChecked(val) {
   return s.length > 0;
 }
 
+const CANONICAL_JENIS_PENGELOLAAN = {
+  'penetapan status penggunaan': 'Penetapan Status Penggunaan',
+  'pengamanan administrasi': 'Pengamanan Administrasi',
+  'alih status penggunaan': 'Alih Status Penggunaan',
+  'pengamanan hukum': 'Pengamanan Hukum',
+  'pengamanan fisik': 'Pengamanan Fisik',
+  'koreksi pencatatan': 'Koreksi Pencatatan',
+  'pengawasan dan pengendalian': 'Pengawasan dan Pengendalian',
+  'pemindahtanganan penjualan': 'Pemindahtanganan Penjualan',
+  'pinjam pakai': 'Pinjam Pakai',
+  'hibah': 'Hibah',
+  'penggunaan sementara': 'Penggunaan Sementara',
+  'konstruksi dalam pengerjaan': 'Konstruksi Dalam Pengerjaan',
+  'sewa': 'Sewa',
+  'tukar menukar': 'Tukar Menukar',
+};
+
+function normalizeJenisPengelolaan(raw) {
+  const s = str(raw);
+  if (!s) return '';
+  const lower = s.toLowerCase();
+  if (CANONICAL_JENIS_PENGELOLAAN[lower]) return CANONICAL_JENIS_PENGELOLAAN[lower];
+  return s;
+}
+
 /**
  * Pemetaan Kategori Kasus berdasarkan aturan 15 Jenis Pengelolaan:
  * - Pengamanan Hukum -> Perkara Hukum
@@ -215,7 +240,7 @@ async function runImport() {
       const rencanaTl = str(r[14]);
       const timeline = str(r[15]);
       const kategoriKasusExcel = str(r[16]);
-      const jenisPengelolaan = str(r[17]);
+      const jenisPengelolaan = normalizeJenisPengelolaan(r[17]);
       const kategori1 = str(r[18]);
       const kategori2 = str(r[19]);
       const unitPj = str(r[20]);
