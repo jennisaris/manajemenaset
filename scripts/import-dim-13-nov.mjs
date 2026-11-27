@@ -67,16 +67,25 @@ function normalizeJenisPengelolaan(raw) {
   return s;
 }
 
+function normalizeSatkerName(raw) {
+  const s = str(raw).replace(/\s+/g, ' ');
+  if (!s) return '';
+  return s.replace(
+    /\b(Wilayah)\s+([ivx]+)\b/gi,
+    (_, prefix, roman) => `${prefix} ${roman.toUpperCase()}`
+  );
+}
+
 /**
- * Pemetaan Kategori Kasus berdasarkan aturan 15 Jenis Pengelolaan:
+ * Pemetaan Kategori Kasus berdasarkan 15 Jenis Pengelolaan (tanpa irisan):
  * - Pengamanan Hukum -> Perkara Hukum
- * - Pengamanan Fisik & Pengawasan Dan Pengendalian -> Sengketa
- * - 12 jenis lainnya -> Administrasi
+ * - Pengamanan Fisik -> Sengketa
+ * - 13 jenis lainnya (termasuk Pengawasan dan Pengendalian) -> Administrasi
  */
 function resolveKategoriKasus(jenisPengelolaan, fallbackKategori) {
   const jp = str(jenisPengelolaan).toLowerCase();
   if (jp === 'pengamanan hukum') return 'Perkara Hukum';
-  if (jp === 'pengamanan fisik' || jp === 'pengawasan dan pengendalian') return 'Sengketa';
+  if (jp === 'pengamanan fisik') return 'Sengketa';
   if (jp) return 'Administrasi';
 
   const fb = str(fallbackKategori);
@@ -223,7 +232,7 @@ async function runImport() {
     for (const r of dataRows) {
       const rowNoRaw = str(r[0]);
       const rowNo = rowNoRaw && !isNaN(Number(rowNoRaw)) ? Number(rowNoRaw) : null;
-      const namaSatker = str(r[1]);
+      const namaSatker = normalizeSatkerName(r[1]);
       const jenisSatker = str(r[2]);
       const kodeSatker = str(r[3]) || null;
       const jenisBarang = str(r[4]);

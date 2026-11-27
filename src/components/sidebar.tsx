@@ -97,6 +97,7 @@ export function Sidebar({ currentRole, isOpenMobile, onCloseMobile }: SidebarPro
 
   const managementMenu = [
     { href: '#issues', label: 'Permasalahan', icon: CircleAlert },
+    { href: '#ptnbh-kerjasama', label: 'Pemanfaatan PTNBH', icon: Building2 },
     { href: '#reports', label: 'Laporan', icon: FileText },
     ...(hasUserMgmt ? [{ href: '#users', label: 'User & Role', icon: Users }] : []),
     { href: '#change-password', label: 'Ubah Password', icon: KeyRound },

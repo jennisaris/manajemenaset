@@ -56,6 +56,21 @@ function mapUtilizationRows(utilizations: Utilization[] = [], assets: Asset[] = 
   });
 }
 
+function formatSkalaPrioritas(priority?: string | null): string {
+  const val = String(priority || '').trim().toLowerCase();
+  if (val === 'tinggi') return 'III - Potensial';
+  if (val === 'sedang') return 'II - Proses';
+  return 'I - Sukar';
+}
+
+function formatJenisPermasalahan(issueType?: string | null): string {
+  const val = String(issueType || '').trim().toLowerCase();
+  if (val === 'perkara_hukum') return 'Perkara Hukum';
+  if (val === 'sengketa_tanah') return 'Sengketa';
+  if (val === 'administrasi') return 'Administrasi';
+  return issueType || '-';
+}
+
 function mapIssueRows(issues: AssetIssue[] = [], assets: Asset[] = []) {
   const safeAssets = Array.isArray(assets) ? assets : [];
   const safeIssues = Array.isArray(issues) ? issues : [];
@@ -77,8 +92,8 @@ function mapIssueRows(issues: AssetIssue[] = [], assets: Asset[] = []) {
       'NUP': asset?.nup || '-',
       'Nama Aset': namaAset,
       'Judul Permasalahan': issue.issue_title || '-',
-      'Jenis Permasalahan': issue.issue_type || '-',
-      'Prioritas': issue.priority === 'tinggi' ? 'Tinggi' : issue.priority === 'sedang' ? 'Sedang' : issue.priority === 'rendah' ? 'Rendah' : issue.priority || '-',
+      'Jenis Permasalahan': formatJenisPermasalahan(issue.issue_type),
+      'Skala Prioritas': formatSkalaPrioritas(issue.priority),
       'Tanggal Kejadian': formatDate(issue.found_date),
       'Status Penanganan': issue.status === 'selesai' ? 'Selesai' : issue.status === 'proses' ? 'Proses Penanganan' : 'Terbuka / Menunggu',
     };

@@ -1,3 +1,7 @@
+if (typeof window !== 'undefined') {
+  throw new Error('Modul backend-config hanya boleh dijalankan di sisi server.');
+}
+
 export const databaseUrl = process.env.DATABASE_URL;
 export const authSecret = process.env.AUTH_SECRET;
 export const isLocalDatabaseConfigured = Boolean(databaseUrl);

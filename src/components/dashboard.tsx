@@ -31,6 +31,7 @@ import { IssueManager } from './issue-manager';
 import { MapCard } from './map-card';
 import { UserRoleManager } from './user-role-manager';
 import { BmnManager } from './bmn/bmn-manager';
+import { PtnbhProposalDesign } from './ptnbh/ptnbh-proposal-design';
 import { matchesUniversityScope } from '@/lib/satker-utils';
 import { OFFICIAL_SATKER_LIST } from '@/lib/satker-data';
 import { DashboardUniversityFilter } from './dashboard-university-filter';
@@ -435,6 +436,8 @@ export function Dashboard({
         return 'Unggah Data Aset Massal';
       case '#issues':
         return 'Permasalahan Aset';
+      case '#ptnbh-kerjasama':
+        return 'Pemanfaatan PTNBH';
       case '#reports':
         return 'Laporan & Dokumen';
       case '#users':
@@ -899,6 +902,14 @@ export function Dashboard({
               onIssuesChange={handleIssuesChange}
             />
           </section>
+        )}
+
+        {/* Menu Baru: Desain UI Usulan Kerja Sama / Optimalisasi BMN PTNBH */}
+        {pageHash === '#ptnbh-kerjasama' && (
+          <PtnbhProposalDesign
+            currentRole={role}
+            universityName={universityName}
+          />
         )}
 
         {/* Reports Section */}

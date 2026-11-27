@@ -23,6 +23,21 @@ const formatDate = (dateStr?: string | null) => {
   }
 };
 
+const formatSkalaPrioritas = (priority?: string | null) => {
+  const val = String(priority || '').trim().toLowerCase();
+  if (val === 'tinggi') return 'III - Potensial';
+  if (val === 'sedang') return 'II - Proses';
+  return 'I - Sukar';
+};
+
+const formatJenisPermasalahan = (issueType?: string | null) => {
+  const val = String(issueType || '').trim().toLowerCase();
+  if (val === 'perkara_hukum') return 'Perkara Hukum';
+  if (val === 'sengketa_tanah') return 'Sengketa';
+  if (val === 'administrasi') return 'Administrasi';
+  return issueType || '-';
+};
+
 type ReportsManagerProps = {
   assets?: Asset[];
   utilizations?: any;
@@ -226,7 +241,7 @@ export function ReportsManager({
                 <th className="px-4 py-3">Nama Aset</th>
                 <th className="px-4 py-3">Judul Permasalahan</th>
                 <th className="px-4 py-3">Jenis Permasalahan</th>
-                <th className="px-4 py-3">Prioritas</th>
+                <th className="px-4 py-3">Skala Prioritas</th>
                 <th className="px-4 py-3">Tgl Kejadian</th>
                 <th className="px-4 py-3 text-center">Status Penanganan</th>
               </tr>
@@ -264,8 +279,10 @@ export function ReportsManager({
                           </div>
                         ) : null}
                       </td>
-                      <td className="px-4 py-3 font-medium text-secondary">{issue.issue_type}</td>
-                      <td className="px-4 py-3">
+                      <td className="px-4 py-3 font-medium text-secondary whitespace-nowrap">
+                        {formatJenisPermasalahan(issue.issue_type)}
+                      </td>
+                      <td className="px-4 py-3 whitespace-nowrap">
                         <span
                           className={`inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-bold ${
                             issue.priority === 'tinggi'
@@ -275,7 +292,7 @@ export function ReportsManager({
                               : 'bg-blue-100 text-blue-700'
                           }`}
                         >
-                          {issue.priority === 'tinggi' ? 'Tinggi' : issue.priority === 'sedang' ? 'Sedang' : 'Rendah'}
+                          {formatSkalaPrioritas(issue.priority)}
                         </span>
                       </td>
                       <td className="px-4 py-3 whitespace-nowrap text-secondary">{formatDate(issue.found_date)}</td>
