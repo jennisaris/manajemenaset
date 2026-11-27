@@ -68,7 +68,7 @@ function normalizeJenisPengelolaan(raw) {
 }
 
 function normalizeSatkerName(raw) {
-  const s = str(raw).replace(/\s+/g, ' ');
+  const s = str(raw).replace(/"/g, '').replace(/\s+/g, ' ');
   if (!s) return '';
   return s.replace(
     /\b(Wilayah)\s+([ivx]+)\b/gi,
