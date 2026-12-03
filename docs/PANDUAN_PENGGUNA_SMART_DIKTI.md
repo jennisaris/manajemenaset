@@ -7,7 +7,7 @@
 **KEMENTERIAN PENDIDIKAN TINGGI, SAINS, DAN TEKNOLOGI REPUBLIK INDONESIA**  
 **Sekretariat Jenderal — Biro Keuangan dan Barang Milik Negara**  
 *Gedung D Kemendiktisaintek, Jalan Jenderal Sudirman, Senayan, Jakarta Pusat 10270*  
-**Dokumen Teknis:** MAN-SMART-DIKTI-2026-V1.0 | **Edisi:** Tahun 2026  
+**Dokumen Teknis:** MAN-SMART-DIKTI-2026-V1.1 | **Edisi:** Pembaruan November 2026  
 
 ---
 
@@ -17,8 +17,8 @@
 |---|---|
 | **Judul Dokumen** | Buku Panduan Pengoperasian Sistem SMART-DIKTI (User Guide & SOP) |
 | **Nomor Registrasi** | SOP/BMN/SMART-DIKTI/2026/001 |
-| **Versi Dokumen** | 1.0 (Final Release) |
-| **Tanggal Ditetapkan** | 27 Oktober 2026 |
+| **Versi Dokumen** | 1.1 (Pembaruan Fitur & Data November 2026) |
+| **Tanggal Ditetapkan** | 28 November 2026 |
 | **Klasifikasi Keamanan** | Terbatas (Dokumen Kedinasan Internal Lingkungan Kemendiktisaintek) |
 | **Dasar Hukum Acuan** | 1. UU No. 1 Tahun 2004 tentang Perbendaharaan Negara.<br>2. PP No. 27 Tahun 2014 jo. PP No. 28 Tahun 2020 tentang Pengelolaan Barang Milik Negara/Daerah.<br>3. PMK No. 181/PMK.06/2016 tentang Penatausahaan Barang Milik Negara.<br>4. Peraturan Menteri terkait Struktur Organisasi dan Tata Kerja Kemendiktisaintek. |
 
@@ -34,13 +34,13 @@ Dokumen panduan operasional ini telah melalui proses telaah teknis, verifikasi a
 
 Puji dan syukur senantiasa kita panjatkan ke hadirat Tuhan Yang Maha Esa atas tersusunnya **Buku Panduan Pengoperasian Sistem SMART-DIKTI (Sistem Management & Asset Real-Time Diktisaintek) Edisi Tahun 2026**.
 
-Penatausahaan Barang Milik Negara (BMN) pada sektor pendidikan tinggi, sains, dan teknologi mengemban kompleksitas tinggi. Dengan sebaran 143 satuan kerja di seluruh wilayah Negara Kesatuan Republik Indonesia—yang terdiri atas Perguruan Tinggi Negeri Badan Hukum (PTNBH), Perguruan Tinggi Negeri Badan Layanan Umum (PTN BLU), Perguruan Tinggi Negeri Satuan Kerja (PTN Satker), 17 Lembaga Layanan Pendidikan Tinggi (LLDIKTI), serta Satuan Kerja Kantor Pusat—kebutuhan akan rekonsiliasi data yang presisi, kepastian status hukum warkah kepemilikan, dan kejelasan batas fisik bidang lahan menjadi prioritas mendesak.
+Penatausahaan Barang Milik Negara (BMN) pada sektor pendidikan tinggi, sains, dan teknologi mengemban kompleksitas tinggi. Dengan sebaran 153 satuan kerja di seluruh wilayah Negara Kesatuan Republik Indonesia—yang terdiri atas 27 Perguruan Tinggi Negeri Badan Hukum (PTNBH), 24 Perguruan Tinggi Negeri Badan Layanan Umum (PTN BLU), 81 Perguruan Tinggi Negeri Satuan Kerja (PTN Satker/PNBP termasuk LLDIKTI), serta 21 Satuan Kerja Kantor Pusat—kebutuhan akan rekonsiliasi data yang presisi, kepastian status hukum warkah kepemilikan, dan kejelasan batas fisik bidang lahan menjadi prioritas mendesak.
 
-SMART-DIKTI dirancang dan diimplementasikan sebagai platform geospasial dan pangkalan data tunggal kementerian (*single source of truth*). Melalui sistem ini, seluruh siklus inventarisasi 4 kategori aset fisik, delineasi batas bidang lahan berbasis poligon spasial GeoJSON, migrasi data massal lembar sebar, hingga pengawalan Daftar Inventarisasi Masalah (DIM BMN) melalui 6 tahapan terstandar dapat dikelola secara transparan dan akuntabel.
+SMART-DIKTI dirancang dan diimplementasikan sebagai platform geospasial dan pangkalan data tunggal kementerian (*single source of truth*). Melalui sistem ini, seluruh siklus inventarisasi 4 kategori aset fisik, delineasi batas bidang lahan berbasis poligon spasial GeoJSON, migrasi data massal lembar sebar, pengawalan Daftar Inventarisasi Masalah (DIM BMN) melalui 6 tahapan terstandar dan 15 jenis pengelolaan BMN, hingga pratinjau alur kerja sama aset PTNBH dapat dikelola secara transparan dan akuntabel.
 
-Buku panduan ini disusun secara sistematis dan aplikatif oleh tim konsultan teknologi informasi bersama tim pembina BMN kementerian, dilengkapi panduan seluruh operasi *Create, Read, Update, Delete* (CRUD), gambar tangkapan layar antarmuka sistem nyata, standar penamaan berkas digital, kamus validasi galat, serta contoh format naskah dinas penunjukan operator. Semoga buku panduan ini menjadi pegangan kerja yang efektif demi terwujudnya tata kelola BMN yang tertib hukum, tertib fisik, dan tertib administrasi.
+Buku panduan ini disusun secara sistematis dan aplikatif oleh tim konsultan teknologi informasi bersama tim pembina BMN kementerian, dilengkapi panduan seluruh operasi *Create, Read, Update, Delete* (CRUD), gambar tangkapan layar antarmuka sistem nyata terbaru, standar penamaan berkas digital, kamus validasi galat, serta contoh format naskah dinas penunjukan operator. Semoga buku panduan ini menjadi pegangan kerja yang efektif demi terwujudnya tata kelola BMN yang tertib hukum, tertib fisik, dan tertib administrasi.
 
-Jakarta, Oktober 2026  
+Jakarta, November 2026  
 **Kepala Biro Keuangan dan Barang Milik Negara**  
 Sekretariat Jenderal Kemendiktisaintek RI  
 
@@ -71,14 +71,16 @@ Sekretariat Jenderal Kemendiktisaintek RI
   - [2.6 Pengelolaan Kendala BMN & Pembaruan 6 Tahapan DIM BMN](#26-pengelolaan-kendala-bmn--pembaruan-6-tahapan-dim-bmn)
   - [2.7 Ekspor Rekapitulasi Laporan Satuan Kerja](#27-ekspor-rekapitulasi-laporan-satuan-kerja)
   - [2.8 Penggantian Kata Sandi Akun Mandiri](#28-penggantian-kata-sandi-akun-mandiri)
+  - [2.9 Pratinjau Alur Usulan Kerja Sama Aset PTNBH (Sisi Kampus/PTNBH)](#29-pratinjau-alur-usulan-kerja-sama-aset-ptnbh-sisi-kampusptnbh)
 - [BAB III: PANDUAN PENGOPERASIAN SUPERADMIN (PENGELOLA PUSAT)](#bab-iii-panduan-pengoperasian-superadmin-pengelola-pusat)
   - [3.1 Otentikasi & Tinjauan Dashboard Eksekutif Nasional](#31-otentikasi--tinjauan-dashboard-eksekutif-nasional)
   - [3.2 Pusat Penelaahan & Otorisasi Akun Operator Satker](#32-pusat-penelaahan--otorisasi-akun-operator-satker)
   - [3.3 Manajemen Pengguna & Tata Kelola Hak Akses](#33-manajemen-pengguna--tata-kelola-hak-akses)
   - [3.4 Pusat Verifikasi Data Usulan Aset Baru](#34-pusat-verifikasi-data-usulan-aset-baru)
   - [3.5 Pengendalian & Monitoring DIM BMN Tingkat Nasional](#35-pengendalian--monitoring-dim-bmn-tingkat-nasional)
-  - [3.6 Analitik Portofolio 5 Kelompok Satuan Kerja](#36-analitik-portofolio-5-kelompok-satuan-kerja)
+  - [3.6 Analitik Portofolio Satuan Kerja & Rincian 15 Jenis Pengelolaan BMN](#36-analitik-portofolio-satuan-kerja--rincian-15-jenis-pengelolaan-bmn)
   - [3.7 Ekspor Laporan Konsolidasi BMN Skala Nasional](#37-ekspor-laporan-konsolidasi-bmn-skala-nasional)
+  - [3.8 Pratinjau Verifikasi & Persetujuan Kerja Sama Aset PTNBH (Sisi Admin Kementerian)](#38-pratinjau-verifikasi--persetujuan-kerja-sama-aset-ptnbh-sisi-admin-kementerian)
 - [BAB IV: FITUR BERSAMA & PANDUAN PENANGANAN GANGGUAN](#bab-iv-fitur-bersama--panduan-penanganan-gangguan)
   - [4.1 Peta Geospasial GIS Interaktif Layar Penuh](#41-peta-geospasial-gis-interaktif-layar-penuh)
   - [4.2 Notifikasi Terpadu & Panel Pengingat Tugas Aktif](#42-notifikasi-terpadu--panel-pengingat-tugas-aktif)
@@ -120,11 +122,15 @@ Sekretariat Jenderal Kemendiktisaintek RI
 - **Gambar 2.5:** Antarmuka Pengelolaan Aset Khusus (Alat Angkut Bermotor & Mesin Peralatan)
 - **Gambar 2.6:** Antarmuka Pengunggahan Inventaris Massal via Spreadsheet Excel (*Bulk Uploader*)
 - **Gambar 2.7:** Diagram Standar Pembobotan Persentase Kumulatif 6 Tahapan DIM BMN
-- **Gambar 2.8:** Antarmuka Pengelolaan Permasalahan BMN & Pembaruan Progres Tahapan Warkah
-- **Gambar 2.9:** Antarmuka Rekapitulasi Laporan & Ekspor Lembar Sebar Format Excel
-- **Gambar 3.1:** Antarmuka Pusat Otorisasi Akun Pengguna & Manajemen Peran Kedinasan
-- **Gambar 3.2:** Antarmuka Pusat Verifikasi Usulan Data Aset Baru Tingkat Nasional
-- **Gambar 3.3:** Antarmuka Dashboard Analitik Eksekutif Portofolio 5 Kelompok Satuan Kerja
+- **Gambar 2.8:** Antarmuka Pengelolaan Permasalahan BMN & Pembaruan Progres Tahapan Warkah (878 Kasus / 147 Satker)
+- **Gambar 2.9:** Antarmuka Rekapitulasi Laporan, Kolom Skala Prioritas, & Ekspor Lembar Sebar Format Excel
+- **Gambar 2.10:** Pratinjau Antarmuka Usulan Kerja Sama Aset PTNBH — Mode Tampilan PTNBH (`#ptnbh-kerjasama`)
+- **Gambar 3.1:** Antarmuka Dashboard Eksekutif Nasional Superadmin (3 Kartu Ringkasan Data SIMAN & Peta Lebar Penuh)
+- **Gambar 3.2:** Antarmuka Pusat Otorisasi Akun Pengguna & Manajemen Peran Kedinasan
+- **Gambar 3.3:** Antarmuka Pusat Verifikasi Usulan Data Aset Baru Tingkat Nasional
+- **Gambar 3.4:** Antarmuka Dashboard Analitik Eksekutif Data SIMAN, Kondisi/Kategori BMN, & Sebaran Kasus
+- **Gambar 3.5:** Antarmuka Modal Pop-up Grafik Batang 15 Jenis Pengelolaan BMN
+- **Gambar 3.6:** Pratinjau Antarmuka Verifikasi & Persetujuan Kerja Sama Aset PTNBH — Mode Tampilan Admin Kementerian
 - **Gambar 4.1:** Antarmuka Modul Peta Geospasial GIS Interaktif Layar Penuh
 
 ---
@@ -135,7 +141,7 @@ Sekretariat Jenderal Kemendiktisaintek RI
 
 Sesuai amanat Undang-Undang Nomor 1 Tahun 2004 tentang Perbendaharaan Negara serta Peraturan Pemerintah Nomor 27 Tahun 2014 jo. Peraturan Pemerintah Nomor 28 Tahun 2020 tentang Pengelolaan Barang Milik Negara/Daerah, setiap kementerian/lembaga selaku Pengguna Barang (PB) berkewajiban menyelenggarakan penatausahaan BMN secara tertib, berkala, dan mutakhir.
 
-Kementerian Pendidikan Tinggi, Sains, dan Teknologi mengampu amanah pengelolaan aset negara bernilai triliunan rupiah yang tersebar pada 143 satuan kerja. Dinamika kelembagaan—termasuk pemekaran kementerian dan transisi status tata kelola perguruan tinggi menjadi Badan Layanan Umum (BLU) dan Badan Hukum (PTNBH)—menimbulkan tantangan signifikan berupa potensi selisih pencatatan antara Sistem Informasi Manajemen Aset Negara (SIMAN) Kementerian Keuangan dengan kondisi fisik aktual di lapangan, sengketa batas lahan kampus dengan masyarakat, serta keberadaan aset hibah masa lalu yang belum bersertifikat atas nama Pemerintah Republik Indonesia.
+Kementerian Pendidikan Tinggi, Sains, dan Teknologi mengampu amanah pengelolaan aset negara bernilai puluhan triliun rupiah yang tersebar pada 153 satuan kerja. Dinamika kelembagaan—termasuk pemekaran kementerian dan transisi status tata kelola perguruan tinggi menjadi Badan Layanan Umum (BLU) dan Badan Hukum (PTNBH)—menimbulkan tantangan signifikan berupa potensi selisih pencatatan antara Sistem Informasi Manajemen Aset Negara (SIMAN) Kementerian Keuangan dengan kondisi fisik aktual di lapangan, sengketa batas lahan kampus dengan masyarakat, serta keberadaan aset hibah masa lalu yang belum bersertifikat atas nama Pemerintah Republik Indonesia.
 
 SMART-DIKTI (*Sistem Management & Asset Real-Time Diktisaintek*) dibangun sebagai respon teknologi informasi strategis untuk menjembatani kesenjangan tersebut. Sistem ini mengintegrasikan fungsi pangkalan data atribut BMN dengan pemetaan geospasial presisi tinggi guna memastikan seluruh siklus penatausahaan terdokumentasi dalam jejak audit digital (*digital audit trail*) yang sah.
 
@@ -145,7 +151,7 @@ SMART-DIKTI (*Sistem Management & Asset Real-Time Diktisaintek*) dibangun sebaga
 ### 1.2 Tujuan, Sasaran, & Indikator Kinerja Sistem (KPI)
 
 Implementasi sistem SMART-DIKTI mengacu pada sasaran kinerja terukur:
-1. **Ketertelusuran Spasial 100%:** Memetakan seluruh koordinat lahan dan bangunan milik 143 satuan kerja secara visual pada peta geospasial nasional.
+1. **Ketertelusuran Spasial 100%:** Memetakan seluruh koordinat lahan dan bangunan milik 153 satuan kerja secara visual pada peta geospasial nasional.
 2. **Percepatan Validasi Data:** Memangkas durasi verifikasi usulan aset dari satuan kerja ke kantor pusat dari semula hitungan minggu menjadi maksimal 2 hari kerja.
 3. **Pengawalan Akuntabel DIM BMN:** Menyediakan instrumen pemantauan terhadap seluruh kendala hukum, sertifikasi, dan batas lahan melalui 6 tahapan terstandar berbobot persentase kumulatif pasti.
 4. **Kesiapan Audit Eksternal:** Menyajikan laporan konsolidasi aset yang siap diuji kapan pun oleh Badan Pemeriksa Keuangan (BPK) maupun Inspektorat Jenderal.
@@ -164,6 +170,7 @@ Sistem menerapkan pengamanan berbasis peran (*Role-Based Access Control*) yang m
 | **Impor Massal Spreadsheet Excel** | Ya (Global) | Ya (Khusus Satkernya) | Tidak |
 | **Verifikasi Aset Baru (Approve/Revisi)** | Ya (Otoritas Penuh) | Tidak (Hanya Pengusul) | Tidak |
 | **Pencatatan Masalah BMN (DIM BMN)** | Ya (Monitoring Nasional) | Ya (Input & Update Warkah) | Read-Only |
+| **Menu Baru PTNBH (Pratinjau Alur 5 Tahap)** | Ya (Verifikasi, Persetujuan Kemenkeu, & Konfirmasi Akhir) | Ya (Pengajuan Usulan, Revisi, & Unggah BAST/Foto) | Read-Only |
 | **Persetujuan Registrasi Akun Operator** | Ya (Otoritas Penuh) | Tidak | Tidak |
 | **Manajemen Peran & Reset Sandi** | Ya (Otoritas Penuh) | Tidak | Tidak |
 | **Ekspor Laporan Format Excel** | Ya (Konsolidasi Nasional) | Ya (Lingkup Kampus Sendiri) | Ya (Laporan Eksekutif) |
@@ -192,10 +199,11 @@ SMART-DIKTI menggunakan navigasi berkecepatan tinggi berbasis *URL hash routing*
 | 6 | Verifikasi | `#verification` | Main Menu | Khusus Superadmin (Verifikasi usulan aset baru). |
 | 7 | Unggah Data | `#upload` | Main Menu | Fasilitas impor lembar sebar inventaris massal. |
 | 8 | Analitik | `#analytics` | Main Menu | Grafik portofolio eksekutif 5 kelompok satker. |
-| 9 | Permasalahan | `#issues` | Management | Pengawalan 6 tahapan penyelesaian kendala DIM BMN. |
-| 10 | Laporan | `#reports` | Management | Penyaringan dan pengunduhan rekapitulasi data Excel. |
-| 11 | User & Role | `#users` | Management | Khusus Superadmin (Otorisasi dan tata kelola akun). |
-| 12 | Ubah Password | `#change-password` | Management | Penggantian kata sandi mandiri pengguna aktif. |
+| 9 | Permasalahan | `#issues` | Management | Pengawalan 6 tahapan penyelesaian kendala DIM BMN & 15 Jenis Pengelolaan BMN. |
+| 10 | Menu Baru PTNBH | `#ptnbh-kerjasama` | Management | Pratinjau UI alur 5 tahap usulan kerja sama aset PTNBH (Proposal hingga BAST & Foto). |
+| 11 | Laporan | `#reports` | Management | Penyaringan, kolom `Skala Prioritas` & `Jenis Permasalahan`, serta ekspor Excel. |
+| 12 | User & Role | `#users` | Management | Khusus Superadmin (Otorisasi dan tata kelola akun). |
+| 13 | Ubah Password | `#change-password` | Management | Penggantian kata sandi mandiri pengguna aktif. |
 
 ---
 
@@ -251,7 +259,7 @@ Setelah akun disetujui dan diaktifkan oleh Superadmin Pusat, operator dapat masu
 
 | Parameter Antarmuka | Versi Superadmin (Pengelola Pusat) | Versi Operator Satker (Kampus) |
 |---|---|---|
-| **Cakupan Wilayah Data** | Seluruh Perguruan Tinggi Nasional (143 Satker) | Khusus 1 Satker Terdaftar (`Campus Scope Lock`) |
+| **Cakupan Wilayah Data** | Seluruh Perguruan Tinggi Nasional (153 Satker) | Khusus 1 Satker Terdaftar (`Campus Scope Lock`) |
 | **Pemilih Kampus (*Filter*)** | Bebas beralih antar-satker secara global | Terkunci permanen bertanda gembok (`🔒`) |
 | **Bilah Menu (*Sidebar*)** | Lengkap (termasuk Otorisasi Akun & Kelola Pengguna) | Disederhanakan (hanya menu operasional satker) |
 | **Verifikasi Usulan Aset** | Menyetujui / Menolak usulan dari seluruh satker | Hanya melihat status verifikasi usulan kampus |
@@ -435,15 +443,15 @@ Setiap kasus dikawal melalui alur kerja terstruktur **6 Tahapan Terstandar denga
 
 Alur operasional pencatatan dan pembaruan kasus kendala BMN:
 
-![Gambar 2.8: Antarmuka Pengelolaan Permasalahan BMN & Pembaruan Progres Tahapan Warkah](images/gambar_2_8_permasalahan_bmn.png)  
-*Gambar 2.8: Antarmuka Pengelolaan Permasalahan BMN & Pembaruan Progres Tahapan Warkah*
+![Gambar 2.8: Antarmuka Pengelolaan Permasalahan BMN & Pembaruan Progres Tahapan Warkah (878 Kasus / 147 Satker)](images/gambar_2_8_permasalahan_bmn.png)  
+*Gambar 2.8: Antarmuka Pengelolaan Permasalahan BMN & Pembaruan Progres Tahapan Warkah (878 Kasus / 147 Satker)*
 
 1. **CREATE (Registrasi Kasus Permasalahan Baru):**
    * Buka menu **"Permasalahan"** (`#issues`).
    * Klik tombol **"+ Catat Permasalahan Baru"**.
    * Pada kolom pemilih aset, ketikkan nama aset atau kode barang. Sistem secara otomatis menyaring aset yang terdaftar pada satuan kerja Anda.
-   * Tentukan *Kategori Kendala* (pilihan: *Sengketa Tanah*, *Klaim Pihak Ketiga*, *Batas Lahan Tidak Jelas*, *Dokumen Bermasalah*, *Aset Dikuasai Pihak Lain*).
-   * Tentukan *Tingkat Prioritas* (*Rendah*, *Sedang*, *Tinggi*, *Mendesak*).
+   * Tentukan **Kategori Kasus** baku (3 klasifikasi utama tanpa tumpang tindih: **Administrasi**, **Sengketa**, atau **Perkara Hukum**) beserta **Jenis Pengelolaan BMN** dari **15 jenis kanonik** terstandar.
+   * Tentukan **Prioritas** penindakan yang otomatis terpetakan ke **`Skala Prioritas`** pada modul Laporan (**`I - Sukar`**, **`II - Proses`**, dan **`III - Potensial`**).
    * Ketikkan kronologi singkat sengketa atau latar belakang kendala pada kotak deskripsi.
    * Status awal secara baku dimulai pada `Tahap 1: Dokumen SIMAN (5%)`. Klik **"Simpan Permasalahan"**.
 2. **UPDATE (Pembaruan Progres Tahapan & Unggah Warkah Bukti):**
@@ -463,13 +471,16 @@ Alur operasional pencatatan dan pembaruan kasus kendala BMN:
 
 Untuk kebutuhan kelengkapan Berita Acara Serah Terima (BAST), rekonsiliasi data Sistem Akuntansi Instansi (SAI), atau bahan rapat pimpinan perguruan tinggi:
 
-![Gambar 2.9: Antarmuka Rekapitulasi Laporan & Ekspor Lembar Sebar Format Excel](images/gambar_2_9_laporan_excel.png)  
-*Gambar 2.9: Antarmuka Rekapitulasi Laporan & Ekspor Lembar Sebar Format Excel*
+![Gambar 2.9: Antarmuka Rekapitulasi Laporan, Kolom Skala Prioritas, & Ekspor Lembar Sebar Format Excel](images/gambar_2_9_laporan_excel.png)  
+*Gambar 2.9: Antarmuka Rekapitulasi Laporan, Kolom Skala Prioritas, & Ekspor Lembar Sebar Format Excel*
 
 1. Buka menu **"Laporan"** (`#reports`).
-2. Saring baris rekapitulasi menggunakan kotak pencarian kata kunci atau filter status tahapan kendala.
-3. Klik tombol hijau **"Export ke Excel (.xlsx)"** di kanan atas tabel.
-4. Sistem menyusun dan mengunduh berkas spreadsheet terformat rapi berisi seluruh daftar inventaris aset, nilai perolehan buku, luas fisik, status hukum warkah, titik koordinat, serta posisi tahapan penyelesaian kendala DIM BMN kampus Anda.
+2. Saring baris rekapitulasi menggunakan kotak pencarian kata kunci, filter kategori kasus, atau filter status tahapan kendala.
+3. Tinjau dua kolom klasifikasi penting pada tabel web (yang juga diekspor identik ke lembar Excel):
+   * **`Skala Prioritas`:** Menunjukkan tingkat urgensi penyelesaian dalam 3 strata baku yaitu **`I - Sukar`** (penanganan hukum/kompleksitas tinggi), **`II - Proses`** (dalam tahapan tindak lanjut berjalan), dan **`III - Potensial`** (kendala administratif berpotensi tuntas cepat).
+   * **`Jenis Permasalahan`:** Menampilkan klasifikasi kasus terstandar (**`Perkara Hukum`**, **`Sengketa`**, atau **`Administrasi`**).
+4. Klik tombol hijau **"Export ke Excel (.xlsx)"** di kanan atas tabel.
+5. Sistem menyusun dan mengunduh berkas spreadsheet terformat rapi berisi daftar inventaris aset maupun rekapitulasi DIM BMN lengkap dengan kolom **`Skala Prioritas`**, **`Jenis Permasalahan`**, bobot persentase 6 tahapan, serta detail warkah kampus Anda.
 
 ---
 
@@ -484,16 +495,41 @@ Guna menjamin keamanan kredensial kedinasan, lakukan pembaruan kata sandi berkal
 
 ---
 
+### 2.9 Pratinjau Alur Usulan Kerja Sama Aset PTNBH (Sisi Kampus/PTNBH)
+
+Menu baru PTNBH (`#ptnbh-kerjasama`) menyediakan antarmuka simulasi interaktif (*Mode Desain UI*) bagi operator kampus/PTNBH untuk meninjau alur pengajuan kerja sama aset BMN 5 tahap sebelum integrasi pangkalan data produksi diaktifkan:
+
+![Gambar 2.10: Pratinjau Antarmuka Usulan Kerja Sama Aset PTNBH — Mode Tampilan PTNBH](images/gambar_2_10_menu_ptnbh.png)  
+*Gambar 2.10: Pratinjau Antarmuka Usulan Kerja Sama Aset PTNBH — Mode Tampilan PTNBH (`#ptnbh-kerjasama`)*
+
+1. **Memilih Mode Tampilan PTNBH:** Buka menu baru PTNBH (`#ptnbh-kerjasama`) pada kelompok *Management* di bilah navigasi kiri, lalu pastikan tombol pengalih peran berada pada **`Tampilan PTNBH`**.
+2. **Tahap 1 — Pengajuan Usulan Baru:**
+   * Klik tombol biru **"+ Ajukan Usulan PTNBH"**.
+   * Lengkapi identitas PTNBH, judul objek BMN, Kode Barang/NUP, luas area ($m^2$), nama mitra, jangka waktu (tahun), estimasi nilai kontribusi, serta pilih **Skema Kerja Sama** (`Sewa`, `KSP`, `BGS`, `BSG`, atau `Lainnya`).
+   * Lampirkan **3 berkas wajib** pengajuan: **Proposal Usulan**, **Data BMN**, dan **Dokumen Mitra**, lalu klik kirim usulan. Status awal tercatat sebagai *Menunggu Verifikasi Kementerian*.
+3. **Menindaklanjuti Permintaan Revisi (Jika Dikembalikan):**
+   * Apabila Admin Kementerian mengembalikan berkas dengan status *Perlu Revisi PTNBH*, klik **"Detail / Proses"** pada baris usulan, baca catatan revisi, perbarui dokumen yang diminta, lalu ajukan ulang.
+4. **Tahap 4 — Unggah BAST & Foto Dokumentasi (Pasca Persetujuan Kemenkeu):**
+   * Setelah Admin Kementerian menerbitkan dan mengunggah surat **Persetujuan Kemenkeu** (status berubah menjadi *Disetujui Kemenkeu — Menunggu BAST & Foto*), operator PTNBH mengunggah berkas **Berita Acara Serah Terima (BAST)** serta **Foto Dokumentasi** pelaksanaan kerja sama, kemudian mengirimkannya untuk **Tahap 5 (Konfirmasi Akhir Admin Kementerian)** hingga berstatus **Selesai**.
+
+---
+
 # BAB III: PANDUAN PENGOPERASIAN SUPERADMIN (PENGELOLA PUSAT)
 
 ### 3.1 Otentikasi & Tinjauan Dashboard Eksekutif Nasional
 
 Peran **Superadmin** diperuntukkan bagi pejabat dan analis penatausahaan BMN pada Biro Keuangan dan BMN, Sekretariat Jenderal Kemendiktisaintek.
 
-Setelah masuk ke sistem menggunakan akun Superadmin, sistem menyajikan Dashboard Eksekutif Nasional tanpa batasan sekat kampus:
-* **4 Kartu Metrik Portofolio Nasional:** Total unit aset terdata, akumulasi nilai perolehan (Rp), total luasan tanah dan bangunan ($m^2$), jumlah kasus kendala BMN aktif, dan jumlah satuan kerja yang terintegrasi.
-* **Filter Satker Global:** Kontrol dropdown dinamis yang memungkinkan Superadmin memantau data secara agregat (*Semua Universitas / LLDIKTI Global*) maupun menyaring secara spesifik ke salah satu dari 143 satuan kerja daerah.
-* **Peta Sebaran BMN Nasional:** Visualisasi titik koordinat aset di seluruh Indonesia dengan pengelompokan penanda (*marker clustering*) dan kode warna kasus hukum (Merah: Perkara Pengadilan, Kuning: Sengketa Pihak Ketiga, Hijau: Kendala Administrasi).
+![Gambar 3.1: Antarmuka Dashboard Eksekutif Nasional Superadmin (3 Kartu Ringkasan Data SIMAN & Peta Lebar Penuh)](images/gambar_3_0_dashboard_nasional.png)  
+*Gambar 3.1: Antarmuka Dashboard Eksekutif Nasional Superadmin (3 Kartu Ringkasan Data SIMAN & Peta Lebar Penuh)*
+
+Setelah masuk ke sistem menggunakan akun Superadmin, sistem menyajikan Dashboard Eksekutif Nasional tanpa batasan sekat kampus dengan tata letak ringkas terbaru:
+* **3 Kartu Ringkasan Eksekutif Simetris Data SIMAN:**
+  1. **Total Satker (`153 Satker`):** Merangkum komposisi satuan kerja nasional berdasarkan kelompok **Pusat (`21`)**, **PTNBH (`27`)**, **BLU (`24`)**, dan **PNBP (`81`)**.
+  2. **Total Aset BMN (`12.950 NUP` / `Rp40,40 T`):** Merangkum aset Tanah & Bangunan utama beserta kaki kartu ringkasan aset pendukung (**Alat Angkutan `4`**, **TIK `297`**, dan **Non-TIK `923`**).
+  3. **Total Permasalahan BMN (`878 Kasus`):** Merangkum total kasus DIM BMN lintas **147 Satker** beserta status **Selesai (`568`)** dan **Proses (`310`)**.
+* **Filter Satker Global:** Kontrol dropdown dinamis yang memungkinkan Superadmin memantau data secara agregat (*Semua Universitas / LLDIKTI Global*) maupun menyaring secara spesifik ke salah satu dari **153 satuan kerja** terdaftar.
+* **Peta Sebaran BMN Nasional Lebar Penuh (*Full-Width Map*):** Visualisasi titik koordinat aset di seluruh Indonesia dengan pengelompokan penanda (*marker clustering*) dan kode warna kasus hukum (Merah: Perkara Hukum, Kuning: Sengketa, Hijau: Administrasi).
 
 ---
 
@@ -501,8 +537,8 @@ Setelah masuk ke sistem menggunakan akun Superadmin, sistem menyajikan Dashboard
 
 Superadmin bertindak sebagai otoritas pengesahan akun guna menjamin bahwa setiap pendaftar adalah perwakilan resmi perguruan tinggi negeri atau satuan kerja terkait:
 
-![Gambar 3.1: Antarmuka Pusat Otorisasi Akun Pengguna & Manajemen Peran Kedinasan](images/gambar_3_1_user_role.png)  
-*Gambar 3.1: Antarmuka Pusat Otorisasi Akun Pengguna & Manajemen Peran Kedinasan*
+![Gambar 3.2: Antarmuka Pusat Otorisasi Akun Pengguna & Manajemen Peran Kedinasan](images/gambar_3_1_user_role.png)  
+*Gambar 3.2: Antarmuka Pusat Otorisasi Akun Pengguna & Manajemen Peran Kedinasan*
 
 1. Buka menu **"User & Role"** (`#users`), lalu klik tab **"Approval Registrasi Baru"**.
    * Jika terdapat permohonan akun baru yang masuk, tab ini memunculkan lencana angka merah menyala yang menandakan jumlah antrean verifikasi tertunda.
@@ -539,8 +575,8 @@ Melalui tab **"Semua Pengguna"** pada menu `#users`, Superadmin memiliki kendali
 
 Seluruh aset fisik baru yang diinputkan oleh operator kampus tidak otomatis disahkan ke dalam portofolio BMN resmi kementerian, melainkan masuk terlebih dahulu ke antrean **Pusat Verifikasi** (`#verification`):
 
-![Gambar 3.2: Antarmuka Pusat Verifikasi Usulan Data Aset Baru Tingkat Nasional](images/gambar_3_2_pusat_verifikasi.png)  
-*Gambar 3.2: Antarmuka Pusat Verifikasi Usulan Data Aset Baru Tingkat Nasional*
+![Gambar 3.3: Antarmuka Pusat Verifikasi Usulan Data Aset Baru Tingkat Nasional](images/gambar_3_2_pusat_verifikasi.png)  
+*Gambar 3.3: Antarmuka Pusat Verifikasi Usulan Data Aset Baru Tingkat Nasional*
 
 1. Buka menu **"Verifikasi"** (`#verification`).
 2. Tabel secara otomatis menampilkan seluruh rekaman aset berstatus `menunggu_verifikasi`.
@@ -563,33 +599,58 @@ Seluruh aset fisik baru yang diinputkan oleh operator kampus tidak otomatis disa
 
 ### 3.5 Pengendalian & Monitoring DIM BMN Tingkat Nasional
 
-Superadmin mengawal eskalasi sengketa dan permasalahan BMN skala nasional lintas kementerian dan lembaga:
-1. **Pemantauan Kasus Terintegrasi:** Memonitor sebaran permasalahan hukum di 143 satker perguruan tinggi melalui menu `#issues`.
+Superadmin mengawal eskalasi sengketa dan permasalahan BMN skala nasional lintas kementerian dan lembaga (basis data terverifikasi terbaru mencakup **878 kasus** pada **147 satuan kerja**, terdiri atas **568 kasus Selesai** dan **310 kasus Proses**, dengan komposisi **810 Administrasi**, **52 Sengketa**, dan **16 Perkara Hukum** yang dipetakan tuntas ke **15 Jenis Pengelolaan BMN** tanpa tumpang tindih):
+1. **Pemantauan Kasus Terintegrasi:** Memonitor sebaran 878 permasalahan BMN pada 147 satker melalui menu `#issues`, lengkap dengan filter kategori kasus, periode pelaporan (`2025`, `SMT I`, `SMT II`, `Proses`), dan pencarian satuan kerja.
 2. **Eskalasi Tahap 4 (Internal Kementerian):** Menindaklanjuti kasus yang telah rampung di tingkat kampus (Tahap 3: 35%) melalui koordinasi bersama Biro Hukum kementerian dan instansi vertikal pemerintah daerah guna menerbitkan telaah hukum kedinasan (Tahap 4: 60%).
 3. **Eskalasi Tahap 5 (Pengelola Barang DJKN Kemenkeu):** Menyusun surat permohonan penetapan disposisi resmi kepada Pengelola Barang cq. Direktorat Jenderal Kekayaan Negara (DJKN) / Kantor Pelayanan Kekayaan Negara dan Lelang (KPKNL) Kementerian Keuangan untuk pengesahan penyelesaian Tahap 5 (95%).
 4. **Pengesahan Tuntas Tahap 6 (100%):** Setelah diterbitkannya sertifikat hak pakai baru pengganti oleh BPN atau terbitnya putusan pengadilan berkekuatan hukum tetap (*inkracht van gewijsde*) yang telah tuntas dieksekusi, Superadmin mengesahkan status kasus menjadi `Tahap 6: Selesai Tuntas (100%)`.
 
 ---
 
-### 3.6 Analitik Portofolio 5 Kelompok Satuan Kerja
+### 3.6 Analitik Portofolio Satuan Kerja & Rincian 15 Jenis Pengelolaan BMN
 
-Menu **"Analitik"** (`#analytics`) menyajikan visualisasi data komprehensif bagi jajaran pimpinan kementerian:
+Menu **"Analitik"** (`#analytics`) menyajikan visualisasi data komprehensif berbasis **Data SIMAN** bagi jajaran pimpinan kementerian:
 
-![Gambar 3.3: Antarmuka Dashboard Analitik Eksekutif Portofolio 5 Kelompok Satuan Kerja](images/gambar_3_3_analitik.png)  
-*Gambar 3.3: Antarmuka Dashboard Analitik Eksekutif Portofolio 5 Kelompok Satuan Kerja*
+![Gambar 3.4: Antarmuka Dashboard Analitik Eksekutif Data SIMAN, Kondisi/Kategori BMN, & Sebaran Kasus](images/gambar_3_3_analitik.png)  
+*Gambar 3.4: Antarmuka Dashboard Analitik Eksekutif Data SIMAN, Kondisi/Kategori BMN, & Sebaran Kasus*
 
-Sistem mengelompokkan portofolio ke dalam 5 kelompok satuan kerja:
-1. **Kelompok PTNBH:** Analisis kemandirian pendayagunaan sarana dan produktivitas aset pada 21 perguruan tinggi berbadan hukum.
-2. **Kelompok PTN BLU:** Pemantauan kepatuhan pencatatan inventaris dan optimalisasi aset badan layanan umum.
-3. **Kelompok PTN Satker:** Akselerasi sertifikasi tanah negara pada perguruan tinggi negeri satker murni.
-4. **Kelompok LLDIKTI:** Penatausahaan aset kantor lembaga layanan pendidikan tinggi wilayah I sampai dengan XVII.
-5. **Kelompok Satker Pusat:** Pengelolaan gedung kantor kementerian dan unit pelaksana teknis pusat.
+Panel utama Analitik Eksekutif kini dilengkapi kartu indikator strategis baru:
+* **Kondisi BMN & Kategori BMN:** Menyajikan proporsi aset kondisi *Baik*, *Rusak Ringan*, dan *Rusak Berat* serta komposisi 4 kategori utama (*Bangunan/Tanah*, *Alat Angkutan*, *Khusus TIK*, dan *Non-TIK*).
+* **Luas Tanah & Luas Bangunan ($m^2$):** Menampilkan agregasi luasan fisik bidang lahan dan lantai gedung nasional sesuai filter satuan kerja aktif.
+* **Ringkasan 878 Kasus / 147 Satker & Modal Pop-up 15 Jenis Pengelolaan BMN:** Klik tombol **`15 Jenis Pengelolaan`** pada panel analitik permasalahan untuk membuka jendela pop-up grafik batang horizontal interaktif dengan label lengkap tidak terpotong (*untruncated*) yang merangkum distribusi seluruh **878 kasus** ke dalam **15 Jenis Pengelolaan BMN** kanonik (`0` kasus tidak terpetakan).
+
+![Gambar 3.5: Antarmuka Modal Pop-up Grafik Batang 15 Jenis Pengelolaan BMN](images/gambar_3_4_modal_15_jenis.png)  
+*Gambar 3.5: Antarmuka Modal Pop-up Grafik Batang 15 Jenis Pengelolaan BMN*
+
+Sistem juga mengelompokkan portofolio ke dalam kelompok satuan kerja utama:
+1. **Kelompok PTNBH:** Analisis kemandirian pendayagunaan sarana dan produktivitas aset pada **27** perguruan tinggi berbadan hukum.
+2. **Kelompok PTN BLU:** Pemantauan kepatuhan pencatatan inventaris dan optimalisasi aset pada **24** badan layanan umum.
+3. **Kelompok PTN Satker / PNBP & LLDIKTI:** Akselerasi sertifikasi tanah negara dan penatausahaan aset pada **81** satuan kerja perguruan tinggi negeri satker serta lembaga layanan pendidikan tinggi wilayah (penulisan nama LLDIKTI diseragamkan dalam angka Romawi dan nama 3 UPN Veteran diseragamkan tanpa tanda kutip).
+4. **Kelompok Satker Pusat:** Pengelolaan gedung kantor kementerian dan **21** unit pelaksana teknis pusat.
 
 ---
 
 ### 3.7 Ekspor Laporan Konsolidasi BMN Skala Nasional
 
-Pada menu **"Laporan"** (`#reports`), Superadmin memilih filter *"Semua Universitas / LLDIKTI (Global)"* lalu mengklik **"Export ke Excel (.xlsx)"** untuk mengunduh seluruh konsolidasi inventaris BMN nasional. Lembar sebar yang dihasilkan menjadi bahan utama penyusunan Catatan atas Laporan Keuangan (CaLK), lampiran BAST pemekaran kementerian, serta bukti uji petik Badan Pemeriksa Keuangan (BPK).
+Pada menu **"Laporan"** (`#reports`), Superadmin memilih filter *"Semua Universitas / LLDIKTI (Global)"* lalu mengklik **"Export ke Excel (.xlsx)"** untuk mengunduh seluruh konsolidasi inventaris BMN dan **878 catatan DIM BMN** nasional, lengkap dengan kolom **`Skala Prioritas`** (`I - Sukar`, `II - Proses`, `III - Potensial`) serta **`Jenis Permasalahan`** (`Perkara Hukum`, `Sengketa`, `Administrasi`). Lembar sebar yang dihasilkan menjadi bahan utama penyusunan Catatan atas Laporan Keuangan (CaLK), lampiran BAST pemekaran kementerian, serta bukti uji petik Badan Pemeriksa Keuangan (BPK).
+
+---
+
+### 3.8 Pratinjau Verifikasi & Persetujuan Kerja Sama Aset PTNBH (Sisi Admin Kementerian)
+
+Melalui menu baru PTNBH (`#ptnbh-kerjasama`), Superadmin dapat mensimulasikan pengendalian persetujuan kerja sama aset PTNBH dari sisi kementerian (*Mode Desain UI*):
+
+![Gambar 3.6: Pratinjau Antarmuka Verifikasi & Persetujuan Kerja Sama Aset PTNBH — Mode Tampilan Admin Kementerian](images/gambar_3_5_menu_ptnbh_admin.png)  
+*Gambar 3.6: Pratinjau Antarmuka Verifikasi & Persetujuan Kerja Sama Aset PTNBH — Mode Tampilan Admin Kementerian*
+
+1. **Aktifkan Mode Admin Kementerian:** Buka menu `#ptnbh-kerjasama` dan pilih tombol **`Tampilan Admin Kementerian`** di kanan atas panel tajuk untuk memantau kartu ringkasan status (*Total Usulan PTNBH*, *Verifikasi Kementerian / Kemenkeu*, *Tahap BAST & Dokumentasi*, dan *Selesai / Disetujui Akhir*).
+2. **Tahap 2 — Verifikasi Kelengkapan Berkas Kementerian:**
+   * Klik **"Detail / Proses"** pada usulan berstatus *Menunggu Verifikasi Kementerian* untuk memeriksa 3 dokumen wajib (*Proposal*, *Data BMN*, dan *Dokumen Mitra*).
+   * Pilih salah satu putusan: **Teruskan ke Kemenkeu** (memasukkan nomor surat pengantar → status *Proses Verifikasi Kemenkeu*), **Kembalikan untuk Revisi** (disertai catatan koreksi → status *Perlu Revisi PTNBH*), atau **Tolak Usulan**.
+3. **Tahap 3 — Pengunggahan Surat Persetujuan Kemenkeu:**
+   * Pada usulan berstatus *Proses Verifikasi Kemenkeu*, setelah diterbitkannya surat persetujuan dari Kementerian Keuangan, masukkan nomor & tanggal **Persetujuan Kemenkeu** serta unggah berkas surat resminya. Status otomatis maju ke *Disetujui Kemenkeu — Menunggu BAST & Foto*.
+4. **Tahap 5 — Konfirmasi Akhir BAST & Foto Dokumentasi:**
+   * Setelah pihak PTNBH mengunggah berkas BAST dan Foto Dokumentasi (status *Menunggu Konfirmasi Akhir Admin*), Superadmin memeriksa kesesuaian dokumen lalu mengklik tombol konfirmasi akhir sehingga seluruh siklus tercatat tuntas dengan status **Selesai**.
 
 ---
 
@@ -681,9 +742,12 @@ Lembar ringkasan 1 halaman ini dapat dicetak dan ditempatkan pada meja kerja ope
 * Untuk pembaruan tahapan: Klik "Kelola Progres", naikkan tahapan (Tahap 1 s.d. Tahap 6),
   wajib lampirkan warkah Berita Acara pendukung format PDF -> Simpan Progres.
 
-[LANGKAH 5] REKONSILIASI & EKSPOR REKAPITULASI DOKUMEN
-* Buka menu "Laporan" -> Saring berdasarkan tanggal atau status tahapan kendala.
+[LANGKAH 5] REKONSILIASI, EKSPOR LAPORAN, & PRATINJAU MENU BARU PTNBH
+* Buka menu "Laporan" -> Tinjau kolom "Skala Prioritas" (I - Sukar / II - Proses / III - Potensial)
+  dan "Jenis Permasalahan" (Perkara Hukum / Sengketa / Administrasi).
 * Klik "Export ke Excel (.xlsx)" untuk mengunduh lembar sebar resmi lampiran BAST kementerian.
+* Khusus PTNBH: Tinjau simulasi alur 5 tahap pada menu "#ptnbh-kerjasama" (Usulan 3 Berkas ->
+  Verifikasi Kementerian -> Persetujuan Kemenkeu -> Unggah BAST & Foto -> Konfirmasi Akhir).
 ========================================================================================
 ```
 
@@ -815,3 +879,6 @@ KETIGA      : Keputusan ini mulai berlaku sejak tanggal ditetapkan, dengan keten
 8. **Delineasi Poligon GeoJSON:** Penarikan garis batas spasial multi-sudut tertutup berbasis standar format geografis terbuka (*Open Geospatial Consortium*) untuk memetakan luasan bidang tapak tanah dan bangunan.
 9. **RBAC (*Role-Based Access Control*):** Metode pembatasan hak akses sistem informasi yang dikonfigurasi berdasarkan peran kedinasan pengguna (Superadmin, Operator Kampus, Pimpinan Dashboard).
 10. **DJKN & KPKNL:** Direktorat Jenderal Kekayaan Negara dan Kantor Pelayanan Kekayaan Negara dan Lelang selaku Pengelola Barang pada Kementerian Keuangan Republik Indonesia.
+11. **Skala Prioritas (Laporan DIM BMN):** Pengelompokan tingkat urgensi penanganan permasalahan BMN pada tabel web dan ekspor Excel ke dalam 3 tingkatan baku: **`I - Sukar`**, **`II - Proses`**, dan **`III - Potensial`**.
+12. **15 Jenis Pengelolaan BMN:** Daftar 15 kategori kanonik jenis pengelolaan pada DIM BMN yang disajikan lengkap secara interaktif melalui modal grafik batang pada modul Analitik (`#analytics`).
+13. **Persetujuan Kemenkeu:** Dokumen persetujuan resmi dari Kementerian Keuangan sebagai syarat legal pada Tahap 3 alur usulan kerja sama aset PTNBH (`#ptnbh-kerjasama`) sebelum pelaksanaan penandatanganan dan pengunggahan BAST serta foto dokumentasi.
