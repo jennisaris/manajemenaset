@@ -1,6 +1,8 @@
-import { FormEvent, useMemo } from 'react';
+import { FormEvent, useMemo, useState } from 'react';
 import dynamic from 'next/dynamic';
-import { Eye, FileText, ImageIcon, UploadCloud, X } from 'lucide-react';
+import { Check, Download, Eye, FileText, ImageIcon, Pencil, Trash2, UploadCloud, X } from 'lucide-react';
+import { createAssetDocumentPreviewUrl, createAssetPhotoPreviewUrl, createDownloadUrl } from '@/lib/storage';
+import { handleAssetImageError } from '@/lib/default-image';
 import type { Asset, AssetType, VerificationStatus } from '@/lib/types';
 import { ImageSlideshow, SlideshowItem } from './image-slideshow';
 import { SatkerAutocompleteInput } from '@/components/satker-autocomplete-input';
@@ -122,6 +124,9 @@ type AssetFormDrawerProps = {
   onOpenDocumentPreview: (name: string, url?: string | null, path?: string | null) => void;
   onClosePhotoPreview: () => void;
   onCloseDocumentPreview: () => void;
+  onRenamePhoto?: (index: number, newName: string) => void;
+  onRenameDocument?: (index: number, newName: string) => void;
+  onDeletePhoto?: (index: number) => void;
 };
 
 export function AssetFormDrawer({
@@ -151,15 +156,32 @@ export function AssetFormDrawer({
   onOpenDocumentPreview,
   onClosePhotoPreview,
   onCloseDocumentPreview,
+  onRenamePhoto,
+  onRenameDocument,
+  onDeletePhoto,
 }: AssetFormDrawerProps) {
+  const [editingItem, setEditingItem] = useState<{ kind: 'photo' | 'document'; index: number; value: string } | null>(null);
+
+  function commitInlineRename() {
+    if (!editingItem) return;
+    const trimmed = editingItem.value.trim();
+    if (!trimmed) return;
+    if (editingItem.kind === 'photo') {
+      onRenamePhoto?.(editingItem.index, trimmed);
+    } else {
+      onRenameDocument?.(editingItem.index, trimmed);
+    }
+    setEditingItem(null);
+  }
+
   const slideshowItems: SlideshowItem[] = useMemo(() => {
     return photoNames
       .map((name, index) => ({
         name,
-        url: photoPreviewUrls[index] ?? '',
+        url: photoPreviewUrls[index] ?? (editingAsset.photo_paths?.[index] ? createAssetPhotoPreviewUrl(editingAsset.photo_paths[index]) : null) ?? '',
       }))
       .filter((item) => Boolean(item.url));
-  }, [photoNames, photoPreviewUrls]);
+  }, [editingAsset.photo_paths, photoNames, photoPreviewUrls]);
 
   const activePhotoIndex = useMemo(() => {
     if (!previewPhoto) return 0;
@@ -327,27 +349,112 @@ export function AssetFormDrawer({
           </div>
           <label className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-2xl border border-sky-100 bg-sky-50 px-5 py-3 text-sm font-black text-sky-700 hover:border-sky-200">
             <UploadCloud className="h-4 w-4" /> Pilih Foto
-            <input type="file" multiple accept="image/*" onChange={(event) => onPhotoChange(event.target.files)} className="sr-only" />
+            <input
+              type="file"
+              multiple
+              accept="image/*"
+              onChange={(event) => {
+                onPhotoChange(event.target.files);
+                event.currentTarget.value = '';
+              }}
+              className="sr-only"
+            />
           </label>
         </div>
         {photoNames.length > 0 && (
           <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {photoNames.map((name, index) => {
-              const previewUrl = photoPreviewUrls[index];
               const previewPath = editingAsset.photo_paths?.[index];
+              const previewUrl = photoPreviewUrls[index] ?? (previewPath ? createAssetPhotoPreviewUrl(previewPath) : null);
+              const isEditing = editingItem?.kind === 'photo' && editingItem.index === index;
               return (
-                <div key={`${name}-${index}`} className="flex items-center gap-2 rounded-2xl border border-sky-100 bg-sky-50/60 px-3 py-2 text-xs font-black text-slate-600">
+                <div key={`${previewPath ?? name}-${index}`} className="flex flex-wrap items-center gap-2 rounded-2xl border border-sky-100 bg-sky-50/60 px-3 py-2 text-xs font-black text-slate-600">
                   <ImageIcon className="h-4 w-4 shrink-0 text-sky-700" />
-                  <span className="min-w-0 flex-1 truncate">{name}</span>
-                  <button
-                    type="button"
-                    onClick={() => onOpenPhotoPreview(name, previewUrl, previewPath)}
-                    disabled={!previewUrl && !previewPath}
-                    className="inline-flex shrink-0 items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[11px] font-black text-sky-700 shadow-sm transition hover:bg-sky-100 disabled:cursor-not-allowed disabled:text-slate-400"
-                    title={previewUrl ? 'Lihat foto tanpa download' : 'Preview belum tersedia'}
-                  >
-                    <Eye className="h-3.5 w-3.5" /> Lihat
-                  </button>
+                  {isEditing ? (
+                    <div className="flex min-w-0 flex-1 items-center gap-1">
+                      <input
+                        type="text"
+                        value={editingItem.value}
+                        onChange={(e) => setEditingItem({ ...editingItem, value: e.target.value })}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            commitInlineRename();
+                          } else if (e.key === 'Escape') {
+                            setEditingItem(null);
+                          }
+                        }}
+                        autoFocus
+                        className="min-w-0 flex-1 rounded-lg border border-sky-400 bg-white px-2 py-1 text-xs font-bold text-slate-900 outline-none"
+                      />
+                      <button
+                        type="button"
+                        onClick={commitInlineRename}
+                        className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-emerald-600 text-white hover:bg-emerald-700"
+                        title="Simpan Nama"
+                      >
+                        <Check className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setEditingItem(null)}
+                        className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-white text-slate-500 hover:bg-slate-100"
+                        title="Batal"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  ) : (
+                    <>
+                      <span className="min-w-0 flex-1 truncate" title={name}>{name}</span>
+                      <div className="flex shrink-0 items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => onOpenPhotoPreview(name, previewUrl, previewPath)}
+                          disabled={!previewUrl && !previewPath}
+                          className="inline-flex shrink-0 items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[11px] font-black text-sky-700 shadow-sm transition hover:bg-sky-100 disabled:cursor-not-allowed disabled:text-slate-400"
+                          title={previewUrl ? 'Lihat foto tanpa download' : 'Preview belum tersedia'}
+                        >
+                          <Eye className="h-3.5 w-3.5" /> Lihat
+                        </button>
+                        {onRenamePhoto && (
+                          <button
+                            type="button"
+                            onClick={() => setEditingItem({ kind: 'photo', index, value: name })}
+                            className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-white text-slate-600 shadow-sm transition hover:bg-sky-100 hover:text-sky-700"
+                            title="Ubah Nama Foto"
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+                        {previewUrl && (
+                          <a
+                            href={createDownloadUrl(previewUrl, name)}
+                            download={name}
+                            className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-black text-emerald-700 shadow-sm transition hover:bg-emerald-600 hover:text-white"
+                            title="Unduh Foto"
+                          >
+                            <Download className="h-3.5 w-3.5" /> Unduh
+                          </a>
+                        )}
+                        {onDeletePhoto && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (editingItem?.kind === 'photo' && editingItem.index === index) {
+                                setEditingItem(null);
+                              }
+                              onDeletePhoto(index);
+                            }}
+                            className="grid h-7 w-7 shrink-0 cursor-pointer place-items-center rounded-full bg-rose-50 text-rose-600 shadow-sm transition hover:bg-rose-600 hover:text-white"
+                            title="Hapus Foto"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    </>
+                  )}
                 </div>
               );
             })}
@@ -388,21 +495,82 @@ export function AssetFormDrawer({
         {documentNames.length > 0 && (
           <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {documentNames.map((name, index) => {
-              const previewUrl = documentPreviewUrls[index];
               const previewPath = editingAsset.document_paths?.[index];
+              const previewUrl = documentPreviewUrls[index] ?? (previewPath ? createAssetDocumentPreviewUrl(previewPath) : null);
+              const isEditing = editingItem?.kind === 'document' && editingItem.index === index;
               return (
-                <div key={`${name}-${index}`} className="flex items-center gap-2 rounded-2xl border border-sky-100 bg-sky-50/60 px-3 py-2 text-xs font-black text-slate-600">
+                <div key={`${previewPath ?? name}-${index}`} className="flex flex-wrap items-center gap-2 rounded-2xl border border-sky-100 bg-sky-50/60 px-3 py-2 text-xs font-black text-slate-600">
                   <FileText className="h-4 w-4 shrink-0 text-sky-700" />
-                  <span className="min-w-0 flex-1 truncate">{name}</span>
-                  <button
-                    type="button"
-                    onClick={() => onOpenDocumentPreview(name, previewUrl, previewPath)}
-                    disabled={!previewUrl && !previewPath}
-                    className="inline-flex shrink-0 items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[11px] font-black text-sky-700 shadow-sm transition hover:bg-sky-100 disabled:cursor-not-allowed disabled:text-slate-400"
-                    title={previewUrl ? 'Lihat dokumen tanpa download' : 'Preview belum tersedia'}
-                  >
-                    <Eye className="h-3.5 w-3.5" /> Lihat
-                  </button>
+                  {isEditing ? (
+                    <div className="flex min-w-0 flex-1 items-center gap-1">
+                      <input
+                        type="text"
+                        value={editingItem.value}
+                        onChange={(e) => setEditingItem({ ...editingItem, value: e.target.value })}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            commitInlineRename();
+                          } else if (e.key === 'Escape') {
+                            setEditingItem(null);
+                          }
+                        }}
+                        autoFocus
+                        className="min-w-0 flex-1 rounded-lg border border-sky-400 bg-white px-2 py-1 text-xs font-bold text-slate-900 outline-none"
+                      />
+                      <button
+                        type="button"
+                        onClick={commitInlineRename}
+                        className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-emerald-600 text-white hover:bg-emerald-700"
+                        title="Simpan Nama"
+                      >
+                        <Check className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setEditingItem(null)}
+                        className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-white text-slate-500 hover:bg-slate-100"
+                        title="Batal"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  ) : (
+                    <>
+                      <span className="min-w-0 flex-1 truncate" title={name}>{name}</span>
+                      <div className="flex shrink-0 items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => onOpenDocumentPreview(name, previewUrl, previewPath)}
+                          disabled={!previewUrl && !previewPath}
+                          className="inline-flex shrink-0 items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[11px] font-black text-sky-700 shadow-sm transition hover:bg-sky-100 disabled:cursor-not-allowed disabled:text-slate-400"
+                          title={previewUrl ? 'Lihat dokumen tanpa download' : 'Preview belum tersedia'}
+                        >
+                          <Eye className="h-3.5 w-3.5" /> Lihat
+                        </button>
+                        {onRenameDocument && (
+                          <button
+                            type="button"
+                            onClick={() => setEditingItem({ kind: 'document', index, value: name })}
+                            className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-white text-slate-600 shadow-sm transition hover:bg-sky-100 hover:text-sky-700"
+                            title="Ubah Nama Dokumen"
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+                        {previewUrl && (
+                          <a
+                            href={createDownloadUrl(previewUrl, name)}
+                            download={name}
+                            className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-black text-emerald-700 shadow-sm transition hover:bg-emerald-600 hover:text-white"
+                            title="Unduh Dokumen"
+                          >
+                            <Download className="h-3.5 w-3.5" /> Unduh
+                          </a>
+                        )}
+                      </div>
+                    </>
+                  )}
                 </div>
               );
             })}
@@ -422,13 +590,25 @@ export function AssetFormDrawer({
             </button>
           </div>
           <div className="mb-3 flex flex-wrap gap-2">
-            <a href={previewDocument.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-2xl bg-sky-50 px-4 py-2 text-xs font-black text-sky-700">
-              <Eye className="h-4 w-4" /> Buka/Unduh dokumen
+            <a
+              href={previewDocument.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 rounded-2xl bg-sky-50 px-4 py-2 text-xs font-black text-sky-700 hover:bg-sky-100 transition"
+            >
+              <Eye className="h-4 w-4" /> Buka di Tab Baru
+            </a>
+            <a
+              href={createDownloadUrl(previewDocument.url, previewDocument.name)}
+              download={previewDocument.name}
+              className="inline-flex items-center gap-2 rounded-2xl bg-emerald-600 px-4 py-2 text-xs font-black text-white hover:bg-emerald-700 transition"
+            >
+              <Download className="h-4 w-4" /> Unduh Dokumen
             </a>
           </div>
           {previewDocument.mimeType?.startsWith('image/') ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={previewDocument.url} alt={previewDocument.name} className="max-h-[520px] w-full rounded-2xl border border-sky-100 object-contain" />
+            <img key={previewDocument.url} src={previewDocument.url} alt={previewDocument.name} onError={handleAssetImageError} className="max-h-[520px] w-full rounded-2xl border border-sky-100 object-contain" />
           ) : previewDocument.mimeType === 'application/pdf' ? (
             <iframe title={`Preview ${previewDocument.name}`} src={previewDocument.url} className="h-[520px] w-full rounded-2xl border border-sky-100 bg-slate-50" />
           ) : (

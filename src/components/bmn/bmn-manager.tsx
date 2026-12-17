@@ -156,6 +156,7 @@ export function BmnManager({
 
       <BmnDetailModal
         item={detailItem}
+        category={category}
         categoryTitle={categoryTitle}
         onClose={() => setDetailItem(null)}
       />

@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { deleteIssueProgressFromDb, getIssueProgressFromDb, upsertIssueProgressToDb, invalidateMvpCache } from '@/lib/server/local-repository';
+import { deleteIssueProgressFromDb, getIssueProgressFromDb, upsertIssueProgressToDb, invalidateMvpCache, recordActivityLog } from '@/lib/server/local-repository';
 import { query } from '@/lib/server/db';
 import { getSessionUser } from '@/lib/server/session';
 import { canManageAssets } from '@/lib/auth';
@@ -31,8 +31,8 @@ export async function GET() {
   const scoped = await query<{ id: number }>(
     `select ip.id from issue_progress ip
      join asset_issues ai on ip.issue_id = ai.id
-     join assets a on ai.asset_id = a.id
-     where a.kode_satker = $1 and coalesce(a.is_deleted, 0) = 0`,
+     left join assets a on ai.asset_id = a.id and coalesce(a.is_deleted, 0) = 0
+     where coalesce(a.kode_satker, ai.source_kode_satker) = $1`,
     [auth.user.kode_satker]
   );
   const allowed = new Set(scoped.rows.map((row) => Number(row.id)));
@@ -52,10 +52,11 @@ export async function POST(request: Request) {
     if (!auth.user.kode_satker) {
       return NextResponse.json({ error: 'Akun Operator Kampus tidak memiliki kode satker valid.' }, { status: 403 });
     }
-    const issueCheck = await query<{ kode_satker: string }>(
-      `select a.kode_satker from asset_issues ai
-       join assets a on ai.asset_id = a.id
-       where ai.id = $1 and coalesce(a.is_deleted, 0) = 0`,
+    const issueCheck = await query<{ kode_satker: string | null }>(
+      `select coalesce(a.kode_satker, ai.source_kode_satker) as kode_satker
+       from asset_issues ai
+       left join assets a on ai.asset_id = a.id and coalesce(a.is_deleted, 0) = 0
+       where ai.id = $1`,
       [progress.issue_id]
     );
     if (!issueCheck.rows.length || !sameSatker(issueCheck.rows[0].kode_satker, auth.user.kode_satker)) {
@@ -66,8 +67,26 @@ export async function POST(request: Request) {
     }
   }
 
+  const isUpdate = Boolean(progress.id && Number(progress.id) > 0);
   const result = await upsertIssueProgressToDb(progress);
   invalidateMvpCache();
+
+  await recordActivityLog({
+    actor: auth.user,
+    action: isUpdate ? 'UPDATE' : 'CREATE',
+    module: 'PROGRES_MASALAH',
+    entityId: result.id,
+    description: `${isUpdate ? 'Memperbarui' : 'Menambahkan'} progres permasalahan #${result.issue_id} (status: ${result.status})`,
+    metadata: {
+      progress_id: result.id,
+      issue_id: result.issue_id,
+      progress_date: result.progress_date,
+      status: result.status,
+      responsible_person: result.responsible_person ?? null,
+    },
+    request,
+  });
+
   return NextResponse.json({ progress: result, mode: 'postgres' });
 }
 
@@ -87,11 +106,12 @@ export async function DELETE(request: Request) {
     if (!auth.user.kode_satker) {
       return NextResponse.json({ error: 'Akun Operator Kampus tidak memiliki kode satker valid.' }, { status: 403 });
     }
-    const progressCheck = await query<{ kode_satker: string }>(
-      `select a.kode_satker from issue_progress ip
+    const progressCheck = await query<{ kode_satker: string | null }>(
+      `select coalesce(a.kode_satker, ai.source_kode_satker) as kode_satker
+       from issue_progress ip
        join asset_issues ai on ip.issue_id = ai.id
-       join assets a on ai.asset_id = a.id
-       where ip.id = $1 and coalesce(a.is_deleted, 0) = 0`,
+       left join assets a on ai.asset_id = a.id and coalesce(a.is_deleted, 0) = 0
+       where ip.id = $1`,
       [id]
     );
     if (!progressCheck.rows.length || !sameSatker(progressCheck.rows[0].kode_satker, auth.user.kode_satker)) {
@@ -102,8 +122,29 @@ export async function DELETE(request: Request) {
     }
   }
 
+  const existingProgRes = await query<{ issue_id: number | null; status: string | null }>(
+    'select issue_id, status from issue_progress where id = $1',
+    [id]
+  );
+  const existingProg = existingProgRes.rows[0] ?? null;
+
   await deleteIssueProgressFromDb(id);
   invalidateMvpCache();
+
+  await recordActivityLog({
+    actor: auth.user,
+    action: 'DELETE',
+    module: 'PROGRES_MASALAH',
+    entityId: id,
+    description: `Menghapus progres #${id}${existingProg?.issue_id ? ` pada permasalahan #${existingProg.issue_id}` : ''}`,
+    metadata: {
+      progress_id: id,
+      issue_id: existingProg?.issue_id ?? null,
+      status: existingProg?.status ?? null,
+    },
+    request,
+  });
+
   return NextResponse.json({ success: true, mode: 'postgres' });
 }
 

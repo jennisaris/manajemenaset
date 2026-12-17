@@ -42,28 +42,28 @@ export function IssueFilterBar({
 
   return (
     <div className="mb-6 rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4 shadow-sm">
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="relative flex-1">
+      <div className="flex flex-col gap-2.5 lg:flex-row lg:flex-nowrap lg:items-center lg:gap-2">
+        <div className="relative min-w-0 flex-1">
           <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="Cari temuan, nama kampus, Kode Satker 6 digit (misal: 693374), atau Nama Satker..."
-            className="w-full rounded-xl border border-slate-200 bg-white pl-10 pr-4 py-2 text-xs font-medium text-slate-800 placeholder-slate-400 shadow-sm outline-none transition focus:border-primary focus:ring-1 focus:ring-primary"
+            placeholder="Cari temuan, kampus, Kode Satker..."
+            className="w-full rounded-xl border border-slate-200 bg-white pl-10 pr-3 py-2 text-xs font-medium text-slate-800 placeholder-slate-400 shadow-sm outline-none transition focus:border-primary focus:ring-1 focus:ring-primary"
           />
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2 lg:flex-nowrap lg:shrink-0">
           {/* Filter Satker */}
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1.5 min-w-0">
             <Filter className="h-3.5 w-3.5 text-slate-400 shrink-0" />
             <select
               value={filterSatker}
               onChange={(e) => onSatkerChange(e.target.value)}
-              className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 shadow-sm outline-none transition focus:border-primary max-w-[260px]"
+              className="w-full sm:w-auto lg:w-[205px] truncate rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs font-medium text-slate-700 shadow-sm outline-none transition focus:border-primary"
             >
-              <option value="">Semua Satker / Kampus ({uniqueSatkersWithCode.length})</option>
+              <option value="">Semua Satker ({uniqueSatkersWithCode.length})</option>
               {uniqueSatkersWithCode.map((s) => (
                 <option key={s.key} value={s.key}>
                   {s.name} {s.code ? `(${s.code})` : ''}
@@ -76,7 +76,7 @@ export function IssueFilterBar({
           <select
             value={filterStatus}
             onChange={(e) => onStatusChange(e.target.value)}
-            className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 shadow-sm outline-none transition focus:border-primary"
+            className="w-full sm:w-auto lg:w-[215px] truncate rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs font-medium text-slate-700 shadow-sm outline-none transition focus:border-primary"
           >
             <option value="">Semua Tahap Status</option>
             {ISSUE_STAGE_OPTIONS.map((stg) => (
@@ -90,13 +90,13 @@ export function IssueFilterBar({
           <select
             value={filterPriority}
             onChange={(e) => onPriorityChange(e.target.value)}
-            className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 shadow-sm outline-none transition focus:border-primary"
+            className="w-full sm:w-auto lg:w-[140px] shrink-0 rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs font-medium text-slate-700 shadow-sm outline-none transition focus:border-primary"
           >
             <option value="">Semua Prioritas</option>
-            <option value="mendesak">Mendesak</option>
-            <option value="tinggi">Tinggi</option>
-            <option value="sedang">Sedang</option>
-            <option value="rendah">Rendah</option>
+            <option value="Mendesak">Mendesak</option>
+            <option value="Tinggi">Tinggi</option>
+            <option value="Sedang">Sedang</option>
+            <option value="Rendah">Rendah</option>
           </select>
 
           {/* Reset Button */}
@@ -105,7 +105,7 @@ export function IssueFilterBar({
               type="button"
               onClick={onReset}
               title="Reset Filter"
-              className="inline-flex items-center gap-1 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-600 transition hover:bg-rose-100 cursor-pointer"
+              className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-rose-200 bg-rose-50 px-2.5 py-2 text-xs font-semibold text-rose-600 transition hover:bg-rose-100 cursor-pointer"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               Reset

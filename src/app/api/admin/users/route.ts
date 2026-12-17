@@ -11,6 +11,7 @@ import {
   adminDeleteUser,
 } from '@/lib/server/services/user-service';
 import { requireCsrf } from '@/lib/server/csrf-guard';
+import { recordActivityLog } from '@/lib/server/local-repository';
 import type { UserRole, UserStatus } from '@/lib/types';
 
 async function requireAdmin() {
@@ -62,6 +63,20 @@ export async function POST(request: Request) {
       if (!targetId) return NextResponse.json({ error: 'userId wajib diisi untuk approve.' }, { status: 400 });
       const roleName = body.role_name ?? 'Operator Kampus';
       const updatedUser = await approveUser(targetId, roleName, body.campus_name);
+      await recordActivityLog({
+        actor: auth.user,
+        action: 'APPROVE',
+        module: 'USER_MANAGEMENT',
+        entityId: targetId,
+        description: `Menyetujui pendaftaran user ${updatedUser.full_name} (${updatedUser.email}) sebagai ${roleName}`,
+        metadata: {
+          target_user_id: targetId,
+          target_email: updatedUser.email,
+          assigned_role: roleName,
+          campus_name: body.campus_name ?? updatedUser.university_name ?? null,
+        },
+        request,
+      });
       return NextResponse.json({ message: `User ${updatedUser.full_name} berhasil disetujui.`, user: updatedUser });
     }
 
@@ -69,6 +84,19 @@ export async function POST(request: Request) {
       const targetId = body.userId || body.id;
       if (!targetId) return NextResponse.json({ error: 'userId wajib diisi untuk reject.' }, { status: 400 });
       const updatedUser = await rejectUser(targetId, body.rejection_reason);
+      await recordActivityLog({
+        actor: auth.user,
+        action: 'REJECT',
+        module: 'USER_MANAGEMENT',
+        entityId: targetId,
+        description: `Menolak pendaftaran user ${updatedUser.full_name} (${updatedUser.email})`,
+        metadata: {
+          target_user_id: targetId,
+          target_email: updatedUser.email,
+          rejection_reason: body.rejection_reason ?? null,
+        },
+        request,
+      });
       return NextResponse.json({ message: `Pendaftaran ${updatedUser.full_name} berhasil ditolak.`, user: updatedUser });
     }
 
@@ -84,6 +112,21 @@ export async function POST(request: Request) {
       role_name: body.role_name ?? 'Operator Kampus',
       campus_name: body.campus_name ?? null,
       status: body.status ?? 'aktif',
+    });
+
+    await recordActivityLog({
+      actor: auth.user,
+      action: 'CREATE',
+      module: 'USER_MANAGEMENT',
+      entityId: newUser.id,
+      description: `Menambahkan user baru ${newUser.full_name} (${newUser.email}) dengan role ${newUser.role_name}`,
+      metadata: {
+        target_user_id: newUser.id,
+        target_email: newUser.email,
+        role_name: newUser.role_name,
+        status: newUser.status,
+      },
+      request,
     });
 
     return NextResponse.json({ message: `User ${newUser.full_name} berhasil dibuat.`, user: newUser });
@@ -114,6 +157,20 @@ export async function PATCH(request: Request) {
     }
 
     const updated = await adminUpdateUser(body);
+    await recordActivityLog({
+      actor: auth.user,
+      action: 'UPDATE',
+      module: 'USER_MANAGEMENT',
+      entityId: body.id,
+      description: `Memperbarui profil/role user ${updated.full_name} (${updated.email})`,
+      metadata: {
+        target_user_id: body.id,
+        target_email: updated.email,
+        role_name: updated.role_name,
+        status: updated.status,
+      },
+      request,
+    });
     return NextResponse.json({ message: `User ${updated.full_name} berhasil diperbarui.`, user: updated });
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : 'Gagal memperbarui user.' }, { status: 500 });
@@ -143,6 +200,16 @@ export async function DELETE(request: Request) {
     if (!success) {
       return NextResponse.json({ error: 'User tidak ditemukan atau gagal dihapus.' }, { status: 404 });
     }
+
+    await recordActivityLog({
+      actor: auth.user,
+      action: 'DELETE',
+      module: 'USER_MANAGEMENT',
+      entityId: id,
+      description: `Menghapus user dengan ID ${id}`,
+      metadata: { target_user_id: id },
+      request,
+    });
 
     return NextResponse.json({ success: true, message: 'User berhasil dihapus dari sistem.' });
   } catch (error) {

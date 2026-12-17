@@ -69,10 +69,10 @@ export function ReportsManager({
   // Filtered Issues
   const filteredIssues = useMemo(() => {
     return issues.filter((item) => {
-      const asset = assetMap.get(item.asset_id);
-      const namaAset = (asset?.merk ? `${asset.merk} ${asset.asset_name}` : asset?.asset_name || asset?.nama_barang || '').toLowerCase();
-      const satkerStr = (asset?.nama_satker || asset?.campus_name || asset?.kode_satker || '').toLowerCase();
-      const kode6 = (extract6DigitKodeSatker(asset?.kode_satker) || '').toLowerCase();
+      const asset = item.asset_id != null ? assetMap.get(item.asset_id) : undefined;
+      const namaAset = (asset?.merk ? `${asset.merk} ${asset.asset_name}` : asset?.asset_name || asset?.nama_barang || (item.asset_id == null ? 'lainnya non-aset' : '')).toLowerCase();
+      const satkerStr = (asset?.nama_satker || asset?.campus_name || asset?.kode_satker || item.source_satker || item.source_kode_satker || '').toLowerCase();
+      const kode6 = (extract6DigitKodeSatker(asset?.kode_satker || item.source_kode_satker) || '').toLowerCase();
       const issueTitle = (item.issue_title || '').toLowerCase();
       const issueDesc = (item.description || '').toLowerCase();
       const query = searchTerm.toLowerCase();
@@ -88,10 +88,11 @@ export function ReportsManager({
       let matchesSatker = true;
       if (selectedSatkerFilter) {
         const filterDigits = extract6DigitKodeSatker(selectedSatkerFilter);
-        const assetKodeDigits = extract6DigitKodeSatker(asset?.kode_satker);
+        const assetKodeDigits = extract6DigitKodeSatker(asset?.kode_satker || item.source_kode_satker);
+        const satkerNameCompare = (asset?.nama_satker || asset?.campus_name || item.source_satker || '').toLowerCase();
         matchesSatker =
           (asset?.campus_name && asset.campus_name.toLowerCase() === selectedSatkerFilter.toLowerCase()) ||
-          (asset?.nama_satker && asset.nama_satker.toLowerCase() === selectedSatkerFilter.toLowerCase()) ||
+          satkerNameCompare === selectedSatkerFilter.toLowerCase() ||
           Boolean(filterDigits && assetKodeDigits && filterDigits === assetKodeDigits);
       }
 
@@ -255,19 +256,21 @@ export function ReportsManager({
                 </tr>
               ) : (
                 filteredIssues.map((issue, idx) => {
-                  const asset = assetMap.get(issue.asset_id);
+                  const asset = issue.asset_id != null ? assetMap.get(issue.asset_id) : undefined;
                   return (
                     <tr key={issue.id} className="hover:bg-slate-50/80 transition-colors">
                       <td className="px-4 py-3 font-medium text-slate-500">{idx + 1}</td>
                       <td className="px-4 py-3 min-w-[200px]">
-                        <div className="font-semibold text-foreground whitespace-normal break-words leading-snug" title={asset?.nama_satker || asset?.campus_name || ''}>
-                          {asset?.nama_satker || asset?.campus_name || '-'}
+                        <div className="font-semibold text-foreground whitespace-normal break-words leading-snug" title={asset?.nama_satker || asset?.campus_name || issue.source_satker || ''}>
+                          {asset?.nama_satker || asset?.campus_name || issue.source_satker || '-'}
                         </div>
-                        <div className="text-[11px] text-secondary">{asset?.kode_satker || '-'}</div>
+                        <div className="text-[11px] text-secondary">{asset?.kode_satker || issue.source_kode_satker || '-'}</div>
                       </td>
                       <td className="px-4 py-3">
                         <div className="font-bold text-foreground">
-                          {asset?.merk ? `${asset.merk} (${asset.asset_name})` : asset?.asset_name || `Aset #${issue.asset_id}`}
+                          {asset?.merk
+                            ? `${asset.merk} (${asset.asset_name})`
+                            : asset?.asset_name || (issue.asset_id != null ? `Aset #${issue.asset_id}` : 'Lainnya (Non-Aset)')}
                         </div>
                         <div className="text-[11px] text-secondary">Kode: {asset?.kode_barang || asset?.asset_code || '-'}</div>
                       </td>
@@ -285,9 +288,9 @@ export function ReportsManager({
                       <td className="px-4 py-3 whitespace-nowrap">
                         <span
                           className={`inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-bold ${
-                            issue.priority === 'tinggi'
+                            ['tinggi', 'mendesak', 'kritis'].includes((issue.priority || '').toLowerCase())
                               ? 'bg-red-100 text-red-700'
-                              : issue.priority === 'sedang'
+                              : (issue.priority || '').toLowerCase() === 'sedang'
                               ? 'bg-amber-100 text-amber-700'
                               : 'bg-blue-100 text-blue-700'
                           }`}

@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import type { BmnInventoryItem } from '../bmn-issue-inventory-dashboard';
+import { StatusPill } from '@/components/issues/issue-progress-bar';
 
 const formatRupiah = (num?: number | null) => {
   if (!num || isNaN(num)) return 'Rp 0';
@@ -195,9 +196,7 @@ export function BmnInventoryTable({
                       </td>
 
                       <td className="py-3 px-3 text-center whitespace-nowrap">
-                        <span className="text-[11px] font-bold text-slate-700">
-                          {item.stageInfo.shortLabel} ({item.stageInfo.cumulativePct}%)
-                        </span>
+                        <StatusPill status={item.stageInfo.key} alignRight />
                       </td>
 
                       <td className="py-3 px-3 text-right font-extrabold text-emerald-600 whitespace-nowrap">

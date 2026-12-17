@@ -202,7 +202,7 @@ export function AdminUniversityCharts({
 
     // Process Issues
     for (const issue of issues) {
-      const asset = assetById.get(issue.asset_id);
+      const asset = issue.asset_id != null ? assetById.get(issue.asset_id) : undefined;
       if (!asset) continue;
       const uni = getNormalizedUniversityKey(asset);
       const record = uniMap.get(uni);

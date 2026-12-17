@@ -4,7 +4,9 @@ import { Eye, FileText, MapPinned, Pencil, Plus, Trash2 } from 'lucide-react';
 import type { Asset, AssetIssue, IssueProgress } from '@/lib/types';
 import { formatDateIndo } from '@/lib/date-utils';
 import { formatKodeSatker } from '@/lib/satker-utils';
-import { IssueProgressBar } from './issue-progress-bar';
+import { normalizeIssueTypeLabel, normalizePriorityLabel } from '@/lib/issue-format';
+import { getIssueStageInfo } from '@/lib/issue-stages';
+import { IssueProgressBar, StatusPill } from './issue-progress-bar';
 
 type IssueCardItemProps = {
   issue: AssetIssue;
@@ -58,23 +60,25 @@ export function IssueCardItem({
           ) : null}
           <div className="mt-2.5 flex flex-wrap items-center gap-2 text-xs text-secondary">
             <span className="font-bold text-slate-800 flex items-center gap-1.5">
-              🏛️ {asset?.campus_name ?? 'Universitas / LLDIKTI belum diisi'}
+              🏛️ {asset?.campus_name ?? asset?.nama_satker ?? issue.source_satker ?? 'Universitas / LLDIKTI belum diisi'}
             </span>
-            {formatKodeSatker(asset?.kode_satker) ? (
+            {formatKodeSatker(asset?.kode_satker ?? issue.source_kode_satker) ? (
               <span className="inline-flex items-center gap-1 rounded-md bg-indigo-50 border border-indigo-200/80 px-2 py-0.5 text-[11px] font-bold text-indigo-700">
                 <span className="text-[9px] uppercase tracking-wider text-indigo-400 font-semibold">
                   Kode Satker:
                 </span>
-                {formatKodeSatker(asset?.kode_satker)}
+                {formatKodeSatker(asset?.kode_satker ?? issue.source_kode_satker)}
               </span>
             ) : null}
             <span className="text-slate-300">•</span>
-            <span>{asset?.asset_name ?? `Aset #${issue.asset_id}`}</span>
+            <span>
+              {asset?.asset_name ?? (issue.asset_id != null ? `Aset #${issue.asset_id}` : 'Lainnya (Non-Aset)')}
+            </span>
             <span className="text-slate-300">•</span>
-            <span className="capitalize">{issue.issue_type.replaceAll('_', ' ')}</span>
+            <span>{normalizeIssueTypeLabel(issue.issue_type)}</span>
             <span className="text-slate-300">•</span>
             <span>
-              Prioritas <strong className="text-foreground uppercase">{issue.priority}</strong>
+              Prioritas <strong className="text-foreground">{normalizePriorityLabel(issue.priority)}</strong>
             </span>
             <span className="text-slate-300">•</span>
             <span>Temuan: {formatDateIndo(issue.found_date)}</span>
@@ -83,8 +87,9 @@ export function IssueCardItem({
         <div className="flex shrink-0 flex-wrap justify-end gap-2">
           <button
             onClick={() => onOpenMap(issue)}
-            title="Lihat Lokasi Masalah di Peta"
-            className="grid h-9 w-9 place-items-center rounded-xl bg-slate-100/90 text-slate-700 border border-slate-200/60 transition hover:bg-[#165DFF] hover:text-white hover:border-[#165DFF] cursor-pointer"
+            disabled={issue.asset_id == null}
+            title={issue.asset_id != null ? 'Lihat Lokasi Masalah di Peta' : 'Permasalahan tidak terhubung ke lokasi aset'}
+            className="grid h-9 w-9 place-items-center rounded-xl bg-slate-100/90 text-slate-700 border border-slate-200/60 transition hover:bg-[#165DFF] hover:text-white hover:border-[#165DFF] disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-400 cursor-pointer"
           >
             <MapPinned className="h-4 w-4" />
           </button>
@@ -129,34 +134,61 @@ export function IssueCardItem({
         >
           {isProgressExpanded ? 'Sembunyikan tindak lanjut' : 'Tampilkan tindak lanjut'}
         </button>
-        {issue.source_data && (
-          <button
-            type="button"
-            onClick={() => onToggleSource(issue.id)}
-            className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-200 transition cursor-pointer"
-          >
-            {isSourceExpanded ? 'Sembunyikan detail Excel' : 'Lihat detail Excel'}
-          </button>
-        )}
+        <button
+          type="button"
+          onClick={() => onToggleSource(issue.id)}
+          className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-200 transition cursor-pointer"
+        >
+          {isSourceExpanded ? 'Sembunyikan detail BMN' : 'Lihat detail lengkap BMN'}
+        </button>
       </div>
 
-      {isSourceExpanded && issue.source_data && (
+      {isSourceExpanded && (
         <div className="mt-4 rounded-2xl border border-indigo-100 bg-indigo-50/40 p-4">
           <div className="mb-3 flex items-center justify-between gap-3">
             <h5 className="text-xs font-bold text-foreground uppercase tracking-wide">
-              Detail Sumber DIM BMN
+              Detail Lengkap Permasalahan BMN
             </h5>
-            <span className="text-[11px] font-medium text-secondary">
-              Baris Excel {issue.source_row_no ?? '-'}
-            </span>
+            {issue.source_row_no ? (
+              <span className="text-[11px] font-medium text-secondary">
+                Baris Excel {issue.source_row_no}
+              </span>
+            ) : null}
           </div>
-          <div className="grid gap-2 md:grid-cols-2">
-            {Object.entries(issue.source_data).map(([label, value]) => (
-              <div key={label} className="rounded-xl border border-indigo-100 bg-white p-3">
+          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            {[
+              ['Satker / Instansi', asset?.nama_satker ?? asset?.campus_name ?? issue.source_satker],
+              ['Jenis Satker', issue.jenis_satker],
+              ['Kode Satker', formatKodeSatker(asset?.kode_satker ?? issue.source_kode_satker)],
+              ['Jenis Barang', issue.jenis_barang ?? (asset ? (asset.asset_type === 'land' ? 'Tanah' : 'Bangunan') : null)],
+              ['Nama Barang', issue.nama_barang ?? asset?.nama_barang ?? asset?.asset_name],
+              ['NUP', issue.nup ?? (asset?.nup != null ? String(asset.nup) : null)],
+              ['Qty / Luas', issue.qty_luas != null ? `${issue.qty_luas}${issue.satuan ? ` ${issue.satuan}` : ''}` : null],
+              ['Lokasi', issue.lokasi ?? asset?.alamat ?? asset?.address],
+              ['Dokumen Kepemilikan', issue.dokumen_kepemilikan],
+              ['Kategori Kasus', issue.kategori_kasus],
+              ['Jenis Pengelolaan', issue.jenis_pengelolaan],
+              ['Kategori 1', issue.kategori_1],
+              ['Kategori 2', issue.kategori_2],
+              ['Unit Penanggung Jawab', issue.unit_penanggung_jawab],
+              ['PIC New (PIC Satker)', issue.pic_satker],
+              ['Periode', issue.periode],
+              ['PIC Tim Biro Keuangan & BMN', issue.pic_biro_bmn],
+              ['Timeline', issue.timeline],
+              ['Tindak Lanjut Sebelumnya', issue.tindak_lanjut_sebelumnya],
+              ['Tindak Lanjut Kemdiktisaintek', issue.tindak_lanjut_kemdiktisaintek],
+              ['Rencana Tindak Lanjut', issue.rencana_tindak_lanjut],
+              ['Aktivitas Rapat', issue.aktivitas_rapat],
+              ['Bobot Penyelesaian', `${issue.bobot_penyelesaian ?? getIssueStageInfo(issue.status).weight}%`],
+              ['Progres Penyelesaian', `${issue.progres_penyelesaian ?? getIssueStageInfo(issue.status).cumulativePct}%`],
+              ['Status', getIssueStageInfo(issue.status).shortLabel],
+              ['Indikator Penyelesaian', issue.indikator_penyelesaian],
+            ].map(([label, value]) => (
+              <div key={String(label)} className="rounded-xl border border-indigo-100 bg-white p-2.5">
                 <div className="text-[10px] font-bold uppercase tracking-wide text-slate-400">
                   {label}
                 </div>
-                <div className="mt-1 whitespace-pre-line break-words text-xs leading-relaxed text-slate-700">
+                <div className="mt-0.5 whitespace-pre-line break-words text-xs leading-relaxed text-slate-700">
                   {value || '-'}
                 </div>
               </div>
@@ -184,9 +216,10 @@ export function IssueCardItem({
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="space-y-1.5 min-w-0 flex-1">
-                      <p className="text-xs font-bold text-primary">
-                        {formatDateIndo(progress.progress_date)} • {progress.status.replaceAll('_', ' ')}
-                      </p>
+                      <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-primary">
+                        <span>{formatDateIndo(progress.progress_date)}</span>
+                        <StatusPill status={progress.status} />
+                      </div>
                       <p className="text-xs font-medium leading-relaxed text-foreground whitespace-pre-line">
                         {progress.progress_description}
                       </p>

@@ -2,6 +2,7 @@
 
 import { Eye, FileText, UploadCloud, X } from 'lucide-react';
 import type { FormEvent } from 'react';
+import { getIssueStageInfo, ISSUE_STAGE_OPTIONS } from '@/lib/issue-stages';
 import type { IssueProgress, ProgressDocumentItem } from '@/lib/types';
 
 type IssueProgressModalProps = {
@@ -115,16 +116,21 @@ export function IssueProgressModal({
             />
           </label>
           <label className="grid gap-1.5 text-xs font-medium text-foreground">
-            Status Progress
+            Tahap / Status Progress
             <select
-              value={progressDraft.status}
+              value={getIssueStageInfo(progressDraft.status).key}
               onChange={(event) => onUpdateDraft({ status: event.target.value })}
               className="rounded-2xl border border-border bg-white px-4 py-2.5 text-xs font-medium text-foreground outline-none focus:border-primary transition-all"
             >
-              <option value="dicatat">dicatat</option>
-              <option value="dalam_proses">dalam proses</option>
-              <option value="selesai">selesai</option>
+              {ISSUE_STAGE_OPTIONS.map((stg) => (
+                <option key={stg.key} value={stg.key}>
+                  {stg.displayLabel}
+                </option>
+              ))}
             </select>
+            <span className="text-[11px] font-medium text-secondary leading-snug">
+              {getIssueStageInfo(progressDraft.status).fullTitle} (Bobot {getIssueStageInfo(progressDraft.status).weight}% • Akumulatif {getIssueStageInfo(progressDraft.status).cumulativePct}%)
+            </span>
           </label>
         </div>
         <div className="rounded-2xl border border-border bg-white p-4">

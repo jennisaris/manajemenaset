@@ -1,10 +1,13 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import {
+  Activity,
+  BadgeCheck,
   Bell,
   Building2,
+  CheckCheck,
   CheckCircle2,
   CircleAlert,
   FileSpreadsheet,
@@ -12,6 +15,7 @@ import {
   Landmark,
   LogOut,
   Menu,
+  RefreshCw,
   UserCheck,
   X,
 } from 'lucide-react';
@@ -21,7 +25,7 @@ import {
   canViewAllUniversities,
   canViewExecutiveAnalytics,
 } from '@/lib/auth';
-import type { Asset, AssetIssue, BmnAssetItem, BmnDisposalProposal, DashboardSummary, UserProfile, UserRole, Utilization } from '@/lib/types';
+import type { ActivityLogItem, Asset, AssetIssue, BmnAssetItem, BmnDisposalProposal, DashboardSummary, UserProfile, UserRole, Utilization } from '@/lib/types';
 import { getIssueCategory } from '@/lib/issue-category';
 import { AssetList } from './asset-list';
 import { ChangePasswordPanel } from './change-password-panel';
@@ -30,6 +34,8 @@ import { BmnIssueInventoryDashboard, classifyIssueCategory, classifySatkerType }
 import { IssueManager } from './issue-manager';
 import { MapCard } from './map-card';
 import { UserRoleManager } from './user-role-manager';
+import { ActivityLogManager } from './activity-log-manager';
+import { SatkerManager } from './satker-manager';
 import { BmnManager } from './bmn/bmn-manager';
 import { PtnbhProposalDesign } from './ptnbh/ptnbh-proposal-design';
 import { matchesUniversityScope } from '@/lib/satker-utils';
@@ -141,9 +147,20 @@ export function Dashboard({
   const [activeHash, setActiveHash] = useState('');
   const [selectedAssetForDetail, setSelectedAssetForDetail] = useState<Asset | null>(null);
   const [pendingUsers, setPendingUsers] = useState<UserProfile[]>([]);
+  const [recentActivities, setRecentActivities] = useState<ActivityLogItem[]>([]);
   const [pendingDisposals, setPendingDisposals] = useState<BmnDisposalProposal[]>([]);
   const [allDisposals, setAllDisposals] = useState<BmnDisposalProposal[]>([]);
   const [isNotifOpen, setIsNotifOpen] = useState(false);
+  const [isNotifLoading, setIsNotifLoading] = useState(false);
+  const [lastReadNotifSig, setLastReadNotifSig] = useState<string>(() => {
+    if (typeof window === 'undefined') return '';
+    try {
+      return window.localStorage.getItem('smart_dikti_notif_read_sig') || '';
+    } catch {
+      return '';
+    }
+  });
+  const notifContainerRef = useRef<HTMLDivElement | null>(null);
   const [bmnItems, setBmnItems] = useState<{
     alat_angkutan: BmnAssetItem[];
     khusus_tik: BmnAssetItem[];
@@ -192,8 +209,19 @@ export function Dashboard({
   );
 
   const scopedIssues = useMemo(
-    () => currentIssues.filter((issue) => scopedAssetIds.has(issue.asset_id)),
-    [currentIssues, scopedAssetIds]
+    () =>
+      currentIssues.filter((issue) => {
+        if (issue.asset_id != null && scopedAssetIds.has(issue.asset_id)) return true;
+        if (!effectiveUniversity) return true;
+        const satkerName = (issue.source_satker || '').toLowerCase();
+        const satkerCode = (issue.source_kode_satker || '').toLowerCase();
+        const scopeNorm = effectiveUniversity.toLowerCase();
+        return Boolean(
+          (satkerName && (satkerName.includes(scopeNorm) || scopeNorm.includes(satkerName))) ||
+          (satkerCode && scopeNorm.includes(satkerCode))
+        );
+      }),
+    [currentIssues, scopedAssetIds, effectiveUniversity]
   );
 
   const displayedAssets = useMemo(
@@ -338,7 +366,7 @@ export function Dashboard({
     const totalNilaiPnbp = scopedUtilizations.reduce((sum, u) => sum + (Number((u as any).nilai_sewa) || 0), 0);
 
     const activeIssueCount = scopedIssues.filter((i) => typeof i.status === 'string' && i.status.toLowerCase() !== 'selesai').length;
-    const sengketaCount = scopedIssues.filter((i) => i.issue_type === 'sengketa' || (typeof i.issue_title === 'string' && i.issue_title.toLowerCase().includes('sengketa'))).length;
+    const sengketaCount = scopedIssues.filter((i) => (i.issue_type || '').toLowerCase().includes('sengketa') || (typeof i.issue_title === 'string' && i.issue_title.toLowerCase().includes('sengketa'))).length;
 
     const pendingDisposalCount = pendingDisposals.length;
     const approvedDisposalCount = pendingDisposals.filter((d) => d.status === 'disetujui').length;
@@ -361,32 +389,131 @@ export function Dashboard({
   const showExecutiveAnalytics = canViewExecutiveAnalytics(role);
   const canManageUserRole = canManageUsers(role);
 
-  useEffect(() => {
-    async function fetchNotifs() {
-      try {
-        if (canManageUserRole) {
-          const userRes = await fetch('/api/admin/users?status=pending');
-          if (userRes.ok) {
-            const userData = await userRes.json();
-            setPendingUsers(userData.users || []);
-          }
-        }
-        const dispRes = await fetch('/api/disposals');
-        if (dispRes.ok) {
-          const dispData = await dispRes.json();
-          const proposals = dispData.proposals || [];
-          setAllDisposals(proposals);
-          const pendingList = proposals.filter((item: BmnDisposalProposal) => item.status === 'menunggu_verifikasi');
-          setPendingDisposals(pendingList);
-        }
-      } catch (err) {
-        console.error('Gagal mengambil data notifikasi:', err);
+  const fetchNotifs = useCallback(async () => {
+    setIsNotifLoading(true);
+    try {
+      const tasks: Promise<void>[] = [];
+
+      if (canManageUserRole) {
+        tasks.push(
+          fetch('/api/admin/users?status=pending', { cache: 'no-store' })
+            .then(async (res) => {
+              if (!res.ok) return;
+              const userData = await res.json();
+              setPendingUsers(userData.users || []);
+            })
+            .catch(() => undefined)
+        );
+        tasks.push(
+          fetch('/api/admin/activity-logs?limit=5', { cache: 'no-store' })
+            .then(async (res) => {
+              if (!res.ok) return;
+              const logData = await res.json();
+              setRecentActivities(Array.isArray(logData.logs) ? logData.logs : []);
+            })
+            .catch(() => undefined)
+        );
       }
+
+      tasks.push(
+        fetch('/api/disposals', { cache: 'no-store' })
+          .then(async (res) => {
+            if (!res.ok) return;
+            const dispData = await res.json();
+            const proposals = dispData.proposals || [];
+            setAllDisposals(proposals);
+            const pendingList = proposals.filter((item: BmnDisposalProposal) => item.status === 'menunggu_verifikasi');
+            setPendingDisposals(pendingList);
+          })
+          .catch(() => undefined)
+      );
+
+      await Promise.all(tasks);
+    } catch (err) {
+      console.error('Gagal mengambil data notifikasi:', err);
+    } finally {
+      setIsNotifLoading(false);
     }
-    fetchNotifs();
   }, [canManageUserRole]);
 
-  const totalNotifCount = pendingUsers.length + pendingDisposals.length;
+  useEffect(() => {
+    fetchNotifs();
+    const interval = setInterval(fetchNotifs, 60_000);
+    return () => clearInterval(interval);
+  }, [fetchNotifs]);
+
+  useEffect(() => {
+    if (!isNotifOpen) return;
+    const handleClickOutside = (event: MouseEvent) => {
+      if (notifContainerRef.current && !notifContainerRef.current.contains(event.target as Node)) {
+        setIsNotifOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setIsNotifOpen(false);
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isNotifOpen]);
+
+  const pendingVerificationAssets = useMemo(
+    () =>
+      role === 'Superadmin'
+        ? displayedAssets.filter((asset) => asset.verification_status === 'menunggu_verifikasi')
+        : [],
+    [displayedAssets, role]
+  );
+
+  const activeIssuesList = useMemo(
+    () => scopedIssues.filter((issue) => (issue.status || '').toLowerCase() !== 'selesai'),
+    [scopedIssues]
+  );
+
+  const highPriorityActiveIssues = useMemo(
+    () =>
+      activeIssuesList.filter((issue) =>
+        ['tinggi', 'kritis', 'high', 'critical'].includes((issue.priority || '').toLowerCase())
+      ),
+    [activeIssuesList]
+  );
+
+  const totalNotifCount =
+    (canManageUserRole ? pendingUsers.length : 0) +
+    pendingVerificationAssets.length +
+    activeIssuesList.length;
+
+  const latestActivityId = recentActivities[0]?.id ?? 0;
+  const currentNotifSignature = `${pendingUsers.length}|${pendingVerificationAssets.length}|${activeIssuesList.length}|${latestActivityId}`;
+  const hasUnreadNotifs = totalNotifCount > 0 && lastReadNotifSig !== currentNotifSignature;
+
+  const handleMarkNotifsRead = () => {
+    setLastReadNotifSig(currentNotifSignature);
+    try {
+      window.localStorage.setItem('smart_dikti_notif_read_sig', currentNotifSignature);
+    } catch {
+      // Ignore storage quota errors
+    }
+  };
+
+  const handleToggleNotif = () => {
+    setIsNotifOpen((prev) => {
+      const next = !prev;
+      if (next) {
+        fetchNotifs();
+      }
+      return next;
+    });
+  };
+
+  const navigateFromNotif = (targetHash: string) => {
+    window.location.hash = targetHash;
+    window.dispatchEvent(new Event('hashchange'));
+    setIsNotifOpen(false);
+  };
 
   const handleRefreshAssets = async () => {
     try {
@@ -420,7 +547,8 @@ export function Dashboard({
   const getPageTitle = () => {
     switch (pageHash) {
       case '#dashboard':
-        return role === 'Pimpinan Dashboard' ? 'Analitik Eksekutif Pimpinan' : 'Dashboard';
+      case '#analytics':
+        return 'Dashboard';
       case '#asset-list':
       case '#asset-bangunan-tanah':
         return 'Data Aset - Bangunan / Tanah';
@@ -440,10 +568,12 @@ export function Dashboard({
         return 'Pemanfaatan PTNBH';
       case '#reports':
         return 'Laporan & Dokumen';
+      case '#satker':
+        return 'Master Satuan Kerja';
       case '#users':
         return 'Manajemen User & Role';
-      case '#analytics':
-        return 'Analitik Eksekutif';
+      case '#activity-logs':
+        return 'Log Aktivitas Pengguna';
       case '#change-password':
         return 'Ubah Password';
       default:
@@ -460,9 +590,10 @@ export function Dashboard({
         : nextAssets
     );
     setCurrentIssues((current) =>
-      current.filter((issue) =>
-        effectiveUniversity && !scopedIds.has(issue.asset_id) ? true : nextAssetIds.has(issue.asset_id)
-      )
+      current.filter((issue) => {
+        if (issue.asset_id == null) return true;
+        return effectiveUniversity && !scopedIds.has(issue.asset_id) ? true : nextAssetIds.has(issue.asset_id);
+      })
     );
   }
 
@@ -479,7 +610,10 @@ export function Dashboard({
     const scopedIds = new Set(scopedAssets.map((asset) => asset.id));
     setCurrentIssues((current) =>
       effectiveUniversity
-        ? [...current.filter((issue) => !scopedIds.has(issue.asset_id)), ...nextIssues]
+        ? [
+            ...current.filter((issue) => issue.asset_id != null && !scopedIds.has(issue.asset_id)),
+            ...nextIssues,
+          ]
         : nextIssues
     );
   }
@@ -500,10 +634,13 @@ export function Dashboard({
         </div>
 
         <div className="flex items-center gap-3">
-          <div className="relative">
+          <div ref={notifContainerRef} className="relative">
             <button
               type="button"
-              onClick={() => setIsNotifOpen(!isNotifOpen)}
+              onClick={handleToggleNotif}
+              aria-expanded={isNotifOpen}
+              aria-haspopup="dialog"
+              title="Notifikasi Sistem"
               className={`relative flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl ring-1 transition-all duration-300 ${isNotifOpen
                   ? 'ring-primary text-primary bg-sky-50'
                   : 'ring-border text-secondary hover:ring-primary hover:text-primary'
@@ -511,16 +648,16 @@ export function Dashboard({
               aria-label="Notifications"
             >
               <Bell className="h-6 w-6" />
-              {totalNotifCount > 0 && (
-                <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-600 px-1 text-xs font-black text-white shadow-md shadow-rose-500/30 animate-pulse">
-                  {totalNotifCount}
+              {hasUnreadNotifs && (
+                <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-600 px-1 text-[10px] font-black text-white shadow-md shadow-rose-500/30 animate-pulse">
+                  {totalNotifCount > 99 ? '99+' : totalNotifCount}
                 </span>
               )}
             </button>
 
             {/* Notification Dropdown Panel */}
             {isNotifOpen && (
-              <div className="absolute right-0 mt-3 w-80 sm:w-96 rounded-3xl border border-slate-200 bg-white p-4 shadow-2xl z-50 animate-in fade-in zoom-in-95 duration-150">
+              <div className="absolute right-0 mt-3 w-80 sm:w-[410px] rounded-3xl border border-slate-200 bg-white p-4 shadow-2xl z-50 animate-in fade-in zoom-in-95 duration-150">
                 <div className="flex items-center justify-between border-b border-slate-100 pb-3 mb-3">
                   <div className="flex items-center gap-2">
                     <div className="grid h-8 w-8 place-items-center rounded-xl bg-sky-100 text-sky-700">
@@ -528,20 +665,47 @@ export function Dashboard({
                     </div>
                     <div>
                       <h4 className="text-sm font-extrabold text-slate-900 leading-tight">Pemberitahuan Sistem</h4>
-                      <p className="text-[11px] text-slate-500 font-medium">{totalNotifCount} usulan & persetujuan butuh tindakan</p>
+                      <p className="text-[11px] text-slate-500 font-medium">
+                        {nf.format(totalNotifCount)} item memerlukan perhatian
+                      </p>
                     </div>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setIsNotifOpen(false)}
-                    className="grid h-7 w-7 place-items-center rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200 transition"
-                  >
-                    <X className="h-3.5 w-3.5" />
-                  </button>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        fetchNotifs();
+                        handleRefreshAssets();
+                      }}
+                      disabled={isNotifLoading}
+                      title="Segarkan Notifikasi"
+                      className="grid h-7 w-7 cursor-pointer place-items-center rounded-full bg-slate-100 text-slate-600 hover:bg-sky-100 hover:text-sky-700 transition disabled:opacity-50"
+                    >
+                      <RefreshCw className={`h-3.5 w-3.5 ${isNotifLoading ? 'animate-spin' : ''}`} />
+                    </button>
+                    {hasUnreadNotifs && (
+                      <button
+                        type="button"
+                        onClick={handleMarkNotifsRead}
+                        title="Tandai Sudah Dibaca"
+                        className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-bold text-emerald-700 hover:bg-emerald-100 transition"
+                      >
+                        <CheckCheck className="h-3 w-3" /> Dibaca
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setIsNotifOpen(false)}
+                      title="Tutup"
+                      className="grid h-7 w-7 cursor-pointer place-items-center rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200 transition"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
                 </div>
 
-                <div className="space-y-3 max-h-96 overflow-y-auto pr-1">
-                  {/* Notification 1: Pending Users */}
+                <div className="space-y-3 max-h-[420px] overflow-y-auto pr-1">
+                  {/* Notification 1: Pending Users (Superadmin) */}
                   {canManageUserRole && (
                     <div className="rounded-2xl border border-sky-100 bg-sky-50/60 p-3.5 space-y-2">
                       <div className="flex items-center justify-between">
@@ -549,24 +713,28 @@ export function Dashboard({
                           <UserCheck className="h-4 w-4 text-sky-600" /> Approval User Baru
                         </span>
                         <span className="rounded-full bg-sky-200/80 px-2 py-0.5 text-[10px] font-black text-sky-800">
-                          {pendingUsers.length} User
+                          {nf.format(pendingUsers.length)} User
                         </span>
                       </div>
                       {pendingUsers.length > 0 ? (
                         <>
                           <p className="text-xs text-slate-600 font-medium leading-snug">
-                            Ada {pendingUsers.length} pendaftaran user dari Satker yang menunggu persetujuan Admin.
+                            Ada {nf.format(pendingUsers.length)} pendaftaran user dari Satker yang menunggu persetujuan Admin.
                           </p>
-                          <a
-                            href="#users"
-                            onClick={() => {
-                              window.location.hash = '#users';
-                              setIsNotifOpen(false);
-                            }}
-                            className="inline-flex w-full items-center justify-center gap-1 rounded-xl bg-[#165DFF] px-3 py-1.5 text-xs font-bold text-white shadow-xs hover:bg-blue-600 transition"
+                          <div className="space-y-1">
+                            {pendingUsers.slice(0, 3).map((u) => (
+                              <div key={u.id} className="truncate rounded-lg border border-sky-200/60 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700">
+                                {u.full_name} ({u.email})
+                              </div>
+                            ))}
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => navigateFromNotif('#users')}
+                            className="inline-flex w-full cursor-pointer items-center justify-center gap-1 rounded-xl bg-[#165DFF] px-3 py-1.5 text-xs font-bold text-white shadow-xs hover:bg-blue-600 transition"
                           >
-                            Proses User di Menu Users →
-                          </a>
+                            Proses di Menu User &amp; Role →
+                          </button>
                         </>
                       ) : (
                         <p className="text-[11px] text-slate-500 font-medium">Tidak ada registrasi user baru yang menunggu.</p>
@@ -574,43 +742,128 @@ export function Dashboard({
                     </div>
                   )}
 
-                  {/* Notification 2: Pending Disposal Proposals */}
-                  <div className="rounded-2xl border border-amber-100 bg-amber-50/60 p-3.5 space-y-2">
+                  {/* Notification 2: Verifikasi Aset Menunggu (Superadmin) */}
+                  {role === 'Superadmin' && (
+                    <div className="rounded-2xl border border-amber-100 bg-amber-50/60 p-3.5 space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="flex items-center gap-1.5 text-xs font-bold text-amber-900">
+                          <BadgeCheck className="h-4 w-4 text-amber-600" /> Verifikasi Aset Menunggu
+                        </span>
+                        <span className="rounded-full bg-amber-200/80 px-2 py-0.5 text-[10px] font-black text-amber-800">
+                          {nf.format(pendingVerificationAssets.length)} Aset
+                        </span>
+                      </div>
+                      {pendingVerificationAssets.length > 0 ? (
+                        <>
+                          <p className="text-xs text-slate-600 font-medium leading-snug">
+                            Terdapat {nf.format(pendingVerificationAssets.length)} pengajuan aset Satker menunggu verifikasi Superadmin.
+                          </p>
+                          <div className="space-y-1">
+                            {pendingVerificationAssets.slice(0, 3).map((item) => (
+                              <div key={item.id} className="truncate rounded-lg border border-amber-200/60 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700">
+                                {item.asset_name} — {item.campus_name || item.nama_satker || '-'}
+                              </div>
+                            ))}
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => navigateFromNotif('#verification')}
+                            className="inline-flex w-full cursor-pointer items-center justify-center gap-1 rounded-xl bg-amber-600 px-3 py-1.5 text-xs font-bold text-white shadow-xs hover:bg-amber-700 transition"
+                          >
+                            Buka Pusat Verifikasi →
+                          </button>
+                        </>
+                      ) : (
+                        <p className="text-[11px] text-slate-500 font-medium">Semua data aset telah diverifikasi.</p>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Notification 3: Permasalahan Aset Aktif (Superadmin & Operator Kampus) */}
+                  <div className="rounded-2xl border border-rose-100 bg-rose-50/60 p-3.5 space-y-2">
                     <div className="flex items-center justify-between">
-                      <span className="flex items-center gap-1.5 text-xs font-bold text-amber-900">
-                        <FileSpreadsheet className="h-4 w-4 text-amber-600" /> Usulan Penghapusan Satker
+                      <span className="flex items-center gap-1.5 text-xs font-bold text-rose-900">
+                        <CircleAlert className="h-4 w-4 text-rose-600" /> Permasalahan Aset Aktif
                       </span>
-                      <span className="rounded-full bg-amber-200/80 px-2 py-0.5 text-[10px] font-black text-amber-800">
-                        {pendingDisposals.length} Usulan
+                      <span className="rounded-full bg-rose-200/80 px-2 py-0.5 text-[10px] font-black text-rose-800">
+                        {nf.format(activeIssuesList.length)} Kasus
                       </span>
                     </div>
-                    {pendingDisposals.length > 0 ? (
+                    {activeIssuesList.length > 0 ? (
                       <>
                         <p className="text-xs text-slate-600 font-medium leading-snug">
-                          Ada {pendingDisposals.length} usulan penghapusan BMN baru dari Satker yang perlu diproses.
+                          {nf.format(activeIssuesList.length)} permasalahan aset masih dalam proses
+                          {highPriorityActiveIssues.length > 0
+                            ? ` (${nf.format(highPriorityActiveIssues.length)} prioritas tinggi/kritis).`
+                            : '.'}
                         </p>
                         <div className="space-y-1">
-                          {pendingDisposals.slice(0, 3).map((disp) => (
-                            <div key={disp.id} className="text-[11px] text-slate-700 bg-white p-2 rounded-lg border border-amber-200/60 font-semibold truncate">
-                              📄 {disp.no_surat_permohonan} ({disp.nama_satker})
-                            </div>
-                          ))}
+                          {(highPriorityActiveIssues.length > 0 ? highPriorityActiveIssues : activeIssuesList)
+                            .slice(0, 3)
+                            .map((issue) => (
+                              <div key={issue.id} className="truncate rounded-lg border border-rose-200/60 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700">
+                                {issue.issue_title}
+                              </div>
+                            ))}
                         </div>
-                        <a
-                          href="#disposal"
-                          onClick={() => {
-                            window.location.hash = '#disposal';
-                            setIsNotifOpen(false);
-                          }}
-                          className="inline-flex w-full items-center justify-center gap-1 rounded-xl bg-amber-600 px-3 py-1.5 text-xs font-bold text-white shadow-xs hover:bg-amber-700 transition mt-1"
+                        <button
+                          type="button"
+                          onClick={() => navigateFromNotif('#issues')}
+                          className="inline-flex w-full cursor-pointer items-center justify-center gap-1 rounded-xl bg-rose-600 px-3 py-1.5 text-xs font-bold text-white shadow-xs hover:bg-rose-700 transition"
                         >
-                          Proses di Menu Penghapusan →
-                        </a>
+                          Lihat Daftar Permasalahan →
+                        </button>
                       </>
                     ) : (
-                      <p className="text-[11px] text-slate-500 font-medium">Belum ada usulan penghapusan BMN yang menunggu.</p>
+                      <p className="text-[11px] text-slate-500 font-medium">Tidak ada permasalahan aset aktif saat ini.</p>
                     )}
                   </div>
+
+                  {/* Notification 4: Aktivitas Terbaru Sistem (Superadmin) */}
+                  {canManageUserRole && (
+                    <div className="rounded-2xl border border-indigo-100 bg-indigo-50/60 p-3.5 space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="flex items-center gap-1.5 text-xs font-bold text-indigo-900">
+                          <Activity className="h-4 w-4 text-indigo-600" /> Aktivitas Terbaru Sistem
+                        </span>
+                        <span className="rounded-full bg-indigo-200/80 px-2 py-0.5 text-[10px] font-black text-indigo-800">
+                          {recentActivities.length} Log
+                        </span>
+                      </div>
+                      {recentActivities.length > 0 ? (
+                        <>
+                          <div className="space-y-1">
+                            {recentActivities.slice(0, 4).map((log) => (
+                              <div key={log.id} className="rounded-lg border border-indigo-200/60 bg-white px-2.5 py-1.5 text-[11px]">
+                                <div className="font-bold text-slate-800 truncate">{log.description}</div>
+                                <div className="mt-0.5 flex items-center justify-between text-[10px] text-slate-500">
+                                  <span className="truncate">{log.user_name || log.user_email || 'Sistem'}</span>
+                                  <span className="shrink-0 font-mono">
+                                    {new Intl.DateTimeFormat('id-ID', {
+                                      timeZone: 'Asia/Jakarta',
+                                      day: '2-digit',
+                                      month: 'short',
+                                      hour: '2-digit',
+                                      minute: '2-digit',
+                                    }).format(new Date(log.created_at))}
+                                  </span>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => navigateFromNotif('#activity-logs')}
+                            className="inline-flex w-full cursor-pointer items-center justify-center gap-1 rounded-xl bg-indigo-600 px-3 py-1.5 text-xs font-bold text-white shadow-xs hover:bg-indigo-700 transition"
+                          >
+                            Buka Log Aktivitas →
+                          </button>
+                        </>
+                      ) : (
+                        <p className="text-[11px] text-slate-500 font-medium">Belum ada log aktivitas terbaru.</p>
+                      )}
+                    </div>
+                  )}
                 </div>
               </div>
             )}
@@ -924,12 +1177,22 @@ export function Dashboard({
           />
         )}
 
+        {/* Satuan Kerja Manager (Khusus Superadmin) */}
+        {pageHash === '#satker' && canManageUserRole && (
+          <SatkerManager />
+        )}
+
         {/* User Role & Approval Manager */}
         {pageHash === '#users' && canManageUserRole && (
           <UserRoleManager
             currentRole={role}
             campusOptions={universityOptions}
           />
+        )}
+
+        {/* Activity Logs Manager (Khusus Superadmin) */}
+        {pageHash === '#activity-logs' && canManageUserRole && (
+          <ActivityLogManager />
         )}
 
         {/* Change Password Panel */}

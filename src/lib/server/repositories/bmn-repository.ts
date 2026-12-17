@@ -185,3 +185,28 @@ export async function deleteBmnAssetFromDb(
   );
   return (res.rowCount ?? 0) > 0;
 }
+
+export async function getBmnItemByIdFromDb(
+  category: BmnCategoryType,
+  id: number
+): Promise<BmnAssetItem | null> {
+  try {
+    const res = await query<BmnAssetItem>(
+      `select id, jenis_bmn, kode_satker, nama_satker, kode_barang, nup, nama_barang,
+              status_bmn, merk, tipe, kondisi, umur_aset, intra_extra, henti_guna, status_sbsn,
+              latitude, longitude, alamat_lokasi, created_at, updated_at
+       from bmn_items
+       where id = $1 and category = $2 and is_deleted = 0
+       limit 1`,
+      [id, category]
+    );
+    if (res.rows[0]) return res.rows[0];
+  } catch (err) {
+    logger.warn(`Gagal mengambil detail ${category} #${id} dari PostgreSQL bmn_items`, 'bmn', {
+      error: err instanceof Error ? err.message : String(err),
+    });
+  }
+
+  const fallback = getBmnFromJson(category).find((item) => Number(item.id) === id);
+  return fallback ?? null;
+}

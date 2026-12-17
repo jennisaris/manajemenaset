@@ -3,6 +3,7 @@ import path from 'node:path';
 import { NextResponse } from 'next/server';
 import { registerUser } from '@/lib/server/services/user-service';
 import { checkRateLimit } from '@/lib/server/rate-limiter';
+import { recordActivityLog } from '@/lib/server/local-repository';
 
 function safePart(value: string) {
   return value.trim().toLowerCase().replace(/[^a-z0-9._-]+/g, '-').replace(/-+/g, '-').replace(/^[-.]+|[-.]+$/g, '') || 'file';
@@ -103,6 +104,27 @@ export async function POST(request: Request) {
       assignment_letter_name,
       assignment_letter_path,
       assignment_letter_url,
+    });
+
+    await recordActivityLog({
+      actor: {
+        id: user.id,
+        email: user.email,
+        full_name: user.full_name,
+        role: user.role_name ?? 'Operator Kampus',
+        kode_satker: kode_satker || null,
+      },
+      action: 'REGISTER',
+      module: 'AUTH',
+      entityId: user.id,
+      description: `Pendaftaran akun baru oleh ${full_name} (${email}) - ${satuan_kerja}`,
+      metadata: {
+        nip,
+        satuan_kerja,
+        kode_satker: kode_satker || null,
+        has_assignment_letter: Boolean(assignment_letter_path),
+      },
+      request,
     });
 
     return NextResponse.json({

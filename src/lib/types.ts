@@ -218,7 +218,7 @@ export type Utilization = {
 
 export type AssetIssue = {
   id: number;
-  asset_id: number;
+  asset_id: number | null;
   issue_title: string;
   issue_type: string;
   priority: string;
@@ -251,6 +251,10 @@ export type AssetIssue = {
   pic_biro_bmn?: string | null;
   aktivitas_rapat?: string | null;
   periode?: string | null;
+  timeline?: string | null;
+  bobot_penyelesaian?: number | null;
+  progres_penyelesaian?: number | null;
+  indikator_penyelesaian?: string | null;
 };
 
 export type ProgressDocumentItem = {
@@ -301,4 +305,68 @@ export type BmnDisposalProposal = {
   catatan?: string | null;
   created_at?: string | null;
   updated_at?: string | null;
+};
+
+export type ActivityLogModule =
+  | 'AUTH'
+  | 'DATA_ASET'
+  | 'LAMPIRAN'
+  | 'KIB'
+  | 'BMN'
+  | 'PERMASALAHAN'
+  | 'PROGRES_MASALAH'
+  | 'USER_MANAGEMENT'
+  | 'SATKER';
+
+export type ActivityLogAction =
+  | 'LOGIN'
+  | 'LOGIN_FAILED'
+  | 'LOGOUT'
+  | 'REGISTER'
+  | 'CHANGE_PASSWORD'
+  | 'CREATE'
+  | 'UPDATE'
+  | 'DELETE'
+  | 'BULK_UPLOAD'
+  | 'UPLOAD'
+  | 'RENAME'
+  | 'PRINT_KIB'
+  | 'APPROVE'
+  | 'REJECT';
+
+export type ActivityLogItem = {
+  id: number;
+  user_id: string | null;
+  user_email: string | null;
+  user_name: string | null;
+  user_role: string | null;
+  kode_satker: string | null;
+  action: ActivityLogAction | string;
+  module: ActivityLogModule | string;
+  entity_id: string | null;
+  description: string;
+  metadata: Record<string, unknown> | null;
+  ip_address: string | null;
+  user_agent: string | null;
+  created_at: string;
+};
+
+export type ActivityLogSummary = {
+  totalAll: number;
+  totalToday: number;
+  activeUsersToday: number;
+  totalMutations: number;
+};
+
+export type ActivityLogUserOption = {
+  email: string;
+  name: string | null;
+  role: string | null;
+};
+
+export type ActivityLogResponse = {
+  logs: ActivityLogItem[];
+  total: number;
+  summary: ActivityLogSummary;
+  users: ActivityLogUserOption[];
 };

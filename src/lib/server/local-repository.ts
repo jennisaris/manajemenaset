@@ -9,6 +9,11 @@ export {
   upsertAssetToDb,
   bulkUpsertAssetsToDb,
   deleteAssetFromDb,
+  renameAssetAttachmentInDb,
+  deleteAssetAttachmentInDb,
+  getAssetKibDetailFromDb,
+  getPrinterProfileFromDb,
+  type AssetKibRecord,
 } from '@/lib/server/repositories/asset-repository';
 
 export {
@@ -43,10 +48,15 @@ export {
 
 export {
   getSatkerListFromDb,
+  createSatkerInDb,
+  updateSatkerInDb,
+  deleteSatkerFromDb,
+  invalidateSatkerCache,
 } from '@/lib/server/repositories/satker-repository';
 
 export {
   getBmnAssetsFromDb,
+  getBmnItemByIdFromDb,
   upsertBmnAssetToDb,
   deleteBmnAssetFromDb,
 } from '@/lib/server/repositories/bmn-repository';
@@ -58,6 +68,15 @@ export {
   deleteDisposalFromDb,
   parseLampiranRecap,
 } from '@/lib/server/repositories/disposal-repository';
+
+export {
+  ensureActivityLogsTable,
+  extractRequestMeta,
+  recordActivityLog,
+  getActivityLogsFromDb,
+  type RecordActivityLogInput,
+  type ActivityLogQueryOptions,
+} from '@/lib/server/repositories/activity-log-repository';
 
 
 

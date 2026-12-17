@@ -1,7 +1,8 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import dynamic from 'next/dynamic';
-import { BadgeCheck, Eye, FileText, ImageIcon, MapPin, Maximize2, RotateCcw, X } from 'lucide-react';
-import { createAssetDocumentPreviewUrl } from '@/lib/storage';
+import { BadgeCheck, Check, Download, Eye, FileText, ImageIcon, MapPin, Maximize2, Pencil, Printer, RotateCcw, Trash2, X } from 'lucide-react';
+import { createAssetDocumentPreviewUrl, createAssetPhotoPreviewUrl, createDownloadUrl } from '@/lib/storage';
+import { handleAssetImageError } from '@/lib/default-image';
 import type { Asset, VerificationStatus } from '@/lib/types';
 import { getAssetDisplayName } from '@/lib/satker-utils';
 import { normalizeStatus } from './asset-status-badge';
@@ -25,6 +26,7 @@ export type DocumentPreview = {
 type AssetDetailModalProps = {
   viewingAsset: Asset;
   canApprove: boolean;
+  canManage?: boolean;
   previewPhoto: DocumentPreview | null;
   previewDocument: DocumentPreview | null;
   onClose: () => void;
@@ -34,11 +36,15 @@ type AssetDetailModalProps = {
   onCloseDocumentPreview: () => void;
   onUpdateVerificationStatus: (asset: Asset, status: VerificationStatus) => void;
   onOpenLargeMap?: (asset: Asset) => void;
+  onRenamePhoto?: (filePath: string, newName: string) => Promise<void>;
+  onRenameDocument?: (filePath: string, newName: string) => Promise<void>;
+  onDeletePhoto?: (filePath: string) => Promise<void>;
 };
 
 export function AssetDetailModal({
   viewingAsset,
   canApprove,
+  canManage = false,
   previewPhoto,
   previewDocument,
   onClose,
@@ -48,21 +54,118 @@ export function AssetDetailModal({
   onCloseDocumentPreview,
   onUpdateVerificationStatus,
   onOpenLargeMap,
+  onRenamePhoto,
+  onRenameDocument,
+  onDeletePhoto,
 }: AssetDetailModalProps) {
-  const slideshowItems: SlideshowItem[] = useMemo(() => {
-    if (viewingAsset.photo_names && viewingAsset.photo_names.length > 0) {
-      return viewingAsset.photo_names
-        .map((name, index) => ({
-          name,
-          url: viewingAsset.photo_urls?.[index] ?? (index === 0 ? viewingAsset.primary_photo_url : null) ?? '',
-        }))
-        .filter((item) => Boolean(item.url));
+  const [editingAttachment, setEditingAttachment] = useState<{
+    kind: 'photo' | 'document';
+    index: number;
+    filePath: string;
+    value: string;
+  } | null>(null);
+  const [isRenamingAttachment, setIsRenamingAttachment] = useState(false);
+  const [deletingPhotoPath, setDeletingPhotoPath] = useState<string | null>(null);
+  const [renameError, setRenameError] = useState('');
+  const [kibState, setKibState] = useState<{ assetId: number; url: string | null } | null>(null);
+  const [isManualLoadingKib, setIsManualLoadingKib] = useState(false);
+
+  const kibUrl = kibState?.assetId === viewingAsset.id ? kibState.url : null;
+  const isLoadingKibUrl = isManualLoadingKib || kibState?.assetId !== viewingAsset.id;
+
+  useEffect(() => {
+    let active = true;
+
+    fetch(`/api/assets/kib-link?id=${viewingAsset.id}`, { credentials: 'same-origin' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { url?: string } | null) => {
+        if (!active) return;
+        setKibState({ assetId: viewingAsset.id, url: data?.url ?? null });
+      })
+      .catch(() => {
+        if (active) setKibState({ assetId: viewingAsset.id, url: null });
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [viewingAsset.id]);
+
+  const photoItems = useMemo(() => {
+    const names = viewingAsset.photo_names ?? [];
+    const urls = viewingAsset.photo_urls ?? [];
+    const paths = viewingAsset.photo_paths ?? [];
+    const count = Math.max(names.length, urls.length, paths.length);
+    if (count > 0) {
+      return Array.from({ length: count }, (_, index) => {
+        const rawPath = paths[index] ?? (index === 0 ? viewingAsset.primary_photo_path : null) ?? null;
+        const resolvedUrl =
+          urls[index] ??
+          (rawPath ? createAssetPhotoPreviewUrl(rawPath) : null) ??
+          (index === 0 ? viewingAsset.primary_photo_url : null) ??
+          '';
+        const resolvedName = names[index] || rawPath?.split('/').pop() || `Foto Aset ${index + 1}`;
+        return {
+          name: resolvedName,
+          url: resolvedUrl,
+          path: rawPath || resolvedUrl || null,
+        };
+      }).filter((item) => Boolean(item.url));
     }
     if (viewingAsset.primary_photo_url) {
-      return [{ name: getAssetDisplayName(viewingAsset), url: viewingAsset.primary_photo_url }];
+      return [{
+        name: getAssetDisplayName(viewingAsset),
+        url: viewingAsset.primary_photo_url,
+        path: viewingAsset.primary_photo_path ?? viewingAsset.primary_photo_url,
+      }];
     }
     return [];
   }, [viewingAsset]);
+
+  const slideshowItems: SlideshowItem[] = useMemo(
+    () => photoItems.map((item) => ({ name: item.name, url: item.url })),
+    [photoItems]
+  );
+
+  async function submitRename() {
+    if (!editingAttachment) return;
+    const trimmed = editingAttachment.value.trim();
+    if (!trimmed) {
+      setRenameError('Nama tidak boleh kosong.');
+      return;
+    }
+    setRenameError('');
+    setIsRenamingAttachment(true);
+    try {
+      if (editingAttachment.kind === 'photo' && onRenamePhoto) {
+        await onRenamePhoto(editingAttachment.filePath, trimmed);
+      } else if (editingAttachment.kind === 'document' && onRenameDocument) {
+        await onRenameDocument(editingAttachment.filePath, trimmed);
+      }
+      setEditingAttachment(null);
+    } catch (error) {
+      setRenameError(error instanceof Error ? error.message : 'Gagal mengubah nama berkas.');
+    } finally {
+      setIsRenamingAttachment(false);
+    }
+  }
+
+  async function handleConfirmDeletePhoto(filePath: string, photoName: string) {
+    if (!onDeletePhoto) return;
+    if (!window.confirm(`Hapus foto "${photoName}" dari aset ini?`)) return;
+    setRenameError('');
+    setDeletingPhotoPath(filePath);
+    try {
+      await onDeletePhoto(filePath);
+      if (editingAttachment?.kind === 'photo' && editingAttachment.filePath === filePath) {
+        setEditingAttachment(null);
+      }
+    } catch (error) {
+      setRenameError(error instanceof Error ? error.message : 'Gagal menghapus foto.');
+    } finally {
+      setDeletingPhotoPath(null);
+    }
+  }
 
   const activePhotoIndex = useMemo(() => {
     if (!previewPhoto) return 0;
@@ -164,26 +267,123 @@ export function AssetDetailModal({
       </div>
 
       {/* Attachments Section */}
+      {renameError && (
+        <div className="mt-4 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-bold text-rose-700">
+          {renameError}
+        </div>
+      )}
       <div className="mt-6 grid gap-5 lg:grid-cols-2">
         <div className="rounded-[20px] border border-[#F3F4F3] bg-[#F9FAFB] p-5">
           <h5 className="flex items-center gap-2 font-bold text-[#080C1A] text-sm">
-            <ImageIcon className="h-4 w-4 text-[#165DFF]" /> Foto Dokumentasi Aset ({slideshowItems.length})
+            <ImageIcon className="h-4 w-4 text-[#165DFF]" /> Foto Dokumentasi Aset ({photoItems.length})
           </h5>
-          {slideshowItems.length > 0 ? (
+          {photoItems.length > 0 ? (
             <div className="mt-3 space-y-2">
-              {slideshowItems.map((item, index) => (
-                <button
-                  key={`${item.name}-${index}`}
-                  type="button"
-                  onClick={() => onOpenPhotoPreview(item.name, item.url, null)}
-                  className="flex w-full items-center justify-between gap-3 rounded-xl border border-[#E5E7EB] bg-white px-3.5 py-2.5 text-left text-xs font-semibold text-[#080C1A] transition hover:border-[#165DFF]"
-                >
-                  <span className="truncate">{item.name}</span>
-                  <span className="inline-flex items-center gap-1 text-[#165DFF] font-bold shrink-0">
-                    <Eye className="h-3.5 w-3.5" /> Slideshow Foto
-                  </span>
-                </button>
-              ))}
+              {photoItems.map((item, index) => {
+                const isEditing = editingAttachment?.kind === 'photo' && editingAttachment.index === index;
+                return (
+                  <div
+                    key={`${item.path ?? item.name}-${index}`}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E5E7EB] bg-white px-3.5 py-2.5 text-xs font-semibold text-[#080C1A] transition hover:border-[#165DFF]"
+                  >
+                    {isEditing ? (
+                      <div className="flex min-w-0 flex-1 items-center gap-1.5">
+                        <input
+                          type="text"
+                          value={editingAttachment.value}
+                          disabled={isRenamingAttachment}
+                          onChange={(e) => setEditingAttachment({ ...editingAttachment, value: e.target.value })}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              e.preventDefault();
+                              void submitRename();
+                            } else if (e.key === 'Escape') {
+                              setEditingAttachment(null);
+                              setRenameError('');
+                            }
+                          }}
+                          autoFocus
+                          className="min-w-0 flex-1 rounded-lg border border-[#165DFF] bg-white px-2.5 py-1 text-xs font-semibold text-[#080C1A] outline-none"
+                        />
+                        <button
+                          type="button"
+                          disabled={isRenamingAttachment}
+                          onClick={() => void submitRename()}
+                          className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-emerald-700 disabled:opacity-50 cursor-pointer"
+                          title="Simpan Nama"
+                        >
+                          <Check className="h-3.5 w-3.5" /> Simpan
+                        </button>
+                        <button
+                          type="button"
+                          disabled={isRenamingAttachment}
+                          onClick={() => {
+                            setEditingAttachment(null);
+                            setRenameError('');
+                          }}
+                          className="grid h-7 w-7 shrink-0 place-items-center rounded-lg border border-[#E5E7EB] bg-[#F9FAFB] text-[#6A7686] hover:bg-[#F3F4F3] cursor-pointer"
+                          title="Batal"
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    ) : (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => onOpenPhotoPreview(item.name, item.url, item.path)}
+                          className="min-w-0 flex-1 truncate text-left hover:text-[#165DFF] cursor-pointer"
+                          title={item.name}
+                        >
+                          {item.name}
+                        </button>
+                        <div className="flex shrink-0 items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => onOpenPhotoPreview(item.name, item.url, item.path)}
+                            className="inline-flex items-center gap-1 rounded-lg bg-[#165DFF]/10 px-2.5 py-1 text-[11px] font-bold text-[#165DFF] hover:bg-[#165DFF] hover:text-white transition cursor-pointer"
+                            title="Lihat Slideshow Foto"
+                          >
+                            <Eye className="h-3.5 w-3.5" /> Lihat
+                          </button>
+                          {canManage && onRenamePhoto && item.path && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setRenameError('');
+                                setEditingAttachment({ kind: 'photo', index, filePath: item.path!, value: item.name });
+                              }}
+                              className="inline-flex items-center gap-1 rounded-lg border border-[#E5E7EB] bg-[#F9FAFB] px-2 py-1 text-[11px] font-bold text-[#6A7686] hover:border-[#165DFF] hover:text-[#165DFF] transition cursor-pointer"
+                              title="Ubah Nama Foto"
+                            >
+                              <Pencil className="h-3.5 w-3.5" /> Rename
+                            </button>
+                          )}
+                          <a
+                            href={createDownloadUrl(item.url, item.name)}
+                            download={item.name}
+                            className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-700 hover:bg-emerald-600 hover:text-white transition"
+                            title="Unduh Foto"
+                          >
+                            <Download className="h-3.5 w-3.5" /> Unduh
+                          </a>
+                          {canManage && onDeletePhoto && item.path && (
+                            <button
+                              type="button"
+                              disabled={deletingPhotoPath === item.path}
+                              onClick={() => void handleConfirmDeletePhoto(item.path!, item.name)}
+                              className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2 py-1 text-[11px] font-bold text-rose-600 hover:bg-rose-600 hover:text-white transition cursor-pointer disabled:opacity-50"
+                              title="Hapus Foto"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" /> Hapus
+                            </button>
+                          )}
+                        </div>
+                      </>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           ) : (
             <p className="mt-3 text-xs font-medium text-[#6A7686]">Belum ada foto aset yang diupload.</p>
@@ -192,27 +392,109 @@ export function AssetDetailModal({
 
         <div className="rounded-[20px] border border-[#F3F4F3] bg-[#F9FAFB] p-5">
           <h5 className="flex items-center gap-2 font-bold text-[#080C1A] text-sm">
-            <FileText className="h-4 w-4 text-[#165DFF]" /> Dokumen Pendukung & Legalitas
+            <FileText className="h-4 w-4 text-[#165DFF]" /> Dokumen Pendukung & Legalitas ({viewingAsset.document_names?.length ?? 0})
           </h5>
           {(viewingAsset.document_names?.length ?? 0) > 0 ? (
             <div className="mt-3 space-y-2">
               {viewingAsset.document_names?.map((name, index) => {
-                const url = viewingAsset.document_urls?.[index] || (viewingAsset.document_paths?.[index] ? createAssetDocumentPreviewUrl(viewingAsset.document_paths[index]) : null);
+                const docPath = viewingAsset.document_paths?.[index] ?? null;
+                const url = viewingAsset.document_urls?.[index] || (docPath ? createAssetDocumentPreviewUrl(docPath) : null);
+                const isEditing = editingAttachment?.kind === 'document' && editingAttachment.index === index;
                 return (
-                  <div key={`${name}-${index}`} className="flex items-center justify-between gap-3 rounded-xl border border-[#E5E7EB] bg-white px-3.5 py-2.5 text-xs font-semibold text-[#080C1A]">
-                    <button
-                      type="button"
-                      onClick={() => onOpenDocumentPreview(name, url, viewingAsset.document_paths?.[index])}
-                      className="min-w-0 flex-1 truncate text-left hover:text-[#165DFF]"
-                    >
-                      {name}
-                    </button>
-                    {url ? (
-                      <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex shrink-0 items-center gap-1 text-[#165DFF] font-bold">
-                        <Eye className="h-3.5 w-3.5" /> Buka
-                      </a>
+                  <div
+                    key={`${docPath ?? name}-${index}`}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E5E7EB] bg-white px-3.5 py-2.5 text-xs font-semibold text-[#080C1A] transition hover:border-[#165DFF]"
+                  >
+                    {isEditing ? (
+                      <div className="flex min-w-0 flex-1 items-center gap-1.5">
+                        <input
+                          type="text"
+                          value={editingAttachment.value}
+                          disabled={isRenamingAttachment}
+                          onChange={(e) => setEditingAttachment({ ...editingAttachment, value: e.target.value })}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              e.preventDefault();
+                              void submitRename();
+                            } else if (e.key === 'Escape') {
+                              setEditingAttachment(null);
+                              setRenameError('');
+                            }
+                          }}
+                          autoFocus
+                          className="min-w-0 flex-1 rounded-lg border border-[#165DFF] bg-white px-2.5 py-1 text-xs font-semibold text-[#080C1A] outline-none"
+                        />
+                        <button
+                          type="button"
+                          disabled={isRenamingAttachment}
+                          onClick={() => void submitRename()}
+                          className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-emerald-700 disabled:opacity-50 cursor-pointer"
+                          title="Simpan Nama"
+                        >
+                          <Check className="h-3.5 w-3.5" /> Simpan
+                        </button>
+                        <button
+                          type="button"
+                          disabled={isRenamingAttachment}
+                          onClick={() => {
+                            setEditingAttachment(null);
+                            setRenameError('');
+                          }}
+                          className="grid h-7 w-7 shrink-0 place-items-center rounded-lg border border-[#E5E7EB] bg-[#F9FAFB] text-[#6A7686] hover:bg-[#F3F4F3] cursor-pointer"
+                          title="Batal"
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
                     ) : (
-                      <span className="shrink-0 text-[#6A7686]">File lokal</span>
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => onOpenDocumentPreview(name, url, docPath)}
+                          className="min-w-0 flex-1 truncate text-left hover:text-[#165DFF] cursor-pointer"
+                          title={name}
+                        >
+                          {name}
+                        </button>
+                        <div className="flex shrink-0 items-center gap-1.5">
+                          {url ? (
+                            <>
+                              <a
+                                href={url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 rounded-lg bg-[#165DFF]/10 px-2.5 py-1 text-[11px] font-bold text-[#165DFF] hover:bg-[#165DFF] hover:text-white transition"
+                                title="Buka Dokumen di Tab Baru"
+                              >
+                                <Eye className="h-3.5 w-3.5" /> Buka
+                              </a>
+                              {canManage && onRenameDocument && (docPath || url) && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setRenameError('');
+                                    setEditingAttachment({ kind: 'document', index, filePath: docPath || url, value: name });
+                                  }}
+                                  className="inline-flex items-center gap-1 rounded-lg border border-[#E5E7EB] bg-[#F9FAFB] px-2 py-1 text-[11px] font-bold text-[#6A7686] hover:border-[#165DFF] hover:text-[#165DFF] transition cursor-pointer"
+                                  title="Ubah Nama Dokumen"
+                                >
+                                  <Pencil className="h-3.5 w-3.5" /> Rename
+                                </button>
+                              )}
+                              <a
+                                href={createDownloadUrl(url, name)}
+                                download={name}
+                                className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-700 hover:bg-emerald-600 hover:text-white transition"
+                                title="Unduh Dokumen"
+                              >
+                                <Download className="h-3.5 w-3.5" /> Unduh
+                              </a>
+                            </>
+                          ) : (
+                            <span className="shrink-0 text-[#6A7686]">File lokal</span>
+                          )}
+                        </div>
+                      </>
                     )}
                   </div>
                 );
@@ -250,13 +532,25 @@ export function AssetDetailModal({
             </button>
           </div>
           <div className="mb-3 flex flex-wrap gap-2">
-            <a href={previewDocument.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded-[50px] bg-[#165DFF]/10 px-4 py-2 text-xs font-semibold text-[#165DFF]">
-              <Eye className="h-4 w-4" /> Buka/Unduh Dokumen di Tab Baru
+            <a
+              href={previewDocument.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-[50px] bg-[#165DFF]/10 px-4 py-2 text-xs font-semibold text-[#165DFF] hover:bg-[#165DFF] hover:text-white transition"
+            >
+              <Eye className="h-4 w-4" /> Buka di Tab Baru
+            </a>
+            <a
+              href={createDownloadUrl(previewDocument.url, previewDocument.name)}
+              download={previewDocument.name}
+              className="inline-flex items-center gap-1.5 rounded-[50px] bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700 transition"
+            >
+              <Download className="h-4 w-4" /> Unduh Dokumen
             </a>
           </div>
           {previewDocument.mimeType?.startsWith('image/') ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={previewDocument.url} alt={previewDocument.name} className="max-h-[500px] w-full rounded-2xl border border-[#F3F4F3] object-contain bg-[#F9FAFB]" />
+            <img key={previewDocument.url} src={previewDocument.url} alt={previewDocument.name} onError={handleAssetImageError} className="max-h-[500px] w-full rounded-2xl border border-[#F3F4F3] object-contain bg-[#F9FAFB]" />
           ) : previewDocument.mimeType === 'application/pdf' ? (
             <iframe title={`Preview ${previewDocument.name}`} src={previewDocument.url} className="h-[500px] w-full rounded-2xl border border-[#F3F4F3] bg-[#F9FAFB]" />
           ) : (
@@ -266,6 +560,42 @@ export function AssetDetailModal({
           )}
         </div>
       )}
+      {/* Bottom Right Action Bar: Cetak KIB */}
+      <div className="mt-6 flex items-center justify-end border-t border-[#F3F4F3] pt-4">
+        {kibUrl ? (
+          <a
+            href={kibUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-2 rounded-[50px] bg-[#165DFF] px-5 py-2.5 text-xs font-bold text-white shadow-md shadow-[#165DFF]/20 hover:bg-blue-700 transition cursor-pointer"
+            title="Buka halaman cetak Kartu Identitas Barang (KIB) A4 dengan URL terenkripsi"
+          >
+            <Printer className="h-4 w-4" /> Cetak KIB
+          </a>
+        ) : (
+          <button
+            type="button"
+            disabled={isLoadingKibUrl}
+            onClick={async () => {
+              setIsManualLoadingKib(true);
+              try {
+                const res = await fetch(`/api/assets/kib-link?id=${viewingAsset.id}`, { credentials: 'same-origin' });
+                const data = (await res.json().catch(() => null)) as { url?: string } | null;
+                if (res.ok && data?.url) {
+                  setKibState({ assetId: viewingAsset.id, url: data.url });
+                  window.open(data.url, '_blank', 'noopener,noreferrer');
+                }
+              } finally {
+                setIsManualLoadingKib(false);
+              }
+            }}
+            className="inline-flex items-center gap-2 rounded-[50px] bg-[#165DFF] px-5 py-2.5 text-xs font-bold text-white shadow-md shadow-[#165DFF]/20 hover:bg-blue-700 transition cursor-pointer disabled:opacity-60"
+            title="Menyiapkan tautan cetak KIB terenkripsi"
+          >
+            <Printer className="h-4 w-4" /> {isLoadingKibUrl ? 'Menyiapkan KIB...' : 'Cetak KIB'}
+          </button>
+        )}
+      </div>
     </div>
   );
 }

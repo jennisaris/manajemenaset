@@ -4,6 +4,7 @@ import { NextResponse } from 'next/server';
 import { getSessionUser } from '@/lib/server/session';
 import { validateUploadFile } from '@/lib/server/validation';
 import { requireCsrf } from '@/lib/server/csrf-guard';
+import { recordActivityLog } from '@/lib/server/local-repository';
 
 function safePart(value: string) {
   return value.trim().toLowerCase().replace(/[^a-z0-9._-]+/g, '-').replace(/-+/g, '-').replace(/^[-.]+|[-.]+$/g, '') || 'file';
@@ -55,6 +56,22 @@ export async function POST(request: Request) {
 
   await mkdir(path.dirname(fullPath), { recursive: true });
   await writeFile(fullPath, buffer);
+
+  await recordActivityLog({
+    actor: user,
+    action: 'UPLOAD',
+    module: 'LAMPIRAN',
+    entityId: relativePath,
+    description: `Mengunggah berkas "${file.name}" ke folder ${folder}`,
+    metadata: {
+      original_name: file.name,
+      folder,
+      size_bytes: file.size,
+      extension,
+      path: relativePath,
+    },
+    request,
+  });
 
   return NextResponse.json({ path: relativePath, publicUrl: `/uploads/${relativePath}` });
 }

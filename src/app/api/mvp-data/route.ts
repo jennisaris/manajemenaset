@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getMvpDataFromDb } from '@/lib/server/local-repository';
 import { getSessionUser } from '@/lib/server/session';
-import { matchesUniversityScope } from '@/lib/satker-utils';
+import { extract6DigitKodeSatker, matchesUniversityScope } from '@/lib/satker-utils';
 import type { Asset, AssetIssue, DashboardSummary, Utilization } from '@/lib/types';
 
 type MvpData = { assets: Asset[]; summary: DashboardSummary; utilizations: Utilization[]; issues: AssetIssue[]; pagination?: { assets: { limit: number; offset: number; total: number; returned: number; hasMore: boolean } } };
@@ -33,7 +33,14 @@ function scopeDataForOperator(
   const finalAssets = assets;
   const assetIds = new Set(finalAssets.map((asset) => asset.id));
   const utilizations = data.utilizations.filter((item) => assetIds.has(item.asset_id));
-  const issues = data.issues.filter((issue) => assetIds.has(issue.asset_id));
+  const issues = data.issues.filter((issue) => {
+    if (issue.asset_id != null && assetIds.has(issue.asset_id)) return true;
+    const issueCode = extract6DigitKodeSatker(issue.source_kode_satker);
+    const opCode = extract6DigitKodeSatker(kodeSatker);
+    if (opCode && issueCode && opCode === issueCode) return true;
+    if (universityName && issue.source_satker && issue.source_satker.toLowerCase() === universityName.toLowerCase()) return true;
+    return false;
+  });
   return {
     assets: finalAssets,
     utilizations,

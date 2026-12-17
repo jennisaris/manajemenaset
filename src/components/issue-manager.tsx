@@ -30,16 +30,42 @@ type IssueManagerProps = {
   onIssuesChange: (issues: AssetIssue[]) => void;
 };
 
-function emptyIssue(nextId: number, assetId: number): AssetIssue {
+function emptyIssue(nextId: number): AssetIssue {
   return {
     id: nextId,
-    asset_id: assetId,
+    asset_id: null,
     issue_title: '',
-    issue_type: 'lainnya',
-    priority: 'sedang',
+    issue_type: 'Administrasi',
+    priority: 'Sedang',
     status: 'tahap_siman',
     found_date: new Date().toISOString().slice(0, 10),
     description: '',
+    source_kode_satker: null,
+    source_satker: null,
+    jenis_satker: null,
+    jenis_barang: null,
+    nama_barang: null,
+    nup: null,
+    qty_luas: null,
+    satuan: null,
+    lokasi: null,
+    dokumen_kepemilikan: null,
+    tindak_lanjut_sebelumnya: null,
+    tindak_lanjut_kemdiktisaintek: null,
+    rencana_tindak_lanjut: null,
+    timeline: null,
+    kategori_kasus: null,
+    jenis_pengelolaan: null,
+    kategori_1: null,
+    kategori_2: null,
+    unit_penanggung_jawab: null,
+    pic_satker: null,
+    periode: null,
+    pic_biro_bmn: null,
+    aktivitas_rapat: null,
+    bobot_penyelesaian: 5,
+    progres_penyelesaian: 5,
+    indikator_penyelesaian: null,
   };
 }
 
@@ -89,11 +115,11 @@ export function IssueManager({ assets, issues, canManage, onIssuesChange }: Issu
   const uniqueSatkersWithCode = useMemo(() => {
     const map = new Map<string, { key: string; name: string; code: string | null }>();
     items.forEach((item) => {
-      const asset = assetById.get(item.asset_id);
+      const asset = item.asset_id != null ? assetById.get(item.asset_id) : undefined;
       const rawName =
-        asset?.campus_name || asset?.nama_satker || item.issue_title.match(/^\[(.*?)\]/)?.[1];
+        asset?.campus_name || asset?.nama_satker || item.source_satker || item.issue_title.match(/^\[(.*?)\]/)?.[1];
       const canonical = getCanonicalSatkerName(rawName);
-      const code = formatKodeSatker(asset?.kode_satker);
+      const code = formatKodeSatker(asset?.kode_satker || item.source_kode_satker);
       const key = code || canonical;
 
       if (!map.has(key)) {
@@ -108,12 +134,12 @@ export function IssueManager({ assets, issues, canManage, onIssuesChange }: Issu
 
   const filteredIssues = useMemo(() => {
     return items.filter((item) => {
-      const asset = assetById.get(item.asset_id);
+      const asset = item.asset_id != null ? assetById.get(item.asset_id) : undefined;
       const rawSatker =
-        asset?.campus_name || asset?.nama_satker || item.issue_title.match(/^\[(.*?)\]/)?.[1];
+        asset?.campus_name || asset?.nama_satker || item.source_satker || item.issue_title.match(/^\[(.*?)\]/)?.[1];
       const satkerName = (rawSatker || '').toLowerCase();
-      const codeFull = (asset?.kode_satker || '').toLowerCase();
-      const code6 = formatKodeSatker(asset?.kode_satker);
+      const codeFull = (asset?.kode_satker || item.source_kode_satker || '').toLowerCase();
+      const code6 = formatKodeSatker(asset?.kode_satker || item.source_kode_satker);
       const canonical = getCanonicalSatkerName(rawSatker);
       const title = item.issue_title.toLowerCase();
       const desc = (item.description || '').toLowerCase();
@@ -145,7 +171,7 @@ export function IssueManager({ assets, issues, canManage, onIssuesChange }: Issu
       }
 
       if (filterPriority) {
-        if (item.priority !== filterPriority) return false;
+        if ((item.priority || '').toLowerCase() !== filterPriority.toLowerCase()) return false;
       }
 
       return true;
@@ -186,8 +212,8 @@ export function IssueManager({ assets, issues, canManage, onIssuesChange }: Issu
   }
 
   function openCreate() {
-    if (!canManage || assetOptions.length === 0) return;
-    setDraft(emptyIssue(Math.max(0, ...items.map((item) => item.id)) + 1, assetOptions[0].id));
+    if (!canManage) return;
+    setDraft(emptyIssue(Math.max(0, ...items.map((item) => item.id)) + 1));
     setFormOpen(true);
     setProgressOpen(false);
     setMessage(
@@ -198,13 +224,17 @@ export function IssueManager({ assets, issues, canManage, onIssuesChange }: Issu
   }
 
   function openIssueMap(issue: AssetIssue) {
+    if (issue.asset_id == null) return;
     window.open(`/map?assetId=${issue.asset_id}&issueId=${issue.id}`, '_blank', 'noopener,noreferrer');
   }
 
   function openEdit(item: AssetIssue) {
     if (!canManage) return;
+    const linked = item.asset_id != null ? assetById.get(item.asset_id) : undefined;
     setDraft({
       ...item,
+      source_kode_satker: item.source_kode_satker ?? linked?.kode_satker ?? null,
+      source_satker: item.source_satker ?? linked?.nama_satker ?? linked?.campus_name ?? null,
       description: item.description ?? '',
       found_date: formatDateForInput(item.found_date),
     });
@@ -236,7 +266,7 @@ export function IssueManager({ assets, issues, canManage, onIssuesChange }: Issu
       progress_description: '',
       responsible_person: '',
       result_note: '',
-      status: 'dalam_proses',
+      status: getIssueStageInfo(issue.status).key,
     });
     setProgressFiles([]);
     setExistingDocuments([]);
@@ -496,12 +526,12 @@ export function IssueManager({ assets, issues, canManage, onIssuesChange }: Issu
       setProgressItems(nextProgressItems);
 
       const targetIssue = items.find((item) => item.id === progressDraft.issue_id);
+      const nextStageKey = getIssueStageInfo(progressDraft.status).key;
       if (
         targetIssue &&
-        progressDraft.status === 'selesai' &&
-        targetIssue.status !== 'selesai'
+        getIssueStageInfo(targetIssue.status).key !== nextStageKey
       ) {
-        const updatedIssue = { ...targetIssue, status: 'selesai' };
+        const updatedIssue = { ...targetIssue, status: nextStageKey };
         const updatedResult = await persistIssue(updatedIssue, { isNew: false });
         const nextItems = items.map((item) =>
           item.id === updatedIssue.id ? updatedResult.issue : item
@@ -577,7 +607,7 @@ export function IssueManager({ assets, issues, canManage, onIssuesChange }: Issu
         </div>
         <button
           onClick={openCreate}
-          disabled={!canManage || assetOptions.length === 0}
+          disabled={!canManage}
           className="inline-flex w-fit items-center gap-2 rounded-button bg-primary px-5 py-2.5 text-xs font-semibold text-white shadow-md shadow-primary/20 hover:bg-primary-hover transition-all duration-200 cursor-pointer disabled:cursor-not-allowed disabled:bg-gray-200 disabled:text-gray-400"
         >
           <Plus className="h-4 w-4" />
@@ -624,7 +654,7 @@ export function IssueManager({ assets, issues, canManage, onIssuesChange }: Issu
           const issueProgress = progressItems.filter((p) => p.issue_id === issue.id);
           const isProgressExpanded = expandedProgressIds.has(issue.id);
           const isSourceExpanded = expandedSourceIds.has(issue.id);
-          const asset = assetById.get(issue.asset_id);
+          const asset = issue.asset_id != null ? assetById.get(issue.asset_id) : undefined;
           return (
             <IssueCardItem
               key={issue.id}

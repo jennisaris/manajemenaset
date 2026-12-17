@@ -21,10 +21,11 @@ import {
   Trash2,
 } from 'lucide-react';
 import { canApproveAssets, canManageAssets } from '@/lib/auth';
-import { deleteAsset, persistAsset } from '@/lib/asset-crud';
+import { deleteAsset, deleteAssetAttachment, persistAsset, renameAssetAttachment } from '@/lib/asset-crud';
 import { createAssetDocumentPreviewUrl, createAssetPhotoPreviewUrl, uploadAssetDocument, uploadAssetPhoto } from '@/lib/storage';
 import type { Asset, UserRole, VerificationStatus } from '@/lib/types';
 import { extract6DigitKodeSatker, getAssetDisplayName } from '@/lib/satker-utils';
+import { handleAssetImageError } from '@/lib/default-image';
 import { getOfficialSatker } from '@/lib/satker-data';
 import { AssetDetailModal, type DocumentPreview } from './assets/asset-detail-modal';
 import { AssetFormDrawer, type AssetFormErrors } from './assets/asset-form-drawer';
@@ -234,9 +235,13 @@ export function AssetList({
   }
 
   function handlePhotoChange(files: FileList | null) {
+    const existingNames = editingAsset?.photo_names ?? [];
+    const existingUrls = editingAsset?.photo_urls ?? (editingAsset?.primary_photo_url ? [editingAsset.primary_photo_url] : []);
     const nextFiles = Array.from(files ?? []);
     if (nextFiles.length === 0) {
       setPhotoFiles([]);
+      setPhotoNames(existingNames);
+      setPhotoPreviewUrls(existingUrls);
       setPhotoMessage('Belum ada foto baru dipilih.');
       return;
     }
@@ -249,23 +254,175 @@ export function AssetList({
     }
 
     setPhotoFiles(nextFiles);
-    setPhotoNames(nextFiles.map((file) => file.name));
-    setPhotoPreviewUrls(nextFiles.map((file) => URL.createObjectURL(file)));
+    setPhotoNames([...existingNames, ...nextFiles.map((file) => file.name)]);
+    setPhotoPreviewUrls([...existingUrls, ...nextFiles.map((file) => URL.createObjectURL(file))]);
     setPhotoMessage(`${nextFiles.length} foto baru siap diupload saat aset disimpan.`);
   }
 
   function handleDocumentChange(files: FileList | null) {
+    const existingNames = editingAsset?.document_names ?? [];
+    const existingUrls = editingAsset?.document_urls ?? [];
     const nextFiles = Array.from(files ?? []);
     if (nextFiles.length === 0) {
       setDocumentFiles([]);
+      setDocumentNames(existingNames);
+      setDocumentPreviewUrls(existingUrls);
       setDocumentMessage('Belum ada dokumen baru dipilih.');
       return;
     }
 
     setDocumentFiles(nextFiles);
-    setDocumentNames(nextFiles.map((file) => file.name));
-    setDocumentPreviewUrls(nextFiles.map((file) => URL.createObjectURL(file)));
+    setDocumentNames([...existingNames, ...nextFiles.map((file) => file.name)]);
+    setDocumentPreviewUrls([...existingUrls, ...nextFiles.map((file) => URL.createObjectURL(file))]);
     setDocumentMessage(`${nextFiles.length} dokumen baru siap diupload saat aset disimpan.`);
+  }
+
+  function handleRenameFormPhoto(index: number, newName: string) {
+    const trimmed = newName.trim();
+    if (!trimmed) return;
+    const oldName = photoNames[index];
+    setPhotoNames((current) => current.map((item, idx) => (idx === index ? trimmed : item)));
+    setEditingAsset((current) => {
+      if (!current) return current;
+      const existingCount = current.photo_paths?.length ?? 0;
+      if (index >= existingCount) return current;
+      const baseNames = [...(current.photo_names ?? [])];
+      baseNames[index] = trimmed;
+      return { ...current, photo_names: baseNames };
+    });
+    setPreviewPhoto((current) => (current && current.name === oldName ? { ...current, name: trimmed } : current));
+  }
+
+  function handleRenameFormDocument(index: number, newName: string) {
+    const trimmed = newName.trim();
+    if (!trimmed) return;
+    const oldName = documentNames[index];
+    setDocumentNames((current) => current.map((item, idx) => (idx === index ? trimmed : item)));
+    setEditingAsset((current) => {
+      if (!current) return current;
+      const existingCount = current.document_paths?.length ?? 0;
+      if (index >= existingCount) return current;
+      const baseNames = [...(current.document_names ?? [])];
+      baseNames[index] = trimmed;
+      return { ...current, document_names: baseNames };
+    });
+    setPreviewDocument((current) => (current && current.name === oldName ? { ...current, name: trimmed } : current));
+  }
+
+  function handleDeleteFormPhoto(index: number) {
+    const targetName = photoNames[index];
+    const targetUrl = photoPreviewUrls[index];
+    const existingCount = Math.max(
+      editingAsset?.photo_paths?.length ?? 0,
+      editingAsset?.photo_urls?.length ?? 0,
+      editingAsset?.primary_photo_url ? 1 : 0
+    );
+
+    if (targetUrl && targetUrl.startsWith('blob:')) {
+      URL.revokeObjectURL(targetUrl);
+    }
+
+    setPhotoNames((current) => current.filter((_, idx) => idx !== index));
+    setPhotoPreviewUrls((current) => current.filter((_, idx) => idx !== index));
+
+    if (index < existingCount) {
+      setEditingAsset((current) => {
+        if (!current) return current;
+        const nextPaths = (current.photo_paths ?? []).filter((_, idx) => idx !== index);
+        const nextUrls = (current.photo_urls ?? []).filter((_, idx) => idx !== index);
+        const nextNames = (current.photo_names ?? []).filter((_, idx) => idx !== index);
+        return {
+          ...current,
+          photo_paths: nextPaths,
+          photo_urls: nextUrls,
+          photo_names: nextNames,
+          primary_photo_path: nextPaths[0] ?? null,
+          primary_photo_url: nextUrls[0] ?? null,
+        };
+      });
+      setPhotoMessage(`Foto "${targetName}" dihapus dari daftar. Klik Simpan Aset untuk menyimpan perubahan.`);
+    } else {
+      const fileIndex = index - existingCount;
+      setPhotoFiles((current) => current.filter((_, idx) => idx !== fileIndex));
+      setPhotoMessage(`Foto "${targetName}" dibatalkan dari daftar upload.`);
+    }
+
+    setPreviewPhoto((current) =>
+      current && (current.name === targetName || (targetUrl && current.url === targetUrl)) ? null : current
+    );
+  }
+
+  async function handleDeleteViewingPhoto(filePath: string) {
+    if (!viewingAsset) return;
+    const result = await deleteAssetAttachment({
+      assetId: viewingAsset.id,
+      kind: 'photo',
+      filePath,
+    });
+
+    const nextPaths = result.photo_paths ?? [];
+    const nextUrls = result.photo_urls ?? [];
+    const nextNames = result.photo_names ?? [];
+
+    const updatedAsset: Asset = {
+      ...viewingAsset,
+      primary_photo_path: result.primary_photo_path ?? nextPaths[0] ?? null,
+      primary_photo_url: result.primary_photo_url ?? nextUrls[0] ?? null,
+      photo_paths: nextPaths,
+      photo_urls: nextUrls,
+      photo_names: nextNames,
+    };
+
+    setViewingAsset(updatedAsset);
+    setItems((current) => {
+      const nextItems = current.map((item) => (item.id === updatedAsset.id ? updatedAsset : item));
+      setTimeout(() => onAssetsChange?.(nextItems), 0);
+      return nextItems;
+    });
+
+    const targetUrl = filePath.startsWith('/uploads/') || filePath.startsWith('http') ? filePath : `/uploads/${filePath}`;
+    setPreviewPhoto((current) =>
+      current && (current.url === filePath || current.url === targetUrl) ? null : current
+    );
+  }
+
+  async function handleRenameViewingAttachment(kind: 'photo' | 'document', filePath: string, newName: string) {
+    if (!viewingAsset) return;
+    const result = await renameAssetAttachment({
+      assetId: viewingAsset.id,
+      kind,
+      filePath,
+      newName,
+    });
+
+    const patch: Partial<Asset> =
+      kind === 'photo'
+        ? {
+            photo_paths: result.photo_paths ?? viewingAsset.photo_paths,
+            photo_urls: result.photo_urls ?? viewingAsset.photo_urls,
+            photo_names: result.photo_names ?? viewingAsset.photo_names,
+          }
+        : {
+            document_paths: result.document_paths ?? viewingAsset.document_paths,
+            document_urls: result.document_urls ?? viewingAsset.document_urls,
+            document_names: result.document_names ?? viewingAsset.document_names,
+          };
+
+    const updatedAsset: Asset = { ...viewingAsset, ...patch };
+    setViewingAsset(updatedAsset);
+    setItems((current) => {
+      const nextItems = current.map((item) => (item.id === updatedAsset.id ? updatedAsset : item));
+      setTimeout(() => onAssetsChange?.(nextItems), 0);
+      return nextItems;
+    });
+
+    if (kind === 'photo') {
+      const targetUrl = filePath.startsWith('/uploads/') || filePath.startsWith('http') ? filePath : `/uploads/${filePath}`;
+      setPreviewPhoto((current) => (current && (current.url === filePath || current.url === targetUrl) ? { ...current, name: newName } : current));
+    } else {
+      const targetUrl = filePath.startsWith('/uploads/') || filePath.startsWith('http') ? filePath : `/uploads/${filePath}`;
+      setPreviewDocument((current) => (current && (current.url === filePath || current.url === targetUrl) ? { ...current, name: newName } : current));
+    }
   }
 
   async function openPhotoPreview(name: string, url?: string | null, path?: string | null) {
@@ -281,7 +438,13 @@ export function AssetList({
     if (!finalUrl && path) {
       finalUrl = await createAssetDocumentPreviewUrl(path);
     }
-    setPreviewDocument({ name, url: finalUrl });
+    const lower = (path || finalUrl || name).toLowerCase();
+    const mimeType = lower.includes('.pdf')
+      ? 'application/pdf'
+      : /\.(png|jpe?g|webp|gif)(\?|$)/.test(lower)
+        ? 'image/*'
+        : undefined;
+    setPreviewDocument({ name, url: finalUrl, mimeType });
   }
 
   function openView(asset: Asset) {
@@ -354,7 +517,10 @@ export function AssetList({
     };
 
     let nextPhotoPaths = normalizedDraft.photo_paths ?? [];
-    let nextPhotoNames = normalizedDraft.photo_names ?? [];
+    const existingPhotoCount = nextPhotoPaths.length;
+    let nextPhotoNames = existingPhotoCount > 0
+      ? nextPhotoPaths.map((p, idx) => photoNames[idx] ?? normalizedDraft.photo_names?.[idx] ?? p.split('/').pop() ?? 'Foto Aset')
+      : [];
     let nextPhotoUrls = normalizedDraft.photo_urls ?? [];
     let primaryPhotoPath = normalizedDraft.primary_photo_path ?? null;
     let primaryPhotoUrl = normalizedDraft.primary_photo_url ?? null;
@@ -368,8 +534,9 @@ export function AssetList({
         );
         const uploadedPaths = uploadedPhotos.map((photo) => photo.path);
         const uploadedUrls = await Promise.all(uploadedPaths.map((path) => createAssetPhotoPreviewUrl(path)));
+        const uploadedNames = photoFiles.map((file, idx) => photoNames[existingPhotoCount + idx]?.trim() || file.name);
         nextPhotoPaths = [...nextPhotoPaths, ...uploadedPaths];
-        nextPhotoNames = [...(normalizedDraft.photo_names ?? []), ...photoFiles.map((file) => file.name)];
+        nextPhotoNames = [...nextPhotoNames, ...uploadedNames];
         nextPhotoUrls = [...nextPhotoUrls, ...uploadedUrls.filter((url): url is string => Boolean(url))];
         primaryPhotoPath = nextPhotoPaths[0] ?? null;
         primaryPhotoUrl = nextPhotoUrls[0] ?? null;
@@ -383,7 +550,10 @@ export function AssetList({
     }
 
     let nextDocumentPaths = normalizedDraft.document_paths ?? [];
-    let nextDocumentNames = normalizedDraft.document_names ?? [];
+    const existingDocumentCount = nextDocumentPaths.length;
+    let nextDocumentNames = existingDocumentCount > 0
+      ? nextDocumentPaths.map((p, idx) => documentNames[idx] ?? normalizedDraft.document_names?.[idx] ?? p.split('/').pop() ?? 'Dokumen Aset')
+      : [];
     let nextDocumentUrls = normalizedDraft.document_urls ?? [];
 
     if (documentFiles.length > 0) {
@@ -395,8 +565,9 @@ export function AssetList({
         );
         const uploadedPaths = uploadedDocuments.map((doc) => doc.path);
         const uploadedUrls = await Promise.all(uploadedPaths.map((path) => createAssetDocumentPreviewUrl(path)));
+        const uploadedNames = documentFiles.map((file, idx) => documentNames[existingDocumentCount + idx]?.trim() || file.name);
         nextDocumentPaths = [...nextDocumentPaths, ...uploadedPaths];
-        nextDocumentNames = [...(normalizedDraft.document_names ?? []), ...documentFiles.map((file) => file.name)];
+        nextDocumentNames = [...nextDocumentNames, ...uploadedNames];
         nextDocumentUrls = [...nextDocumentUrls, ...uploadedUrls.filter((url): url is string => Boolean(url))];
         setDocumentMessage('Dokumen berhasil diupload ke storage lokal dan bisa dipreview.');
       } catch (error) {
@@ -467,6 +638,7 @@ export function AssetList({
         <AssetDetailModal
           viewingAsset={viewingAsset}
           canApprove={canApprove}
+          canManage={canManage}
           previewPhoto={previewPhoto}
           previewDocument={previewDocument}
           onClose={() => {
@@ -481,6 +653,9 @@ export function AssetList({
           onCloseDocumentPreview={() => setPreviewDocument(null)}
           onUpdateVerificationStatus={updateVerificationStatus}
           onOpenLargeMap={(asset) => setMapModalAsset(asset)}
+          onRenamePhoto={(filePath, newName) => handleRenameViewingAttachment('photo', filePath, newName)}
+          onRenameDocument={(filePath, newName) => handleRenameViewingAttachment('document', filePath, newName)}
+          onDeletePhoto={handleDeleteViewingPhoto}
         />
       ) : formOpen && editingAsset ? (
         <AssetFormDrawer
@@ -510,6 +685,9 @@ export function AssetList({
           onOpenDocumentPreview={openDocumentPreview}
           onClosePhotoPreview={() => setPreviewPhoto(null)}
           onCloseDocumentPreview={() => setPreviewDocument(null)}
+          onRenamePhoto={handleRenameFormPhoto}
+          onRenameDocument={handleRenameFormDocument}
+          onDeletePhoto={handleDeleteFormPhoto}
         />
       ) : (
         <>
@@ -712,6 +890,7 @@ export function AssetList({
                             <img
                               src={asset.primary_photo_url}
                               alt={asset.asset_name}
+                              onError={handleAssetImageError}
                               className="h-full w-full object-cover transition duration-300 hover:scale-105"
                             />
                           ) : (

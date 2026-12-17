@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 import type { LatLngExpression } from 'leaflet';
 import { CircleMarker, MapContainer, Polygon, Popup, TileLayer, useMap } from 'react-leaflet';
+import { handleAssetImageError } from '@/lib/default-image';
 
 function MapResizeTrigger() {
   const map = useMap();
@@ -95,7 +96,7 @@ function AssetMapPopup({ asset, onSelectAsset }: { asset: Asset; onSelectAsset?:
 
       {photoUrl && (
         <div className="mt-2.5 flex items-center gap-2 rounded-xl bg-slate-50 p-1.5 border border-slate-200/80">
-          <img src={photoUrl} alt={displayName} className="h-10 w-14 rounded-lg object-cover border border-slate-200" />
+          <img src={photoUrl} alt={displayName} onError={handleAssetImageError} className="h-10 w-14 rounded-lg object-cover border border-slate-200" />
           <span className="text-[11px] font-bold text-sky-700">📷 {photoCount} Foto Tersedia</span>
         </div>
       )}

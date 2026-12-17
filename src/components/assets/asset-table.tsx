@@ -2,6 +2,7 @@ import React, { memo } from 'react';
 import { BadgeCheck, Building2, Eye, FileText, Image as ImageIcon, Landmark, MapPin, Pencil, RotateCcw, ShieldCheck, Trash2 } from 'lucide-react';
 import type { Asset, VerificationStatus } from '@/lib/types';
 import { extract6DigitKodeSatker, getAssetDisplayName } from '@/lib/satker-utils';
+import { handleAssetImageError } from '@/lib/default-image';
 import { StatusBadge } from './asset-status-badge';
 
 type AssetTableProps = {
@@ -53,6 +54,7 @@ const AssetRow = memo(function AssetRow({
             <img
               src={asset.primary_photo_url}
               alt={displayName}
+              onError={handleAssetImageError}
               className="h-11 w-11 shrink-0 rounded-xl object-cover border border-[#F3F4F3] shadow-xs"
             />
           ) : (
@@ -211,6 +213,7 @@ export function AssetTable({
                     <img
                       src={asset.primary_photo_url}
                       alt={asset.asset_name}
+                      onError={handleAssetImageError}
                       className="h-12 w-12 shrink-0 rounded-xl object-cover border border-[#F3F4F3]"
                     />
                   ) : (

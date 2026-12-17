@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { updateOwnPassword } from '@/lib/server/local-repository';
+import { updateOwnPassword, recordActivityLog } from '@/lib/server/local-repository';
 import { getSessionUser } from '@/lib/server/session';
 import { requireCsrf } from '@/lib/server/csrf-guard';
 import { validatePasswordStrength } from '@/lib/server/password-policy';
@@ -36,6 +36,15 @@ export async function POST(request: Request) {
 
     const result = await updateOwnPassword(user.id, currentPassword, nextPassword);
     if (!result.ok) return NextResponse.json({ error: result.error }, { status: 400 });
+
+    await recordActivityLog({
+      actor: user,
+      action: 'CHANGE_PASSWORD',
+      module: 'AUTH',
+      entityId: user.id,
+      description: `${user.full_name} mengubah password akun`,
+      request,
+    });
 
     return NextResponse.json({ ok: true });
   } catch (error) {

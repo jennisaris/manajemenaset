@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { deleteAssetFromDb, upsertAssetToDb, invalidateMvpCache } from '@/lib/server/local-repository';
+import { deleteAssetFromDb, upsertAssetToDb, invalidateMvpCache, recordActivityLog } from '@/lib/server/local-repository';
 import { getAssetsFromDb, getAssetCountFromDb, type AssetListOptions } from '@/lib/server/repositories/asset-repository';
 import { getSessionUser } from '@/lib/server/session';
 import { canManageAssets } from '@/lib/auth';
@@ -100,8 +100,29 @@ export async function POST(request: Request) {
     asset.verification_status = asset.verification_status ?? 'terverifikasi';
   }
 
+  const isUpdate = Boolean(asset.id && asset.id > 0);
   const savedAsset = await upsertAssetToDb(asset);
   invalidateMvpCache();
+
+  await recordActivityLog({
+    actor: auth.user,
+    action: isUpdate ? 'UPDATE' : 'CREATE',
+    module: 'DATA_ASET',
+    entityId: savedAsset.id,
+    description: `${isUpdate ? 'Memperbarui' : 'Menambahkan'} aset "${savedAsset.asset_name}" (${savedAsset.asset_type}${savedAsset.kode_barang ? `, Kode ${savedAsset.kode_barang} NUP ${savedAsset.nup ?? '-'}` : ''})`,
+    metadata: {
+      asset_id: savedAsset.id,
+      asset_name: savedAsset.asset_name,
+      asset_type: savedAsset.asset_type,
+      kode_satker: savedAsset.kode_satker ?? null,
+      campus_name: savedAsset.campus_name,
+      kode_barang: savedAsset.kode_barang ?? null,
+      nup: savedAsset.nup ?? null,
+      verification_status: savedAsset.verification_status ?? null,
+    },
+    request,
+  });
+
   return NextResponse.json({ asset: savedAsset, mode: 'postgres' });
 }
 
@@ -122,7 +143,38 @@ export async function DELETE(request: Request) {
       return NextResponse.json({ error: 'Anda tidak memiliki hak akses untuk menghapus aset Satker lain.' }, { status: 403 });
     }
   }
+  const existingRes = await query<{
+    asset_name: string | null;
+    asset_type: string | null;
+    kode_barang: string | null;
+    nup: string | null;
+    kode_satker: string | null;
+    campus_name: string | null;
+  }>('select asset_name, asset_type, kode_barang, nup, kode_satker, campus_name from assets where id = $1', [id]);
+  const existingAsset = existingRes.rows[0] ?? null;
+
   await deleteAssetFromDb(id);
   invalidateMvpCache();
+
+  await recordActivityLog({
+    actor: auth.user,
+    action: 'DELETE',
+    module: 'DATA_ASET',
+    entityId: id,
+    description: `Menghapus aset "${existingAsset?.asset_name ?? `#${id}`}"${existingAsset?.kode_barang ? ` (Kode ${existingAsset.kode_barang} NUP ${existingAsset.nup ?? '-'})` : ''}`,
+    metadata: existingAsset
+      ? {
+          asset_id: id,
+          asset_name: existingAsset.asset_name,
+          asset_type: existingAsset.asset_type,
+          kode_barang: existingAsset.kode_barang,
+          nup: existingAsset.nup,
+          kode_satker: existingAsset.kode_satker,
+          campus_name: existingAsset.campus_name,
+        }
+      : { asset_id: id },
+    request,
+  });
+
   return NextResponse.json({ mode: 'postgres' });
 }

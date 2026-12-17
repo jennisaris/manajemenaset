@@ -2,7 +2,9 @@ import { NextResponse } from 'next/server';
 import {
   deleteBmnAssetFromDb,
   getBmnAssetsFromDb,
+  getBmnItemByIdFromDb,
   upsertBmnAssetToDb,
+  recordActivityLog,
 } from '@/lib/server/local-repository';
 import { getSessionUser } from '@/lib/server/session';
 import { requireCsrf } from '@/lib/server/csrf-guard';
@@ -10,6 +12,12 @@ import { canManageAssets } from '@/lib/auth';
 import type { BmnAssetItem, BmnCategoryType } from '@/lib/types';
 
 const validCategories: BmnCategoryType[] = ['alat_angkutan', 'khusus_tik', 'non_tik'];
+
+const categoryLabels: Record<BmnCategoryType, string> = {
+  alat_angkutan: 'Alat Angkut Bermotor',
+  khusus_tik: 'Mesin Khusus TIK',
+  non_tik: 'Mesin Peralatan Non TIK',
+};
 
 function resolveCategory(cat: string): BmnCategoryType | null {
   const normalized = cat.toLowerCase().replace(/-/g, '_');
@@ -87,7 +95,27 @@ export async function POST(
       if (user.university_name) body.nama_satker = user.university_name;
     }
 
+    const isUpdate = Boolean(body.id && Number(body.id) > 0);
     const saved = await upsertBmnAssetToDb(category, body, operatorKodeSatker);
+
+    await recordActivityLog({
+      actor: user,
+      action: isUpdate ? 'UPDATE' : 'CREATE',
+      module: 'BMN',
+      entityId: saved.id,
+      description: `${isUpdate ? 'Memperbarui' : 'Menambahkan'} barang ${categoryLabels[category]} "${saved.nama_barang}"${saved.kode_barang ? ` (Kode ${saved.kode_barang} NUP ${saved.nup ?? '-'})` : ''}`,
+      metadata: {
+        category,
+        bmn_id: saved.id,
+        nama_barang: saved.nama_barang,
+        kode_barang: saved.kode_barang ?? null,
+        nup: saved.nup ?? null,
+        kode_satker: saved.kode_satker ?? null,
+        nama_satker: saved.nama_satker ?? null,
+      },
+      request,
+    });
+
     return NextResponse.json({ data: saved });
   } catch (err: any) {
     console.error('API POST /api/bmn error:', err);
@@ -136,10 +164,29 @@ export async function DELETE(
       return NextResponse.json({ error: 'Akun Operator Kampus tidak memiliki kode satker valid.' }, { status: 403 });
     }
 
+    const existingBmn = await getBmnItemByIdFromDb(category, id);
     const success = await deleteBmnAssetFromDb(category, id, operatorKodeSatker);
     if (!success) {
       return NextResponse.json({ error: 'Aset BMN tidak ditemukan atau Anda tidak memiliki akses untuk menghapus aset ini.' }, { status: 404 });
     }
+
+    await recordActivityLog({
+      actor: user,
+      action: 'DELETE',
+      module: 'BMN',
+      entityId: id,
+      description: `Menghapus barang ${categoryLabels[category]} "${existingBmn?.nama_barang ?? `#${id}`}"${existingBmn?.kode_barang ? ` (Kode ${existingBmn.kode_barang} NUP ${existingBmn.nup ?? '-'})` : ''}`,
+      metadata: {
+        category,
+        bmn_id: id,
+        nama_barang: existingBmn?.nama_barang ?? null,
+        kode_barang: existingBmn?.kode_barang ?? null,
+        nup: existingBmn?.nup ?? null,
+        kode_satker: existingBmn?.kode_satker ?? null,
+      },
+      request,
+    });
+
     return NextResponse.json({ success: true });
   } catch (err) {
     console.error('API DELETE /api/bmn error:', err);

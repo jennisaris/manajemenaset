@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { findUserForLogin } from '@/lib/server/local-repository';
+import { findUserForLogin, recordActivityLog } from '@/lib/server/local-repository';
 import { verifyPassword } from '@/lib/server/password';
 import { setSessionCookie } from '@/lib/server/session';
 import { checkRateLimit, resetRateLimit } from '@/lib/server/rate-limiter';
@@ -51,6 +51,22 @@ export async function POST(request: Request) {
     const isValid = user ? verifyPassword(password, user.password_hash) : false;
 
     if (!user || !isValid) {
+      await recordActivityLog({
+        actor: {
+          id: user?.id ?? null,
+          email,
+          full_name: user?.full_name ?? null,
+          role: user?.role ?? null,
+          kode_satker: user?.kode_satker ?? null,
+        },
+        action: 'LOGIN_FAILED',
+        module: 'AUTH',
+        entityId: user?.id ?? null,
+        description: `Percobaan login gagal untuk email ${email}`,
+        metadata: { reason: user ? 'invalid_password' : 'user_not_found' },
+        ipAddress: clientIp,
+        request,
+      });
       return NextResponse.json({ error: 'Email atau password salah.' }, { status: 401 });
     }
 
@@ -77,6 +93,20 @@ export async function POST(request: Request) {
       status: user.status,
     };
     await setSessionCookie(sessionUser);
+    await recordActivityLog({
+      actor: sessionUser,
+      action: 'LOGIN',
+      module: 'AUTH',
+      entityId: sessionUser.id,
+      description: `${sessionUser.full_name} berhasil login ke aplikasi`,
+      metadata: {
+        role: sessionUser.role,
+        university_name: sessionUser.university_name ?? null,
+        kode_satker: sessionUser.kode_satker ?? null,
+      },
+      ipAddress: clientIp,
+      request,
+    });
     return NextResponse.json({ user: sessionUser });
   } catch (error) {
     logger.error('Login failed', 'auth', { error: error instanceof Error ? error.message : String(error) });

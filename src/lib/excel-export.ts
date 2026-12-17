@@ -1,4 +1,5 @@
 import * as XLSX from 'xlsx';
+import { toTitleCaseLabel } from './issue-format';
 import type { Asset, AssetIssue, BmnDisposalProposal, Utilization } from './types';
 
 function formatRupiah(num?: number | null): string {
@@ -64,11 +65,8 @@ function formatSkalaPrioritas(priority?: string | null): string {
 }
 
 function formatJenisPermasalahan(issueType?: string | null): string {
-  const val = String(issueType || '').trim().toLowerCase();
-  if (val === 'perkara_hukum') return 'Perkara Hukum';
-  if (val === 'sengketa_tanah') return 'Sengketa';
-  if (val === 'administrasi') return 'Administrasi';
-  return issueType || '-';
+  const formatted = toTitleCaseLabel(issueType);
+  return formatted || '-';
 }
 
 function mapIssueRows(issues: AssetIssue[] = [], assets: Asset[] = []) {
@@ -77,19 +75,21 @@ function mapIssueRows(issues: AssetIssue[] = [], assets: Asset[] = []) {
   const assetMap = new Map(safeAssets.map((a) => [a.id, a]));
 
   return safeIssues.map((issue, index) => {
-    const asset = assetMap.get(issue.asset_id);
+    const asset = issue.asset_id != null ? assetMap.get(issue.asset_id) : undefined;
     const namaAset = asset
       ? asset.merk
         ? `${asset.merk} (${asset.asset_name || asset.nama_barang || ''})`
         : asset.asset_name || asset.nama_barang || '-'
-      : `Aset #${issue.asset_id}`;
+      : issue.asset_id != null
+        ? `Aset #${issue.asset_id}`
+        : 'Lainnya (Non-Aset)';
 
     return {
       'No': index + 1,
-      'Kode Satker': asset?.kode_satker || asset?.campus_name || '-',
-      'Nama Satker / PTN': asset?.nama_satker || asset?.campus_name || '-',
+      'Kode Satker': asset?.kode_satker || issue.source_kode_satker || asset?.campus_name || '-',
+      'Nama Satker / PTN': asset?.nama_satker || asset?.campus_name || issue.source_satker || '-',
       'Kode Barang': asset?.kode_barang || asset?.asset_code || '-',
-      'NUP': asset?.nup || '-',
+      'NUP': asset?.nup || issue.nup || '-',
       'Nama Aset': namaAset,
       'Judul Permasalahan': issue.issue_title || '-',
       'Jenis Permasalahan': formatJenisPermasalahan(issue.issue_type),

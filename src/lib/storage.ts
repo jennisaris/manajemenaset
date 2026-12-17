@@ -81,3 +81,39 @@ export function createAssetDocumentPreviewUrl(path: string) {
 export function createAssetDocumentPreviewUrls(paths: string[]) {
   return paths.map((path) => path.startsWith('/uploads/') || path.startsWith('http') ? path : `/uploads/${path}`);
 }
+
+export function sanitizeDownloadFilename(rawName: string | null | undefined, fallbackName: string): string {
+  const fallback = (fallbackName || 'file').replace(/[/\\:*?"<>|\x00-\x1f\x7f;]+/g, '-').trim() || 'file';
+  const fallbackExtMatch = fallback.match(/(\.[a-zA-Z0-9]{1,10})$/);
+  const fallbackExt = fallbackExtMatch ? fallbackExtMatch[1].toLowerCase() : '';
+
+  const cleaned = (rawName ?? '')
+    .replace(/[/\\:*?"<>|\x00-\x1f\x7f;]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/^\.+/, '')
+    .slice(0, 180)
+    .trim();
+
+  if (!cleaned) return fallback;
+
+  if (fallbackExt && !cleaned.toLowerCase().endsWith(fallbackExt)) {
+    return `${cleaned}${fallbackExt}`;
+  }
+  return cleaned;
+}
+
+export function createDownloadUrl(url: string | null | undefined, filename?: string | null): string {
+  if (!url) return '';
+  if (url.startsWith('/uploads/')) {
+    const [basePath, existingQuery] = url.split('?');
+    const params = new URLSearchParams(existingQuery ?? '');
+    params.set('download', '1');
+    const trimmedName = filename?.trim();
+    if (trimmedName) {
+      params.set('filename', trimmedName);
+    }
+    return `${basePath}?${params.toString()}`;
+  }
+  return url;
+}

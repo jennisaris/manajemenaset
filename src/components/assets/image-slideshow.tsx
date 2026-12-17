@@ -1,7 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import { ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Download, X } from 'lucide-react';
+import { createDownloadUrl } from '@/lib/storage';
+import { handleAssetImageError } from '@/lib/default-image';
 
 export type SlideshowItem = {
   name: string;
@@ -41,21 +43,33 @@ export function ImageSlideshow({ items, initialIndex = 0, onClose }: ImageSlides
             {currentItem.name}
           </h5>
         </div>
-        <button
-          type="button"
-          onClick={onClose}
-          className="grid h-8 w-8 place-items-center rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] text-[#6A7686] hover:bg-[#F3F4F3] transition"
-          title="Tutup Slideshow"
-        >
-          <X className="h-4 w-4" />
-        </button>
+        <div className="flex items-center gap-2">
+          <a
+            href={createDownloadUrl(currentItem.url, currentItem.name)}
+            download={currentItem.name}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#165DFF]/20 bg-[#165DFF]/10 px-3 py-1.5 text-xs font-bold text-[#165DFF] hover:bg-[#165DFF] hover:text-white transition"
+            title="Unduh Foto"
+          >
+            <Download className="h-3.5 w-3.5" /> Unduh
+          </a>
+          <button
+            type="button"
+            onClick={onClose}
+            className="grid h-8 w-8 place-items-center rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] text-[#6A7686] hover:bg-[#F3F4F3] transition"
+            title="Tutup Slideshow"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
       </div>
 
       {/* Slideshow Display Container */}
       <div className="relative flex h-[380px] sm:h-[460px] w-full items-center justify-center overflow-hidden rounded-[20px] bg-[#090D16] p-2">
         <img
+          key={currentItem.url}
           src={currentItem.url}
           alt={currentItem.name}
+          onError={handleAssetImageError}
           className="h-full w-full object-contain transition duration-300"
         />
 
@@ -96,7 +110,7 @@ export function ImageSlideshow({ items, initialIndex = 0, onClose }: ImageSlides
                   : 'border-transparent opacity-60 hover:opacity-100'
               }`}
             >
-              <img src={item.url} alt={item.name} className="h-full w-full object-cover" />
+              <img src={item.url} alt={item.name} onError={handleAssetImageError} className="h-full w-full object-cover" />
             </button>
           ))}
         </div>

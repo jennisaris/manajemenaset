@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420" role="img" aria-label="Gambar Default Aset">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#EFF6FF"/>
+      <stop offset="100%" stop-color="#E2E8F0"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#165DFF"/>
+      <stop offset="100%" stop-color="#38BDF8"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="420" fill="url(#bg)"/>
+  <circle cx="520" cy="84" r="76" fill="#DBEAFE" opacity="0.7"/>
+  <circle cx="110" cy="340" r="96" fill="#E0F2FE" opacity="0.7"/>
+  <g transform="translate(230 98)">
+    <rect x="0" y="0" width="180" height="148" rx="22" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="3"/>
+    <rect x="28" y="34" width="66" height="86" rx="8" fill="url(#accent)" opacity="0.18"/>
+    <rect x="36" y="42" width="50" height="78" rx="6" fill="#FFFFFF" stroke="#165DFF" stroke-width="3"/>
+    <rect x="46" y="54" width="11" height="11" rx="2" fill="#165DFF"/>
+    <rect x="65" y="54" width="11" height="11" rx="2" fill="#165DFF"/>
+    <rect x="46" y="73" width="11" height="11" rx="2" fill="#165DFF"/>
+    <rect x="65" y="73" width="11" height="11" rx="2" fill="#165DFF"/>
+    <rect x="54" y="94" width="14" height="26" rx="3" fill="#165DFF"/>
+    <rect x="94" y="62" width="50" height="58" rx="6" fill="#F8FAFC" stroke="#64748B" stroke-width="3"/>
+    <rect x="104" y="74" width="10" height="10" rx="2" fill="#94A3B8"/>
+    <rect x="122" y="74" width="10" height="10" rx="2" fill="#94A3B8"/>
+    <rect x="104" y="92" width="10" height="10" rx="2" fill="#94A3B8"/>
+    <rect x="122" y="92" width="10" height="10" rx="2" fill="#94A3B8"/>
+    <line x1="20" y1="120" x2="160" y2="120" stroke="#94A3B8" stroke-width="3" stroke-linecap="round"/>
+  </g>
+  <text x="320" y="286" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="700" fill="#1E293B">
+    Foto Aset Belum Tersedia
+  </text>
+  <text x="320" y="316" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="600" fill="#64748B">
+    SMART-DIKTI • Gambar Default
+  </text>
+</svg>

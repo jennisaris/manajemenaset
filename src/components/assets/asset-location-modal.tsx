@@ -1,9 +1,21 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
-import { Building2, Eye, Landmark, MapPin, Minimize2, X } from 'lucide-react';
+import { Box, Building2, Eye, Landmark, Map as MapIcon, MapPin, Minimize2, X } from 'lucide-react';
 import type { Asset } from '@/lib/types';
+
+const MapLibre3DMap = dynamic(() => import('../map/maplibre-3d-map'), {
+  ssr: false,
+  loading: () => (
+    <div className="flex h-full w-full items-center justify-center bg-slate-950 text-sky-400">
+      <div className="flex items-center gap-3 text-base font-bold">
+        <span className="h-6 w-6 animate-spin rounded-full border-3 border-sky-400 border-t-transparent" />
+        Memuat peta 3D layar penuh (Full Screen)...
+      </div>
+    </div>
+  ),
+});
 
 const SingleAssetMap = dynamic(() => import('./single-asset-map'), {
   ssr: false,
@@ -11,7 +23,7 @@ const SingleAssetMap = dynamic(() => import('./single-asset-map'), {
     <div className="flex h-full w-full items-center justify-center bg-slate-950 text-sky-400">
       <div className="flex items-center gap-3 text-base font-bold">
         <span className="h-6 w-6 animate-spin rounded-full border-3 border-sky-400 border-t-transparent" />
-        Memuat peta interaktif layar penuh (Full Screen)...
+        Memuat peta 2D layar penuh (Full Screen)...
       </div>
     </div>
   ),
@@ -26,6 +38,8 @@ export function AssetLocationModal({
   onClose: () => void;
   onViewDetail?: (asset: Asset) => void;
 }) {
+  const [mapEngine, setMapEngine] = useState<'3d' | '2d'>('3d');
+
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === 'Escape') {
@@ -75,7 +89,27 @@ export function AssetLocationModal({
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="inline-flex items-center rounded-full border border-slate-700 bg-slate-800/90 p-0.5 text-xs font-bold">
+            <button
+              type="button"
+              onClick={() => setMapEngine('3d')}
+              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 transition cursor-pointer ${
+                mapEngine === '3d' ? 'bg-[#165DFF] text-white shadow-sm' : 'text-slate-300 hover:text-white'
+              }`}
+            >
+              <Box className="h-3.5 w-3.5" /> Peta 3D
+            </button>
+            <button
+              type="button"
+              onClick={() => setMapEngine('2d')}
+              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 transition cursor-pointer ${
+                mapEngine === '2d' ? 'bg-[#165DFF] text-white shadow-sm' : 'text-slate-300 hover:text-white'
+              }`}
+            >
+              <MapIcon className="h-3.5 w-3.5" /> Peta 2D
+            </button>
+          </div>
           {onViewDetail && (
             <button
               type="button"
@@ -106,7 +140,17 @@ export function AssetLocationModal({
 
       {/* 100% Full Screen Map View Area */}
       <main className="relative flex-1 w-full h-full overflow-hidden bg-slate-900">
-        <SingleAssetMap asset={asset} height="h-full" onViewDetail={handleOpenDetail} />
+        {mapEngine === '3d' ? (
+          <MapLibre3DMap
+            assets={[asset]}
+            focusAsset={asset}
+            heightClass="h-full"
+            onViewDetail={handleOpenDetail}
+            onFallback2D={() => setMapEngine('2d')}
+          />
+        ) : (
+          <SingleAssetMap asset={asset} height="h-full" onViewDetail={handleOpenDetail} />
+        )}
       </main>
 
       {/* Bottom Metadata Bar */}

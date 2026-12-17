@@ -4,12 +4,16 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { NextResponse } from 'next/server';
 import { getSessionUser } from '@/lib/server/session';
+import { sanitizeDownloadFilename } from '@/lib/storage';
 
 const MIME_MAP: Record<string, string> = {
   '.pdf': 'application/pdf',
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
   '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.doc': 'application/msword',
+  '.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   '.xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   '.xls': 'application/vnd.ms-excel',
   '.csv': 'text/csv',
@@ -61,13 +65,27 @@ export async function GET(
     const ext = path.extname(finalFilePath).toLowerCase();
     const contentType = MIME_MAP[ext] || 'application/octet-stream';
 
+    const url = new URL(request.url);
+    const downloadParam = url.searchParams.get('download');
+    const isDownload = downloadParam === '1' || downloadParam === 'true';
+
+    const headers: Record<string, string> = {
+      'Content-Type': contentType,
+      'X-Content-Type-Options': 'nosniff',
+      'Cache-Control': 'private, max-age=3600',
+    };
+
+    if (isDownload) {
+      const requestedFilename = url.searchParams.get('filename');
+      const fallbackFilename = path.basename(finalFilePath);
+      const safeName = sanitizeDownloadFilename(requestedFilename, fallbackFilename);
+      const asciiFallback = safeName.replace(/[^\x20-\x7e]/g, '_');
+      headers['Content-Disposition'] = `attachment; filename="${asciiFallback}"; filename*=UTF-8''${encodeURIComponent(safeName)}`;
+    }
+
     return new Response(fileBuffer, {
       status: 200,
-      headers: {
-        'Content-Type': contentType,
-        'X-Content-Type-Options': 'nosniff',
-        'Cache-Control': 'private, max-age=3600',
-      },
+      headers,
     });
   } catch (err) {
     return NextResponse.json(

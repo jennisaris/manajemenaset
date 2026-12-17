@@ -28,8 +28,8 @@ export const ISSUE_STAGES: Record<string, IssueStageConfig> = {
     weight: 5,
     cumulativePct: 5,
     fullTitle: 'Pengumpulan Dokumen Pencatatan BMN Dari Aplikasi SIMAN',
-    shortLabel: 'Dokumen SIMAN',
-    displayLabel: 'Tahap 1: Dokumen SIMAN (5%)',
+    shortLabel: 'Tahap 1',
+    displayLabel: 'Tahap 1: Pengumpulan Dokumen Pencatatan BMN Dari Aplikasi SIMAN (5%)',
     barColor: 'bg-sky-400',
     badgeTone: 'bg-sky-50 text-sky-700 border-sky-200',
   },
@@ -39,8 +39,8 @@ export const ISSUE_STAGES: Record<string, IssueStageConfig> = {
     weight: 10,
     cumulativePct: 15,
     fullTitle: 'Pengumpulan Informasi/Dokumen Kronologi/Peralatan/Pengolahan',
-    shortLabel: 'Kronologi & Pengolahan',
-    displayLabel: 'Tahap 2: Kronologi & Pengolahan (15%)',
+    shortLabel: 'Tahap 2',
+    displayLabel: 'Tahap 2: Pengumpulan Informasi/Dokumen Kronologi/Peralatan/Pengolahan (15%)',
     barColor: 'bg-indigo-500',
     badgeTone: 'bg-indigo-50 text-indigo-700 border-indigo-200',
   },
@@ -50,8 +50,8 @@ export const ISSUE_STAGES: Record<string, IssueStageConfig> = {
     weight: 20,
     cumulativePct: 35,
     fullTitle: 'Penyelesaian Tahap 1 Dan Tindak Lanjut (Lingkup KPB Dan Biro Keuangan)',
-    shortLabel: 'KPB & Biro Keuangan',
-    displayLabel: 'Tahap 3: KPB & Biro Keuangan (35%)',
+    shortLabel: 'Tahap 3',
+    displayLabel: 'Tahap 3: Penyelesaian Tahap 1 Dan Tindak Lanjut (Lingkup KPB Dan Biro Keuangan) (35%)',
     barColor: 'bg-amber-500',
     badgeTone: 'bg-amber-50 text-amber-700 border-amber-200',
   },
@@ -61,8 +61,8 @@ export const ISSUE_STAGES: Record<string, IssueStageConfig> = {
     weight: 25,
     cumulativePct: 60,
     fullTitle: 'Penyelesaian Tahap 2 Dan Tindak Lanjut (Lingkup Internal Pengguna Barang, Instansi Lainnya)',
-    shortLabel: 'Internal PB & Instansi Lain',
-    displayLabel: 'Tahap 4: Internal PB & Instansi Lain (60%)',
+    shortLabel: 'Tahap 4',
+    displayLabel: 'Tahap 4: Penyelesaian Tahap 2 Dan Tindak Lanjut (Lingkup Internal Pengguna Barang, Instansi Lainnya) (60%)',
     barColor: 'bg-[#165DFF]',
     badgeTone: 'bg-blue-50 text-blue-700 border-blue-200',
   },
@@ -72,8 +72,8 @@ export const ISSUE_STAGES: Record<string, IssueStageConfig> = {
     weight: 35,
     cumulativePct: 95,
     fullTitle: 'Penyelesaian Tahap 3 dan Tindak Lanjut (Lingkup Pengguna Barang dan Pengelola Barang)',
-    shortLabel: 'PB & Pengelola Barang',
-    displayLabel: 'Tahap 5: PB & Pengelola Barang (95%)',
+    shortLabel: 'Tahap 5',
+    displayLabel: 'Tahap 5: Penyelesaian Tahap 3 dan Tindak Lanjut (Lingkup Pengguna Barang dan Pengelola Barang) (95%)',
     barColor: 'bg-violet-600',
     badgeTone: 'bg-violet-50 text-violet-700 border-violet-200',
   },
@@ -83,8 +83,8 @@ export const ISSUE_STAGES: Record<string, IssueStageConfig> = {
     weight: 5,
     cumulativePct: 100,
     fullTitle: 'Selesai',
-    shortLabel: 'Selesai Tuntas',
-    displayLabel: 'Tahap 6: Selesai Tuntas (100%)',
+    shortLabel: 'Tahap 6',
+    displayLabel: 'Tahap 6: Selesai (100%)',
     barColor: 'bg-emerald-500',
     badgeTone: 'bg-emerald-50 text-emerald-700 border-emerald-200',
   },
@@ -154,10 +154,10 @@ export function getIssueStageInfo(rawStatus: string | null | undefined): IssueSt
  * Mengambil label tahapan berdasarkan rata-rata persentase kumulatif numerik
  */
 export function getStageLabelFromPercentage(pct: number): string {
-  if (pct >= 100) return 'Tahap 6: Selesai Tuntas (100%)';
-  if (pct >= 90) return 'Tahap 5: PB & Pengelola Barang (95%)';
-  if (pct >= 55) return 'Tahap 4: Internal PB & Instansi Lain (60%)';
-  if (pct >= 30) return 'Tahap 3: KPB & Biro Keuangan (35%)';
-  if (pct >= 12) return 'Tahap 2: Kronologi & Pengolahan (15%)';
-  return 'Tahap 1: Dokumen SIMAN (5%)';
+  if (pct >= 100) return ISSUE_STAGES.selesai.displayLabel;
+  if (pct >= 90) return ISSUE_STAGES.tahap_3_pengelola.displayLabel;
+  if (pct >= 55) return ISSUE_STAGES.tahap_2_internal.displayLabel;
+  if (pct >= 30) return ISSUE_STAGES.tahap_1_kpb_biro.displayLabel;
+  if (pct >= 12) return ISSUE_STAGES.tahap_kronologi.displayLabel;
+  return ISSUE_STAGES.tahap_siman.displayLabel;
 }

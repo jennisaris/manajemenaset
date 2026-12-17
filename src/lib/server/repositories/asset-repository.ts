@@ -204,16 +204,16 @@ export async function getAssetsFromDb(options: AssetListOptions = {}): Promise<A
     from assets a
     left join lateral (
       select
-        array_remove(array_agg(p.photo_path), null) as photo_paths,
-        array_remove(array_agg(p.photo_url), null) as photo_urls,
-        array_remove(array_agg(p.caption), null) as photo_names
+        array_agg(p.photo_path order by p.id asc) as photo_paths,
+        array_agg(coalesce(p.photo_url, '/uploads/' || p.photo_path) order by p.id asc) as photo_urls,
+        array_agg(coalesce(nullif(trim(p.caption), ''), p.photo_path) order by p.id asc) as photo_names
       from asset_photos p
       where p.asset_id = a.id
     ) ap on true
     left join lateral (
       select
-        array_remove(array_agg(d.file_path), null) as document_paths,
-        array_remove(array_agg(d.document_name), null) as document_names
+        array_agg(d.file_path order by d.id asc) as document_paths,
+        array_agg(coalesce(nullif(trim(d.document_name), ''), d.file_path) order by d.id asc) as document_names
       from asset_documents d
       where d.asset_id = a.id
     ) ad on true
@@ -498,4 +498,400 @@ export async function bulkUpsertAssetsToDb(assets: Asset[]): Promise<Asset[]> {
     await client.query("select setval('assets_id_seq', (select coalesce(max(id), 1) from assets))");
     return results;
   });
+}
+
+export async function renameAssetAttachmentInDb({
+  assetId,
+  kind,
+  filePath,
+  newName,
+}: {
+  assetId: number;
+  kind: 'photo' | 'document';
+  filePath: string;
+  newName: string;
+}): Promise<{
+  updated: boolean;
+  photo_paths?: string[];
+  photo_urls?: string[];
+  photo_names?: string[];
+  document_paths?: string[];
+  document_urls?: string[];
+  document_names?: string[];
+}> {
+  const cleanPath = filePath.trim();
+  const strippedPath = cleanPath.startsWith('/uploads/') ? cleanPath.slice('/uploads/'.length) : cleanPath;
+  const normalizedUrl = cleanPath.startsWith('/uploads/') || cleanPath.startsWith('http')
+    ? cleanPath
+    : `/uploads/${strippedPath}`;
+  const cleanName = newName.trim();
+
+  if (kind === 'photo') {
+    const updateRes = await query(
+      `update asset_photos
+       set caption = $1
+       where asset_id = $2
+         and (photo_path = $3 or photo_path = $4 or photo_url = $3 or photo_url = $5)`,
+      [cleanName, assetId, cleanPath, strippedPath, normalizedUrl]
+    );
+    if (!updateRes.rowCount || updateRes.rowCount === 0) {
+      return { updated: false };
+    }
+
+    const { rows } = await query<{ photo_path: string; photo_url: string | null; caption: string | null }>(
+      `select photo_path, photo_url, caption
+       from asset_photos
+       where asset_id = $1
+       order by id asc`,
+      [assetId]
+    );
+
+    return {
+      updated: true,
+      photo_paths: rows.map((r) => r.photo_path),
+      photo_urls: rows.map((r) => r.photo_url ?? `/uploads/${r.photo_path}`),
+      photo_names: rows.map((r) => r.caption?.trim() || r.photo_path),
+    };
+  }
+
+  const updateRes = await query(
+    `update asset_documents
+     set document_name = $1
+     where asset_id = $2
+       and (file_path = $3 or file_path = $4)`,
+    [cleanName, assetId, cleanPath, strippedPath]
+  );
+  if (!updateRes.rowCount || updateRes.rowCount === 0) {
+    return { updated: false };
+  }
+
+  const { rows } = await query<{ file_path: string; document_name: string | null }>(
+    `select file_path, document_name
+     from asset_documents
+     where asset_id = $1
+     order by id asc`,
+    [assetId]
+  );
+
+  return {
+    updated: true,
+    document_paths: rows.map((r) => r.file_path),
+    document_urls: rows.map((r) => (r.file_path.startsWith('/uploads/') || r.file_path.startsWith('http') ? r.file_path : `/uploads/${r.file_path}`)),
+    document_names: rows.map((r) => r.document_name?.trim() || r.file_path),
+  };
+}
+
+export async function deleteAssetAttachmentInDb({
+  assetId,
+  kind,
+  filePath,
+}: {
+  assetId: number;
+  kind: 'photo' | 'document';
+  filePath: string;
+}): Promise<{
+  deleted: boolean;
+  removedPath?: string | null;
+  stillReferencedElsewhere?: boolean;
+  primary_photo_path?: string | null;
+  primary_photo_url?: string | null;
+  photo_paths?: string[];
+  photo_urls?: string[];
+  photo_names?: string[];
+  document_paths?: string[];
+  document_urls?: string[];
+  document_names?: string[];
+}> {
+  const cleanPath = filePath.trim();
+  const strippedPath = cleanPath.startsWith('/uploads/') ? cleanPath.slice('/uploads/'.length) : cleanPath;
+  const normalizedUrl = cleanPath.startsWith('/uploads/') || cleanPath.startsWith('http')
+    ? cleanPath
+    : `/uploads/${strippedPath}`;
+
+  if (kind === 'photo') {
+    const deleteRes = await query<{ photo_path: string }>(
+      `delete from asset_photos
+       where asset_id = $1
+         and (photo_path = $2 or photo_path = $3 or photo_url = $2 or photo_url = $4)
+       returning photo_path`,
+      [assetId, cleanPath, strippedPath, normalizedUrl]
+    );
+    if (!deleteRes.rowCount || deleteRes.rowCount === 0) {
+      return { deleted: false };
+    }
+
+    const removedPath = deleteRes.rows[0]?.photo_path ?? strippedPath;
+
+    const remainingRes = await query<{ id: number; photo_path: string; photo_url: string | null; caption: string | null; is_primary: boolean }>(
+      `select id, photo_path, photo_url, caption, is_primary
+       from asset_photos
+       where asset_id = $1
+       order by is_primary desc, id asc`,
+      [assetId]
+    );
+
+    if (remainingRes.rows.length > 0 && !remainingRes.rows.some((r) => r.is_primary)) {
+      await query('update asset_photos set is_primary = true where id = $1', [remainingRes.rows[0].id]);
+    }
+
+    const refCheck = await query<{ cnt: string }>(
+      'select count(*)::text as cnt from asset_photos where photo_path = $1',
+      [removedPath]
+    );
+    const stillReferencedElsewhere = Number(refCheck.rows[0]?.cnt ?? 0) > 0;
+
+    const photoPaths = remainingRes.rows.map((r) => r.photo_path);
+    const photoUrls = remainingRes.rows.map((r) => r.photo_url ?? `/uploads/${r.photo_path}`);
+    const photoNames = remainingRes.rows.map((r) => r.caption?.trim() || r.photo_path);
+
+    return {
+      deleted: true,
+      removedPath,
+      stillReferencedElsewhere,
+      primary_photo_path: photoPaths[0] ?? null,
+      primary_photo_url: photoUrls[0] ?? null,
+      photo_paths: photoPaths,
+      photo_urls: photoUrls,
+      photo_names: photoNames,
+    };
+  }
+
+  const deleteRes = await query<{ file_path: string }>(
+    `delete from asset_documents
+     where asset_id = $1
+       and (file_path = $2 or file_path = $3)
+     returning file_path`,
+    [assetId, cleanPath, strippedPath]
+  );
+  if (!deleteRes.rowCount || deleteRes.rowCount === 0) {
+    return { deleted: false };
+  }
+
+  const removedPath = deleteRes.rows[0]?.file_path ?? strippedPath;
+  const refCheck = await query<{ cnt: string }>(
+    'select count(*)::text as cnt from asset_documents where file_path = $1',
+    [removedPath]
+  );
+  const stillReferencedElsewhere = Number(refCheck.rows[0]?.cnt ?? 0) > 0;
+
+  const { rows } = await query<{ file_path: string; document_name: string | null }>(
+    `select file_path, document_name
+     from asset_documents
+     where asset_id = $1
+     order by id asc`,
+    [assetId]
+  );
+
+  return {
+    deleted: true,
+    removedPath,
+    stillReferencedElsewhere,
+    document_paths: rows.map((r) => r.file_path),
+    document_urls: rows.map((r) => (r.file_path.startsWith('/uploads/') || r.file_path.startsWith('http') ? r.file_path : `/uploads/${r.file_path}`)),
+    document_names: rows.map((r) => r.document_name?.trim() || r.file_path),
+  };
+}
+
+export type AssetKibPhoto = {
+  id: number;
+  url: string;
+  caption: string;
+};
+
+export type AssetKibRecord = {
+  id: number;
+  asset_code: string;
+  asset_name: string;
+  asset_type: 'land' | 'building';
+  jenis_bmn: string | null;
+  kode_satker: string | null;
+  nama_satker: string | null;
+  campus_name: string | null;
+  faculty_or_unit: string | null;
+  kode_barang: string | null;
+  nup: string | null;
+  nama_barang: string | null;
+  merk: string | null;
+  tipe: string | null;
+  kondisi: string | null;
+  condition_status: string | null;
+  status_bmn: string | null;
+  status_sbsn: string | null;
+  status_sertifikasi: string | null;
+  jenis_sertipikat: string | null;
+  no_sertifikat: string | null;
+  jenis_dokumen: string | null;
+  no_dokumen: string | null;
+  status_penggunaan: string | null;
+  no_psp: string | null;
+  tgl_psp: string | null;
+  tgl_perolehan: string | null;
+  tgl_buku_pertama: string | null;
+  nilai_perolehan_pertama: number | null;
+  nilai_perolehan: number | null;
+  nilai_mutasi: number | null;
+  nilai_penyusutan: number | null;
+  nilai_buku: number | null;
+  luas_tanah_seluruhnya: number | null;
+  luas_tanah_untuk_bangunan: number | null;
+  luas_tanah_untuk_sarana_lingkungan: number | null;
+  luas_lahan_kosong: number | null;
+  luas_bangunan: number | null;
+  luas_tapak_bangunan: number | null;
+  jumlah_lantai: number | null;
+  alamat: string | null;
+  address: string | null;
+  rt_rw: string | null;
+  kelurahan_desa: string | null;
+  kecamatan: string | null;
+  kab_kota: string | null;
+  provinsi: string | null;
+  kode_pos: string | null;
+  pengguna: string | null;
+  nama_pengguna: string | null;
+  penghuni: string | null;
+  nama_kl: string | null;
+  nama_e1: string | null;
+  nama_korwil: string | null;
+  uraian_kanwil_djkn: string | null;
+  uraian_kpknl: string | null;
+  kode_register: string | null;
+  description: string | null;
+  ownership_status: string | null;
+  raw_payload: Record<string, unknown> | null;
+  photos: AssetKibPhoto[];
+  active_issues: { id: number; issue_title: string; status: string }[];
+};
+
+function toNullableNumber(val: unknown): number | null {
+  if (val === null || val === undefined || val === '') return null;
+  const num = Number(val);
+  return Number.isFinite(num) ? num : null;
+}
+
+export async function getAssetKibDetailFromDb(assetId: number): Promise<AssetKibRecord | null> {
+  const { rows } = await query<Record<string, unknown>>(
+    `select
+      a.*,
+      la.land_area_m2,
+      ba.building_area_m2,
+      arp.raw_payload
+    from assets a
+    left join land_assets la on la.asset_id = a.id
+    left join building_assets ba on ba.asset_id = a.id
+    left join asset_raw_payloads arp on arp.asset_id = a.id
+    where a.id = $1 and coalesce(a.is_deleted, 0) = 0
+    limit 1`,
+    [assetId]
+  );
+
+  const row = rows[0];
+  if (!row) return null;
+
+  const [photosRes, issuesRes] = await Promise.all([
+    query<{ id: number; photo_path: string; photo_url: string | null; caption: string | null }>(
+      `select id, photo_path, photo_url, caption
+       from asset_photos
+       where asset_id = $1
+       order by is_primary desc, id asc
+       limit 4`,
+      [assetId]
+    ),
+    query<{ id: number; issue_title: string; status: string }>(
+      `select id, issue_title, status
+       from asset_issues
+       where asset_id = $1 and lower(coalesce(status, '')) <> 'selesai'
+       order by id desc
+       limit 5`,
+      [assetId]
+    ),
+  ]);
+
+  const official = getOfficialSatker(row.kode_satker as string) || getOfficialSatker(row.nama_satker as string) || getOfficialSatker(row.campus_name as string);
+  const rawPayloadObj = (parseJson(row.raw_payload) ?? parseJson(row.bmn_raw)) as Record<string, unknown> | null;
+
+  return {
+    id: Number(row.id),
+    asset_code: String(row.asset_code ?? ''),
+    asset_name: String(row.asset_name ?? ''),
+    asset_type: row.asset_type === 'land' ? 'land' : 'building',
+    jenis_bmn: (row.jenis_bmn as string | null) ?? null,
+    kode_satker: (row.kode_satker as string | null) ?? official?.kode_satker ?? null,
+    nama_satker: official?.nama_satker ?? (row.nama_satker as string | null) ?? (row.campus_name as string | null) ?? null,
+    campus_name: (row.campus_name as string | null) ?? null,
+    faculty_or_unit: (row.faculty_or_unit as string | null) ?? null,
+    kode_barang: (row.kode_barang as string | null) ?? null,
+    nup: row.nup != null ? String(row.nup) : null,
+    nama_barang: (row.nama_barang as string | null) ?? null,
+    merk: (row.merk as string | null) ?? null,
+    tipe: (row.tipe as string | null) ?? null,
+    kondisi: (row.kondisi as string | null) ?? null,
+    condition_status: (row.condition_status as string | null) ?? null,
+    status_bmn: (row.status_bmn as string | null) ?? null,
+    status_sbsn: (row.status_sbsn as string | null) ?? null,
+    status_sertifikasi: (row.status_sertifikasi as string | null) ?? null,
+    jenis_sertipikat: (row.jenis_sertipikat as string | null) ?? null,
+    no_sertifikat: (row.no_sertifikat as string | null) ?? null,
+    jenis_dokumen: (row.jenis_dokumen as string | null) ?? null,
+    no_dokumen: (row.no_dokumen as string | null) ?? null,
+    status_penggunaan: (row.status_penggunaan as string | null) ?? null,
+    no_psp: (row.no_psp as string | null) ?? null,
+    tgl_psp: (row.tgl_psp as string | null) ?? null,
+    tgl_perolehan: (row.tgl_perolehan as string | null) ?? null,
+    tgl_buku_pertama: (row.tgl_buku_pertama as string | null) ?? null,
+    nilai_perolehan_pertama: toNullableNumber(row.nilai_perolehan_pertama),
+    nilai_perolehan: toNullableNumber(row.nilai_perolehan),
+    nilai_mutasi: toNullableNumber(row.nilai_mutasi),
+    nilai_penyusutan: toNullableNumber(row.nilai_penyusutan),
+    nilai_buku: toNullableNumber(row.nilai_buku),
+    luas_tanah_seluruhnya: toNullableNumber(row.luas_tanah_seluruhnya) ?? toNullableNumber(row.land_area_m2),
+    luas_tanah_untuk_bangunan: toNullableNumber(row.luas_tanah_untuk_bangunan),
+    luas_tanah_untuk_sarana_lingkungan: toNullableNumber(row.luas_tanah_untuk_sarana_lingkungan),
+    luas_lahan_kosong: toNullableNumber(row.luas_lahan_kosong),
+    luas_bangunan: toNullableNumber(row.luas_bangunan) ?? toNullableNumber(row.building_area_m2),
+    luas_tapak_bangunan: toNullableNumber(row.luas_tapak_bangunan),
+    jumlah_lantai: toNullableNumber(row.jumlah_lantai),
+    alamat: (row.alamat as string | null) ?? null,
+    address: (row.address as string | null) ?? null,
+    rt_rw: (row.rt_rw as string | null) ?? null,
+    kelurahan_desa: (row.kelurahan_desa as string | null) ?? null,
+    kecamatan: (row.kecamatan as string | null) ?? null,
+    kab_kota: (row.kab_kota as string | null) ?? null,
+    provinsi: (row.provinsi as string | null) ?? null,
+    kode_pos: (row.kode_pos as string | null) ?? null,
+    pengguna: (row.pengguna as string | null) ?? null,
+    nama_pengguna: (row.nama_pengguna as string | null) ?? null,
+    penghuni: (row.penghuni as string | null) ?? null,
+    nama_kl: (row.nama_kl as string | null) ?? null,
+    nama_e1: (row.nama_e1 as string | null) ?? null,
+    nama_korwil: (row.nama_korwil as string | null) ?? null,
+    uraian_kanwil_djkn: (row.uraian_kanwil_djkn as string | null) ?? null,
+    uraian_kpknl: (row.uraian_kpknl as string | null) ?? null,
+    kode_register: (row.kode_register as string | null) ?? null,
+    description: (row.description as string | null) ?? null,
+    ownership_status: (row.ownership_status as string | null) ?? null,
+    raw_payload: rawPayloadObj,
+    photos: photosRes.rows.map((p) => ({
+      id: Number(p.id),
+      url: p.photo_url || `/uploads/${p.photo_path}`,
+      caption: p.caption?.trim() || p.photo_path.split('/').pop() || 'Foto Aset',
+    })),
+    active_issues: issuesRes.rows.map((i) => ({
+      id: Number(i.id),
+      issue_title: String(i.issue_title ?? ''),
+      status: String(i.status ?? ''),
+    })),
+  };
+}
+
+export async function getPrinterProfileFromDb(userId: string): Promise<{ full_name: string | null; nip: string | null }> {
+  try {
+    const { rows } = await query<{ full_name: string | null; nip: string | null }>(
+      'select full_name, nip from profiles where id = $1 limit 1',
+      [userId]
+    );
+    return rows[0] ?? { full_name: null, nip: null };
+  } catch {
+    return { full_name: null, nip: null };
+  }
 }

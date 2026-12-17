@@ -117,7 +117,7 @@ create table if not exists asset_utilizations (
 
 create table if not exists asset_issues (
   id bigserial primary key,
-  asset_id bigint not null references assets(id) on delete cascade,
+  asset_id bigint references assets(id) on delete cascade,
   issue_title text not null,
   issue_type text not null,
   description text,
@@ -136,6 +136,7 @@ create table if not exists asset_issues (
   updated_at timestamptz not null default now()
 );
 
+alter table asset_issues alter column asset_id drop not null;
 alter table asset_issues add column if not exists source_row_no integer;
 alter table asset_issues add column if not exists source_satker text;
 alter table asset_issues add column if not exists source_kode_satker text;
@@ -160,6 +161,11 @@ alter table asset_issues add column if not exists unit_penanggung_jawab text;
 alter table asset_issues add column if not exists pic_satker text;
 alter table asset_issues add column if not exists pic_biro_bmn text;
 alter table asset_issues add column if not exists aktivitas_rapat text;
+alter table asset_issues add column if not exists periode text;
+alter table asset_issues add column if not exists timeline text;
+alter table asset_issues add column if not exists bobot_penyelesaian numeric;
+alter table asset_issues add column if not exists progres_penyelesaian numeric;
+alter table asset_issues add column if not exists indikator_penyelesaian text;
 create unique index if not exists idx_asset_issues_source_fingerprint on asset_issues(source_fingerprint) where source_fingerprint is not null;
 
 create table if not exists issue_progress (
@@ -323,6 +329,24 @@ create table if not exists bmn_items (
   is_deleted integer not null default 0
 );
 
+-- Log Aktivitas Pengguna (Audit Trail)
+create table if not exists activity_logs (
+  id bigserial primary key,
+  user_id text,
+  user_email text,
+  user_name text,
+  user_role text,
+  kode_satker text,
+  action text not null,
+  module text not null,
+  entity_id text,
+  description text not null,
+  metadata jsonb,
+  ip_address text,
+  user_agent text,
+  created_at timestamptz not null default now()
+);
+
 -- Indeks Performa Database
 create index if not exists idx_assets_is_deleted_verification on assets(is_deleted, verification_status);
 create index if not exists idx_assets_kode_satker on assets(kode_satker);
@@ -342,3 +366,7 @@ create index if not exists idx_profiles_status on profiles(status);
 create index if not exists idx_profiles_nip on profiles(nip);
 create index if not exists idx_profiles_kode_satker on profiles(kode_satker);
 create index if not exists idx_satker_kode on satker(kode_satker);
+create index if not exists idx_activity_logs_created_at on activity_logs(created_at desc);
+create index if not exists idx_activity_logs_user_email on activity_logs(user_email);
+create index if not exists idx_activity_logs_module on activity_logs(module);
+create index if not exists idx_activity_logs_action on activity_logs(action);

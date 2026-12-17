@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getSessionUser } from '@/lib/server/session';
-import { bulkUpsertAssetsToDb, invalidateMvpCache } from '@/lib/server/local-repository';
+import { bulkUpsertAssetsToDb, invalidateMvpCache, recordActivityLog } from '@/lib/server/local-repository';
 import { requireCsrf } from '@/lib/server/csrf-guard';
 import { logger } from '@/lib/server/logger';
 import { query } from '@/lib/server/db';
@@ -60,6 +60,20 @@ export async function POST(request: Request) {
 
     const insertedAssets = await bulkUpsertAssetsToDb(preparedAssets);
     invalidateMvpCache();
+
+    await recordActivityLog({
+      actor: user,
+      action: 'BULK_UPLOAD',
+      module: 'DATA_ASET',
+      entityId: null,
+      description: `Mengunggah massal ${insertedAssets.length} data aset melalui impor Excel`,
+      metadata: {
+        submitted_count: items.length,
+        saved_count: insertedAssets.length,
+        kode_satker: isOperator ? user.kode_satker : null,
+      },
+      request,
+    });
 
     return NextResponse.json({
       success: true,

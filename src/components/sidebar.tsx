@@ -3,16 +3,14 @@
 import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import {
+  Activity,
   BadgeCheck,
-  BarChart3,
-  BookOpen,
   Building2,
   Car,
   ChevronDown,
   ChevronRight,
   CircleAlert,
   FileText,
-  GraduationCap,
   KeyRound,
   Landmark,
   Laptop,
@@ -20,11 +18,10 @@ import {
   MessageCircleQuestion,
   Search,
   UploadCloud,
-  UserCheck,
   Users,
   Wrench,
 } from 'lucide-react';
-import { canManageUsers, canViewExecutiveAnalytics } from '@/lib/auth';
+import { canManageUsers } from '@/lib/auth';
 import type { UserRole } from '@/lib/types';
 
 type SidebarProps = {
@@ -74,7 +71,6 @@ export function Sidebar({ currentRole, isOpenMobile, onCloseMobile }: SidebarPro
     { href: '#asset-non-tik', label: 'Mesin Peralatan Non TIK', icon: Wrench },
   ];
 
-  const hasAnalytics = canViewExecutiveAnalytics(currentRole);
   const hasUserMgmt = canManageUsers(currentRole);
   const [pendingUserCount, setPendingUserCount] = useState<number>(0);
 
@@ -99,7 +95,16 @@ export function Sidebar({ currentRole, isOpenMobile, onCloseMobile }: SidebarPro
     { href: '#issues', label: 'Permasalahan', icon: CircleAlert },
     { href: '#ptnbh-kerjasama', label: 'Pemanfaatan PTNBH', icon: Building2 },
     { href: '#reports', label: 'Laporan', icon: FileText },
-    ...(hasUserMgmt ? [{ href: '#users', label: 'User & Role', icon: Users }] : []),
+  ];
+
+  const settingsMenu = [
+    ...(hasUserMgmt
+      ? [
+          { href: '#satker', label: 'Satuan Kerja', icon: Building2 },
+          { href: '#users', label: 'User & Role', icon: Users },
+          { href: '#activity-logs', label: 'Log Aktivitas', icon: Activity },
+        ]
+      : []),
     { href: '#change-password', label: 'Ubah Password', icon: KeyRound },
   ];
 
@@ -139,52 +144,61 @@ export function Sidebar({ currentRole, isOpenMobile, onCloseMobile }: SidebarPro
         {/* Navigation Menu */}
         <div className="flex flex-1 flex-col gap-6 overflow-y-auto p-5 pb-28">
           {currentRole === 'Pimpinan Dashboard' ? (
-            /* Pimpinan Menu (2 Menu Utama: Analitik & Laporan) */
-            <div className="flex flex-col gap-4">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                Menu Utama Pimpinan
-              </h3>
-              <div className="flex flex-col gap-1.5">
-                <a
-                  href="#dashboard"
-                  onClick={(e) => handleNavClick('#dashboard', e)}
-                  className={`group flex items-center gap-3 rounded-xl p-3.5 transition-all duration-300 cursor-pointer ${
-                    ['#dashboard', '#analytics'].includes(activeHash)
-                      ? 'bg-[#165DFF] font-semibold text-white shadow-md shadow-[#165DFF]/20'
-                      : 'text-secondary hover:bg-muted hover:text-foreground'
-                  }`}
-                >
-                  <BarChart3 className={`h-5 w-5 ${['#dashboard', '#analytics'].includes(activeHash) ? 'text-white' : 'text-secondary'}`} />
-                  <span className="font-semibold text-sm">Analitik</span>
-                </a>
+            /* Pimpinan Menu (Dashboard & Laporan, serta Pengaturan terpisah) */
+            <>
+              <div className="flex flex-col gap-4">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                  Menu Utama Pimpinan
+                </h3>
+                <div className="flex flex-col gap-1.5">
+                  <a
+                    href="#dashboard"
+                    onClick={(e) => handleNavClick('#dashboard', e)}
+                    className={`group flex items-center gap-3 rounded-xl p-3.5 transition-all duration-300 cursor-pointer ${
+                      ['#dashboard', '#analytics'].includes(activeHash)
+                        ? 'bg-[#165DFF] font-semibold text-white shadow-md shadow-[#165DFF]/20'
+                        : 'text-secondary hover:bg-muted hover:text-foreground'
+                    }`}
+                  >
+                    <LayoutDashboard className={`h-5 w-5 ${['#dashboard', '#analytics'].includes(activeHash) ? 'text-white' : 'text-secondary'}`} />
+                    <span className="font-semibold text-sm">Dashboard</span>
+                  </a>
 
-                <a
-                  href="#reports"
-                  onClick={(e) => handleNavClick('#reports', e)}
-                  className={`group flex items-center gap-3 rounded-xl p-3.5 transition-all duration-300 cursor-pointer ${
-                    activeHash === '#reports'
-                      ? 'bg-[#165DFF] font-semibold text-white shadow-md shadow-[#165DFF]/20'
-                      : 'text-secondary hover:bg-muted hover:text-foreground'
-                  }`}
-                >
-                  <FileText className={`h-5 w-5 ${activeHash === '#reports' ? 'text-white' : 'text-secondary'}`} />
-                  <span className="font-semibold text-sm">Laporan</span>
-                </a>
-
-                <a
-                  href="#change-password"
-                  onClick={(e) => handleNavClick('#change-password', e)}
-                  className={`group flex items-center gap-3 rounded-xl p-3.5 transition-all duration-300 cursor-pointer ${
-                    activeHash === '#change-password'
-                      ? 'bg-[#165DFF] font-semibold text-white shadow-md shadow-[#165DFF]/20'
-                      : 'text-secondary hover:bg-muted hover:text-foreground'
-                  }`}
-                >
-                  <KeyRound className={`h-5 w-5 ${activeHash === '#change-password' ? 'text-white' : 'text-secondary'}`} />
-                  <span className="font-semibold text-sm">Ubah Password</span>
-                </a>
+                  <a
+                    href="#reports"
+                    onClick={(e) => handleNavClick('#reports', e)}
+                    className={`group flex items-center gap-3 rounded-xl p-3.5 transition-all duration-300 cursor-pointer ${
+                      activeHash === '#reports'
+                        ? 'bg-[#165DFF] font-semibold text-white shadow-md shadow-[#165DFF]/20'
+                        : 'text-secondary hover:bg-muted hover:text-foreground'
+                    }`}
+                  >
+                    <FileText className={`h-5 w-5 ${activeHash === '#reports' ? 'text-white' : 'text-secondary'}`} />
+                    <span className="font-semibold text-sm">Laporan</span>
+                  </a>
+                </div>
               </div>
-            </div>
+
+              <div className="flex flex-col gap-4">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                  Pengaturan
+                </h3>
+                <div className="flex flex-col gap-1.5">
+                  <a
+                    href="#change-password"
+                    onClick={(e) => handleNavClick('#change-password', e)}
+                    className={`group flex items-center gap-3 rounded-xl p-3.5 transition-all duration-300 cursor-pointer ${
+                      activeHash === '#change-password'
+                        ? 'bg-[#165DFF] font-semibold text-white shadow-md shadow-[#165DFF]/20'
+                        : 'text-secondary hover:bg-muted hover:text-foreground'
+                    }`}
+                  >
+                    <KeyRound className={`h-5 w-5 ${activeHash === '#change-password' ? 'text-white' : 'text-secondary'}`} />
+                    <span className="font-semibold text-sm">Ubah Password</span>
+                  </a>
+                </div>
+              </div>
+            </>
           ) : (
             /* Regular Operator & Superadmin Menu */
             <>
@@ -280,22 +294,6 @@ export function Sidebar({ currentRole, isOpenMobile, onCloseMobile }: SidebarPro
                     <UploadCloud className={`h-5 w-5 ${activeHash === '#upload' ? 'text-foreground' : 'text-secondary'}`} />
                     <span className="font-medium">Unggah Data</span>
                   </a>
-
-                  {/* Analitik */}
-                  {hasAnalytics && (
-                    <a
-                      href="#analytics"
-                      onClick={(e) => handleNavClick('#analytics', e)}
-                      className={`group flex items-center gap-3 rounded-xl p-3.5 transition-all duration-300 cursor-pointer ${
-                        activeHash === '#analytics'
-                          ? 'bg-muted font-semibold text-foreground'
-                          : 'text-secondary hover:bg-muted hover:text-foreground'
-                      }`}
-                    >
-                      <BarChart3 className={`h-5 w-5 ${activeHash === '#analytics' ? 'text-foreground' : 'text-secondary'}`} />
-                      <span className="font-medium">Analitik</span>
-                    </a>
-                  )}
                 </div>
               </div>
 
@@ -306,6 +304,36 @@ export function Sidebar({ currentRole, isOpenMobile, onCloseMobile }: SidebarPro
                 </h3>
                 <div className="flex flex-col gap-1">
                   {managementMenu.map((item) => {
+                    const Icon = item.icon;
+                    const isActive = activeHash === item.href;
+                    return (
+                      <a
+                        key={item.href}
+                        href={item.href}
+                        onClick={(e) => handleNavClick(item.href, e)}
+                        className={`group flex items-center justify-between rounded-xl p-3.5 transition-all duration-300 cursor-pointer ${
+                          isActive
+                            ? 'bg-muted font-semibold text-foreground'
+                            : 'text-secondary hover:bg-muted hover:text-foreground'
+                        }`}
+                      >
+                        <div className="flex items-center gap-3">
+                          <Icon className={`h-5 w-5 ${isActive ? 'text-foreground' : 'text-secondary'}`} />
+                          <span className="font-medium">{item.label}</span>
+                        </div>
+                      </a>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Pengaturan Section (Header Baru) */}
+              <div className="flex flex-col gap-4">
+                <h3 className="text-sm font-medium text-secondary">
+                  Pengaturan
+                </h3>
+                <div className="flex flex-col gap-1">
+                  {settingsMenu.map((item) => {
                     const Icon = item.icon;
                     const isActive = activeHash === item.href;
                     const isUserMenu = item.href === '#users';
